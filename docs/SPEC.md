@@ -814,7 +814,7 @@ all of them the water look; only `water` starts its sea. `Ground.drawn` follows 
 fine ones (the corridor keeps buildings off them).
 Street dressing and trees are drawn with `EXT_mesh_gpu_instancing`: one child node per piece
 (named like the piece, e.g. `tounes/door_sbs_blue`) with TRANSLATION, ROTATION and SCALE arrays,
-local to the tile root. Kit pieces may carry `COLOR_0` (linear, 8-bit RGBA) on white materials,
+local to the tile root. Kit pieces may carry `COLOR_0` (linear, 8-bit RGBA) as a multiplier on the material,
 terrain parts carry it as a soft tint (see "Ground textures"),
 and lamps an `emissiveFactor`. Importers without the extension (Blender 3.6) show one copy per
 piece; `tools/blender_import.py` and `tools/blender_beauty.py` place all copies themselves.
@@ -935,8 +935,8 @@ removes the quantization requirement if needed.
 one repeat covers). The writer emits `images`, `textures`, one REPEAT sampler with mipmaps
 (`wrapS`/`wrapT` 10497, `minFilter` 9987) and a `baseColorTexture` with
 `KHR_texture_transform` scale `[1/w, 1/h]`, so the meter UVs never change. The palette color
-still multiplies the image (`baseColorFactor` x texture), so images stay near-neutral detail
-around white. `[tiles] textures` is `"shared"` (each image written once by the parent into
+still multiplies the image (`baseColorFactor` x texture). Colored images use a white material.
+`[tiles] textures` is `"shared"` (each image written once by the parent into
 `tiles/textures/`, tiles link it with a relative URI; a tile counts as finished only when the
 files in its entry exist), `"embedded"` (bytes inside every .glb, for single-file exports) or
 `"off"` (flat colors). The phone page (`tools/make_artifact.py`) stores each image once as
@@ -946,9 +946,9 @@ base64 JSON and maps `textures/<name>` to blob URLs with `loader.manager.setURLM
 
 **Generated surfaces (prompt 18):** `citygen/mesh/textures.py` makes the images with code:
 plaster, render, render_cream, stone, concrete, roof_tile, roof_flat, paving, asphalt, earth,
-sand, grass, rock and scrub. Each is 256 or 512 px square, seamless (periodic noise, a wrapped
-stroke canvas, a Fourier blur) and near-neutral grey around white: the palette color tints it,
-and no palette color, window or door is baked in. Each texture owns
+sand, grass, rock, scrub, ballast and cedar. Each is 256 or 512 px square, seamless (periodic noise,
+a wrapped stroke canvas, a Fourier blur) and near-neutral grey around white. The palette color
+tints it. The entrance's `star_tile` carries its own glaze colors. Each texture owns
 `stream(seed, "texture", name)`. Sizes and noise strengths live in `[textures]` of the style;
 `band` adds the colonial string course to `render_cream`, one per repeat, and its palette
 `texture_size = [3.0, 3.6]` matches the colonial floor height. `python -m citygen
@@ -1021,6 +1021,12 @@ shaders (which ignore the image and the tint) and takes their palette color from
   then pieces with file, category, anchor, tags, optional `materials_map`) and are named
   `<kit>/<piece>`, so a kit never replaces a procedural piece. `[build] kits` lists the kits used.
   `python -m citygen kit-sheet --kits <kit or folder> ...` shows other kits (default `[build] kits`).
+- **Medina entrance** (`[dressing.entry]`, `mesh/entry.py`, `mesh/geranium.py`): the regular kit
+  replaces three meshes after the original props draws, keeping their roles and anchors.
+  `door_blue_rich` has a stepped stone arch, studded cedar boards, brass knockers and tiled panels.
+  `lantern` keeps the night material on its eight panes. `pot_plant_b` is a geranium in a turned
+  clay pot. The boards and flowers use independent `stream(seed, "piece", name)` streams.
+  The city kit sheet embeds the finishes its pieces use. The models use the full tiles only.
 - **Kits from Blender** (prompt 38, `tools/blender_kit_export.py FILE --collection C --name KIT`):
   a plain script that starts Blender in the background (refused inside a sandbox, `sandboxed()`
   of `make_blend.py`) with its own export code. Every mesh object of the collection (sub-collections

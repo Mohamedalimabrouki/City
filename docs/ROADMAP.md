@@ -391,6 +391,8 @@ The method (reference board, the right tool, fixed cameras, two review rounds wi
 the prompts are in `docs/prompts/10-life-and-polish.md`. These are the first city assets to use the
 Blender route of prompt 38.
 
+- [x] **Three-piece entrance study** (12 December, outside the playbook) - the blue studded
+  gate, wall lantern and geranium in the regular city kit. K2 and the wider K6 pass remain open.
 - [ ] **K1 Asset review tool** (M) - fair before/after sheets of one piece from fixed cameras (prompt 101).
 - [ ] **K2 Hero detail near the camera** (M) - a rich `hero` level drawn within about 40 m (prompt 103).
 - [ ] **K3 Hero people** (L) - the seven figures remade in Blender, with a rig (prompt 104).

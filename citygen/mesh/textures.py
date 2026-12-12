@@ -4,10 +4,9 @@ A palette entry may name a texture (`texture = "plaster"`) and the size in meter
 covers (`texture_size = [3.0, 3.0]`). The .glb writer turns that into a base-color texture with
 `KHR_texture_transform`, so the meter UVs of every mesh keep working unchanged.
 
-Every image is square, seamless (all noise wraps at the edges) and near-neutral grey around
-white: the palette color multiplies the texture (glTF `baseColorFactor` x `baseColorTexture`),
-so one plaster image serves every wall color. Nothing here paints windows, doors or palette
-colors.
+Every image is square and seamless. Most are near-neutral grey: the palette color multiplies
+the texture (glTF `baseColorFactor` x `baseColorTexture`), so one plaster serves every wall
+color. Glazed patterns carry their own colors on a white material.
 
 Each texture owns its random stream (`stream(seed, "texture", name)`), so adding or reworking one
 surface never changes another. Numbers (pixel size, noise strengths) live in the `[textures]`
@@ -32,7 +31,7 @@ PIXELS = (256, 512)   # allowed image sides (see the [textures] table)
 # Wall, roof and ground surfaces, in the order the texture sheet shows them.
 NAMES = ("plaster", "render", "render_cream", "stone", "concrete",
          "roof_tile", "roof_flat", "paving", "asphalt", "earth", "sand", "grass",
-         "rock", "scrub", "ballast")
+         "rock", "scrub", "ballast", "cedar", "star_tile")
 
 # Fallbacks when the style does not name a value; the style table wins.
 DEFAULTS = {"pixels": 512, "grain": 0.45, "mottle": 0.4, "stain": 0.35, "band": 0.6}
@@ -533,6 +532,47 @@ def _hex(color: str) -> np.ndarray:
     return np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)], dtype=np.float64) / 255.0
 
 
+def _cedar(rng, n: int, s: dict) -> np.ndarray:
+    """Warp vertical fibres round the slower variations in the painted boards."""
+    growth = _noise(rng, n, 3, 3) - 0.5
+    x = np.arange(n) + growth * (n / 30)
+    grain = np.interp(x, np.arange(n), _line_noise(rng, n, 46, 3), period=n)
+    fibres = 0.30 * (grain - 0.5) + 0.03 * rng.standard_normal(x.shape)
+    return 0.91 + s["grain"] * fibres + 0.18 * s["mottle"] * growth
+
+
+def _star_tile(rng, n: int, s: dict) -> np.ndarray:
+    """One eight-petal rosette. Four quarter flowers join across the grout to form another."""
+    ink, sea, honey, clay, white = [_hex(s.get(k, "#FFFFFF")) for k in ("ink", "sea", "honey", "clay", "white")]
+    y, x = abs((np.mgrid[:n, :n] + 0.5) / n - 0.5)
+    out = np.broadcast_to(white, (n, n, 3)).copy()
+
+    def paint(dist, color, edge):
+        out[dist < edge] = ink
+        out[dist < 0] = color
+
+    def flower(u, v, outer, inner):
+        # Fold into one eighth of a turn, then draw the petal and its tapering heart.
+        r = np.hypot(u, v)
+        a = (np.arctan2(v, u) + np.pi / 8) % (np.pi / 4) - np.pi / 8
+        p, q = r * np.cos(a), abs(r * np.sin(a))
+        paint(abs(p - 0.31) + 1.65 * q - 0.148, outer, 0.014)
+        paint(abs(p - 0.31) + 2.1 * q - 0.089, white, 0.010)
+        paint(np.hypot(p - 0.31, q) - 0.020, inner, 0.007)
+        star = np.minimum(np.maximum(u, v), (u + v) / np.sqrt(2))
+        paint(star - 0.175, white, 0.014)
+        paint(star - 0.139, inner, 0.010)
+        paint(star - 0.076, honey, 0.011)
+        paint(r - 0.028, ink, 0)
+
+    flower((0.5 - x) * 2.2, (0.5 - y) * 2.2, clay, sea)
+    flower(x, y, sea, ink)
+    paint(abs(np.maximum(x, y) - 0.39) + abs(np.minimum(x, y) - 0.16) - 0.069, honey, 0.010)
+    shade = 0.95 + s["mottle"] * 0.18 * (_noise(rng, n, 8, 3) - 0.5)
+    shade[np.maximum(x, y) > 0.493] *= 0.58
+    return out * shade[:, :, None]
+
+
 def _zellige(rng, n: int, s: dict) -> np.ndarray:
     """Glazed tiles (prompt 48, interiors only): the star-and-cross pattern, `cells` eight-point stars a
     side, the stars in two glazes on a checkerboard round a small heart, the crosses between them in a
@@ -608,6 +648,7 @@ _MAKERS = {
     "roof_tile": _roof_tile, "roof_flat": _roof_flat,
     "paving": _paving, "asphalt": _asphalt, "earth": _earth, "sand": _sand,
     "grass": _grass, "rock": _rock, "scrub": _scrub, "ballast": _ballast,
+    "cedar": _cedar, "star_tile": _star_tile,
     "zellige": _zellige,     # interiors only ([interiors.palette], [interiors.textures]), not in NAMES
     "terrazzo": _terrazzo, "tiles": _tiles,   # interiors only (prompt 49)
 }
@@ -628,7 +669,7 @@ def texture(name: str, seed: int, spec: dict | None = None) -> Image.Image:
     rng = stream(seed, "texture", name)
     value = np.clip(_MAKERS[name](rng, size, values), 0.0, 1.0)
     if value.ndim == 2:
-        value = np.repeat(value[:, :, None], 3, axis=2)       # grey; only interior textures are colored
+        value = np.repeat(value[:, :, None], 3, axis=2)
     rgb = (value * 255.0 + 0.5).astype(np.uint8)
     return Image.fromarray(rgb, "RGB")
 

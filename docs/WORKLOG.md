@@ -198,6 +198,18 @@ Entry format:
   the chain run (`.venv-sdk/credit_chain.sh`, 10:42-13:12) stopped with "Credit balance is too low"
   (its session recorded about $42), so that route needs new credit first (checked 3 November).
 
+## 2026-12-12 - Three entrance pieces (Ali's choice of task, outside the playbook)
+- Replaced `door_blue_rich`, `lantern` and `pot_plant_b` in the Maghreb kit. Code in `mesh/entry.py` and
+  `mesh/geranium.py`, two shared finishes in `mesh/textures.py`, kit and sheet wiring, style and tests.
+- Checks: 314 passed, quick build 8.8 s, repeat 1.6 s. Fingerprint changed those three pieces, four full
+  tiles and their index. The nine tiles grew from 12.85 to 13.49 MB plus 48 KB of shared images.
+  Drawn triangles 6,136,207 to 6,491,647. Compared placements across all nine tiles, no change after
+  shortening the geranium. 14 gates, 51 lanterns and 157 geraniums. Checked pot bounds over 100 seeds.
+- Look: `output/checks/entry-before.png` and `entry-after.png` at quick building 766 in Goumosbane.
+  Viewer query `?cam=7049.236,12318.006,10.47&look=7052.57,12316.013,10.406&light=golden&quality=high`.
+  Refreshed `output/bodjantouna-42/goumosbane.blend` with Blender 5.2.0.
+- Scope: regular full-detail pieces. K2 distance switching and the rest of K6 stay open.
+
 ## 2026-11-16 - Code check, part 2: every standing thing of the capital (Ali: "continue but do not exceed 70% at all")
 - Commit: f14b071 | Model: Fable 5.2, max, the lead alone
 - Changed: `citygen/city/parking.py`, `tests/test_citygen.py`, docs

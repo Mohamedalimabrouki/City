@@ -317,6 +317,17 @@ fruit_orange = { color = "#E58A2A", roughness = 0.55 }
 leaf_hedge = { color = "#4B6631", roughness = 0.9 }   # clipped box hedge (flat, like the tree crowns)
 garden = { color = "#7F9C4D", texture = "grass", texture_size = [2.5, 2.5] }   # watered villa garden ground
 # street dressing (doors, shops, goods, street life)
+# The studded door, glazed side panels and wall lantern
+entry_cedar = { color = "#208BE2", roughness = 0.49, texture = "cedar", texture_size = [0.66, 2.4] }
+entry_shadow = { color = "#112E4D" }
+entry_marble = { color = "#FCEED6", roughness = 0.62, texture = "plaster", texture_size = [1.0, 1.0] }
+entry_slate = { color = "#434849", roughness = 0.55 }
+entry_brass = { color = "#FFBE58", roughness = 0.32, metallic = 0.46 }
+entry_bronze = { color = "#965A2B", roughness = 0.44, metallic = 0.35 }
+entry_tile = { color = "#FFFFFF", roughness = 0.28, texture = "star_tile", texture_size = [0.52, 0.52] }
+geranium_leaf = { color = "#79A344", roughness = 0.72, double_sided = true }
+geranium_red = { color = "#DE2441", roughness = 0.58, double_sided = true }
+geranium_coral = { color = "#FF6450", roughness = 0.58, double_sided = true }
 stone_frame = { color = "#D8C7A5" }
 frame_kit = { color = "#F7F2E6" }         # a door-window beside the Tounes kit's windows: their surround ...
 frame_kit_head = { color = "#ECE5D9" }    # ... and cornice (the kit's vertex colors)
@@ -445,6 +456,8 @@ taxi_sign = { color = "#F2F0E8", roughness = 0.5 }
 # medium and broad detail (0-1); `band` = strength of the colonial string course;
 # `tint` = palette color the texture sheet shows until the palette maps it (prompt 19).
 [textures]
+cedar = { pixels = 256, grain = 0.72, mottle = 0.60, tint = "entry_cedar" }
+star_tile = { pixels = 256, ink = "#153F72", sea = "#1599A2", honey = "#EAAB3C", clay = "#BC5240", white = "#FFF2D5", tint = "entry_tile" }
 plaster = { pixels = 512, grain = 0.7, mottle = 0.7, stain = 0.5, tint = "cream" }
 render = { pixels = 512, grain = 0.7, mottle = 0.45, stain = 0.3, tint = "warm_white" }
 render_cream = { pixels = 512, grain = 0.7, mottle = 0.45, stain = 0.3, band = 0.7, tint = "cream" }
@@ -1499,6 +1512,67 @@ lantern = 0.8              # chance of a lantern hanging from each inner arch
 chain = 0.4
 lower = { lamp = 2.2, souk_awning = 1.8 }   # roles lowered under a roof instead of dropped, while their
                            # bottom stays this many meters above the street (others that would pierce it go)
+
+# Medina entrance. Wall pieces face +y, metalwork is measured from the wall.
+[dressing.entry.door]
+radius = 0.625
+spring = 1.675             # centre of the arch
+planks = 12
+bevel = 0.005
+face = 0.048
+nail = 0.013
+pitch = 0.055
+paint = [0.81, 1.0]
+diamonds = [[0.30, 0.637, 0.225, 0.366], [0.30, 0.637, 0.137, 0.223], [0.30, 0.637, 0.055, 0.08]]
+threshold = 0.055
+borders = [[0.044, 0.027, "entry_marble"], [0.028, 0.032, "entry_shadow"], [0.013, 0.036, "entry_brass"]]
+knocker = [0.30, 1.345, 0.080, 0.012]    # offset, pivot height, loop radius, wire radius
+# Moulding profile [distance from opening, projection, finish of the course just ending].
+moulding = [
+  [0.0, 0.015, ""], [0.0, 0.116, "stone_frame"], [0.018, 0.136, "entry_marble"],
+  [0.041, 0.136, "entry_marble"], [0.049, 0.116, "stone_frame"], [0.058, 0.116, "entry_slate"],
+  [0.064, 0.128, "entry_brass"], [0.177, 0.128, "blocks"], [0.184, 0.116, "entry_brass"],
+  [0.193, 0.116, "entry_slate"], [0.205, 0.148, "entry_marble"], [0.233, 0.148, "entry_marble"],
+  [0.250, 0.127, "stone_frame"], [0.250, -0.008, "stone_frame"]
+]
+blocks = 23                # alternating pale and dark stones round the head
+panel = [1.185, 0.24, 0.52, 3]  # centre, bottom, square size and rows
+jamb = [0.742, 0.069, 0.13]    # half column centre, radius, depth
+cap = [[0.0, 0.103, 0.21], [0.12, 0.085, 0.196], [0.16, 0.102, 0.218], [0.20, 0.08, 0.19]]
+collar = 0.023
+
+[dressing.entry.lantern]
+reach = 0.405
+spokes = 8
+wire = 0.0045
+bracket = 0.012
+mount = [0.045, 0.026, 0.235]   # half width, depth, height
+# Radius and drop below hook, material of the band just ending, bottom to top
+profile = [
+  [0, 0.465, ""], [0.023, 0.442, "entry_brass"], [0.015, 0.423, "entry_bronze"],
+  [0.036, 0.409, "entry_brass"], [0.088, 0.377, "iron"], [0.113, 0.364, "entry_bronze"],
+  [0.113, 0.350, "entry_brass"], [0.096, 0.343, "iron"], [0.129, 0.165, "lantern_glow"],
+  [0.149, 0.160, "iron"], [0.149, 0.144, "entry_brass"], [0.156, 0.138, "iron"],
+  [0.124, 0.124, "entry_bronze"], [0.081, 0.078, "iron"], [0.048, 0.062, "iron"],
+  [0.043, 0.046, "entry_brass"], [0.018, 0.037, "entry_bronze"], [0.012, 0.014, "entry_brass"]
+]
+
+[dressing.entry.geranium]
+sides = 16
+# Radius, height in metres from the foot to the painted belt and from the belt to the soil.
+foot = [[0,0], [0.093,0], [0.102,0.008], [0.102,0.023], [0.095,0.027], [0.132,0.105], [0.147,0.142]]
+lip = [[0.147,0.210], [0.139,0.230], [0.152,0.238], [0.152,0.265], [0.147,0.273], [0.13,0.273], [0.124,0.250]]
+band_edge = 0.008
+glazes = ["stripe_blue", "spice_yellow"]
+shoots = 6                # round a taller central spray
+reach = [0.128, 0.160]
+rise = [0.222, 0.309]
+centre_rise = 0.352       # with the crown, below a 0.66 m sill clearance
+stem = 0.006
+nodes = [0.34, 0.51, 0.71]
+stalk = 0.056
+leaf_radius = [0.067, 0.089]
+flower_radius = 0.034
 
 [dressing.courts]          # windows on the court walls of colonial blocks and maisons (47.2, Dresser._court_windows)
 spacing = 2.8              # meters of court wall per window column (at least one on a wall of `wall` m)

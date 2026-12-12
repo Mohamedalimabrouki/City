@@ -112,6 +112,13 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
 
 ## Decisions and lessons (do not relearn them)
 
+- **Changing a prop can remove a window.** The 0.94 m geranium blocked a grille on quick building 981.
+  Keeping its crown below 0.66 m restored it. Compare every placement from `build_tile` with the
+  style's `dressing.entry` table present and absent. A kit fingerprint alone misses this.
+- **Blender on this Mac (12 December)** is named `Blender 5.2.0.app`. If the usual command cannot
+  find it, use the existing `--blender "/Applications/Blender 5.2.0.app/Contents/MacOS/Blender"`
+  argument to `tools/make_blend.py` outside the sandbox.
+
 - **Two streets can each lie on the other.** `parking.lying_on` is true both ways when their lines run inside each other's surface (a grid street along an arterial): a rule that spares "a street lying on k" must still let the wider one win (`Parking._crossing_streets`, `lamp_spot`), or both dress one curb: 21 pairs of cars stood in each other in the full capital. Ask it of every per-street dressing (rows of trees, benches, terraces).
 - **Scan what stands, from the placements** (`lead_things.py`, 3 minutes for the capital's 168 tiles): each thing against the buildings' footprints, the sea, the walks and the boxes of the others (`openings.piece_boxes`). A lamp's box holds its arm, a parasol's its canopy: people under them are no fault.
 - **An instanced piece's transform in a tile file is not its origin.** A kit piece is stored around the centre of its box: `TRANSLATION` is that centre, `SCALE` its half-size (a street lamp reads 2.15 m over the street with scale 2.15, a tree at half its height). To check where pieces stand, take the placements of `mesh.tile.build_tile`, never the file's numbers.

@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from .config import ROOT
+from .mesh.entry import entry_pieces
 from .mesh.gltf import read_parts
 from .mesh.furniture import furniture_pieces, parasol_pieces
 from .mesh.people import people_pieces
@@ -72,12 +73,22 @@ class Kit:
     def __init__(self, seed: int, kits=(), palette: dict | None = None, trees: dict | None = None,
                  climber: dict | None = None, lit: dict | None = None, arcade: dict | None = None,
                  iron: dict | None = None, hedge: dict | None = None, vehicles: dict | None = None,
-                 furniture: dict | None = None, people: dict | None = None, port: dict | None = None):
+                 furniture: dict | None = None, people: dict | None = None, port: dict | None = None,
+                 entry: dict | None = None):
         self.pieces: dict[str, Piece] = {}
         self.materials: dict = dict(palette or {})
         table = catalog(stream(seed, "props"), seed, trees, climber, arcade, iron, hedge)
         for name, (mb, category, anchor) in table.items():
             self.pieces[name] = Piece(name, category, anchor, mb.gltf_parts(), "procedural")
+        # Keep the original catalogue draws (including both pots) on the props stream.
+        # Only painted and glazed surfaces need texture coordinates on the new pieces.
+        if entry:
+            for name, mb in entry_pieces(seed, entry).items():
+                parts = mb.gltf_parts()
+                for mat, part in parts.items():
+                    if not self.materials.get(mat, {}).get("texture"):
+                        part["uv"] = None
+                self.pieces[name].parts = parts
         for name, parts in vehicle_pieces(seed, vehicles).items():   # parked cars (prompt 25): no lit twins
             self.pieces[name] = Piece(name, "vehicle", "ground", parts, "procedural")
         for name, (mb, category, anchor) in furniture_pieces(seed, furniture).items():   # prompt 26
@@ -144,4 +155,4 @@ def make_kit(seed: int, cfg: dict, style: dict) -> Kit:
         iron.update(door=dressing["door_window"], balconnet=dressing.get("balconnet", {}))
     return Kit(seed, cfg["build"].get("kits", []), style["palette"], dressing.get("trees"), dressing.get("climber"),
                dressing.get("lit"), dressing.get("arcade"), iron, dressing.get("hedge"), dressing.get("vehicles"),
-               dressing.get("furniture"), dressing.get("people"), style.get("port"))
+               dressing.get("furniture"), dressing.get("people"), style.get("port"), dressing.get("entry"))

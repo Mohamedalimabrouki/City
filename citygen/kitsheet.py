@@ -10,17 +10,24 @@ from .export.lore import write_json
 from .kit import make_kit
 from .mesh.builder import MeshBuilder, add_cap, extrude, rectangle
 from .mesh.gltf import write_glb
+from .mesh.textures import images_for
 
 
 def kit_sheet(out_dir, kits=None, seed: int = 42, columns: int = 8, spacing: float = 4.0, kit=None) -> Path:
     """`kit`: a ready kit (the interiors' home kit, prompt 52) instead of the city's; its `images`, if it
     has them, are embedded as an interior embeds them."""
     low = kit is not None    # a ready kit's walls stand just over each piece, so they hide no other row
+    images = getattr(kit, "images", None)
     if kit is None:
         cfg = load_config()
         if kits is not None:
             cfg["build"]["kits"] = list(kits)
-        kit = make_kit(seed, cfg, load_style(cfg["world"]["style"]))
+        style = load_style(cfg["world"]["style"])
+        kit = make_kit(seed, cfg, style)
+        # Embed the finishes on the pieces (e.g. painted door and tile) for the standalone sheet.
+        used = {m for piece in kit.pieces.values() for m in piece.parts}
+        palette = {m: spec for m, spec in style["palette"].items() if m in used}
+        images = images_for({**style, "palette": palette}, seed, "embedded")
     names = sorted(kit.pieces, key=lambda n: (kit.pieces[n].source != "procedural", kit.pieces[n].category, n))
     rows = (len(names) + columns - 1) // columns
     width, depth = columns * spacing, rows * spacing
@@ -39,7 +46,7 @@ def kit_sheet(out_dir, kits=None, seed: int = 42, columns: int = 8, spacing: flo
     folder = Path(out_dir) / "tiles"
     folder.mkdir(parents=True, exist_ok=True)
     size = write_glb(folder / "sheet.glb", mb.gltf_parts(), kit.materials, name="kit", instances=instances,
-                     images=getattr(kit, "images", None))
+                     images=images)
     write_json(folder / "index.json", {
         "format": "citygen-tiles/1", "seed": seed, "world_name": "Kit sheet", "tile_size": max(width, depth) + 8,
         "focus": {"x": width / 2, "y": depth / 2, "z": 0.0, "name": f"{len(names)} pieces"},
