@@ -9,7 +9,10 @@ from shapely.geometry import box
 from ..rng import stream
 from .boats import prisms
 from .builder import MeshBuilder, add_triangles
+from .canopy import canopy, landing
+from .entry_garden import bougainvillea, window_garden
 from .geranium import geranium
+from .prickly_pear import prickly_pear
 from .plants import tube
 from .props import _faces, _front, _slab
 
@@ -17,9 +20,27 @@ BRASS, BRONZE = "entry_brass", "entry_bronze"
 MARBLE, SLATE = "entry_marble", "entry_slate"
 
 
+ADDITIONS = {
+    "pot_prickly_pear": ("pot", "ground"),
+    "hood_ceramic": ("wall_prop", "wall"),
+    "entry_landing": ("wall_prop", "wall"),
+    "entry_bell": ("wall_prop", "wall"),
+    "entry_course": ("wall_prop", "wall"),
+    "climber_entry": ("plant", "wall"),
+    "window_jasmine": ("wall_prop", "wall"),
+}
+
+
 def entry_pieces(seed: int, cfg: dict) -> dict:
-    """Replacements keep the catalogue's placement roles and anchors."""
+    """Each model owns its draws, including those that replace an existing piece."""
     return {
+        "pot_prickly_pear": prickly_pear(cfg["pear"], stream(seed, "piece", "pot_prickly_pear")),
+        "hood_ceramic": canopy(cfg["hood"], stream(seed, "piece", "hood_ceramic")),
+        "climber_entry": bougainvillea(cfg["vine"], stream(seed, "piece", "climber_entry")),
+        "entry_landing": landing(cfg["door"]),
+        "entry_bell": _bell(cfg["finish"]),
+        "entry_course": _course(cfg["finish"]),
+        "window_jasmine": window_garden(cfg["sill"], stream(seed, "piece", "window_jasmine")),
         "door_blue_rich": blue_gate(cfg["door"], stream(seed, "piece", "door_blue_rich")),
         "lantern": wall_lantern(cfg["lantern"]),
         "pot_plant_b": geranium(cfg["geranium"], stream(seed, "piece", "pot_plant_b")),
@@ -69,6 +90,7 @@ def _panel(mb, cfg, side):
     a, b, top = side * cx - w / 2, side * cx + w / 2, z + rows * w
     for extra, y, mat in cfg["borders"]:
         _slab(mb, box(a - extra, z - extra, b + extra, top + extra), y - 0.05, y, mat)
+    _slab(mb, box(a - 0.042, 0, b + 0.042, z - 0.09), -0.005, 0.058, "stone_frame")
     for base in (z - 0.09, top + 0.044):
         _slab(mb, box(a - 0.06, base, b + 0.06, base + 0.046), -0.005, 0.084, MARBLE)
     pos = np.array(_front(a, b, z, top, cfg["borders"][-1][1] + 0.002))
@@ -166,11 +188,56 @@ def _knocker(mb, cfg, side):
     mb.add(BRASS, pos, normal, pos[:, :, [0, 2]], q[:, :, [[0, 1, 2], [0, 2, 3]]])
 
 
+def _bell(cfg):
+    """A brass doorbell set in the palm of a blue glazed khamsa."""
+    mb = MeshBuilder()
+    r = cfg["bell"][2]
+    half = np.array([[0, 1.55], [0.12, 1.52], [0.18, 1.37], [0.18, 0.62], [0.26, 0.64],
+                     [0.26, 1.19], [0.34, 1.31], [0.49, 1.31], [0.58, 1.17], [0.58, 0.32],
+                     [0.79, 0.63], [0.92, 0.66], [1.02, 0.56], [1.02, 0.34], [0.79, -0.26],
+                     [0.46, -0.72], [0.39, -0.88], [0.45, -1.04], [0, -1.04]])
+    hand = np.vstack([half, half[-2:0:-1] * [-1, 1]])
+    for scale, depth, mat in ((1.08, 0.18, BRONZE), (1., 0.27, BRASS), (0.89, 0.31, "pear_cobalt")):
+        _slab(mb, hand * r * scale, 0., r * depth, mat)
+    for scale, depth, mat in ((0.54, 0.36, MARBLE), (0.44, 0.41, "pear_turquoise"), (0.34, 0.48, BRASS)):
+        a = np.arange(20) * math.tau / 20
+        p = np.column_stack([np.cos(a), np.sin(a)]) * scale * r
+        _slab(mb, p, r * 0.30, r * depth, mat)
+    _bosses(mb, [(0, 0.48 * r, 0)], 0.29 * r, BRONZE)
+    _bosses(mb, [(0, 0.31 * r, end * r) for end in (-0.76, 1.19)], r * 0.07, BRASS)
+    return mb
+
+
+def _course(cfg):
+    """One metre of the stringcourse. Stretch it to the clear span either side of the arch."""
+    mb = MeshBuilder()
+    for bottom, top, depth, finish in cfg["course"]:
+        _slab(mb, box(-0.5, bottom, 0.5, top), 0., depth, finish)
+    return mb
+
+
+def _lock(mb, cfg):
+    """Pierced key plate on the working leaf, secured above and below with domed pins."""
+    x, z, r = cfg["key"]
+    y = cfg["face"]
+    outline = np.array([[0, 1.75], [0.57, 1.19], [0.45, 0.9], [1, 0.45], [1, -0.43],
+                        [0.51, -0.92], [0.57, -1.18], [0, -1.75]])
+    plate = np.vstack([outline, outline[-2:0:-1] * [-1, 1]])
+    for scale, depth, mat in ((1.12, 0.19, "entry_shadow"), (1, 0.26, BRASS)):
+        _slab(mb, [x, z] + plate * r * scale, y, y + r * depth, mat)
+    a = np.linspace(-0.26 * math.pi, 1.26 * math.pi, 10)
+    head = np.column_stack([0.28 * np.cos(a), 0.28 * np.sin(a) + 0.18])
+    slot = np.vstack([head, [-0.24, -0.54], [0.24, -0.54]])
+    _slab(mb, [x, z] + slot * r, y + 0.25 * r, y + 0.29 * r, "stud_black")
+    _bosses(mb, [(x, y + r * 0.26, z + sign * r * 1.13) for sign in (-1, 1)], r * 0.16, BRONZE)
+
+
 def blue_gate(cfg, rng) -> MeshBuilder:
     mb = MeshBuilder()
     _arch(mb, cfg)
     _boards(mb, cfg, rng)
     _nails(mb, cfg)
+    _lock(mb, cfg)
     for side in (-1, 1):
         _pier(mb, cfg, side)
         _panel(mb, cfg, side)

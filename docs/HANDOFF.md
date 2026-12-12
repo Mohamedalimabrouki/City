@@ -112,6 +112,10 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
 
 ## Decisions and lessons (do not relearn them)
 
+- **Applied details belong on the finished wall.** `Dresser.building` decides the openings.
+  `finished_building` fits the trim after the ground grilles and light panes are known. At quick
+  house 775 the bell would otherwise compete with a grille. Scan the finished placements for
+  collisions as well as checking that the underlying openings stay put.
 - **Changing a prop can remove a window.** The 0.94 m geranium blocked a grille on quick building 981.
   Keeping its crown below 0.66 m restored it. Compare every placement from `build_tile` with the
   style's `dressing.entry` table present and absent. A kit fingerprint alone misses this.

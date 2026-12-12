@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from .config import ROOT
-from .mesh.entry import entry_pieces
+from .mesh.entry import ADDITIONS, entry_pieces
 from .mesh.gltf import read_parts
 from .mesh.furniture import furniture_pieces, parasol_pieces
 from .mesh.people import people_pieces
@@ -88,7 +88,11 @@ class Kit:
                 for mat, part in parts.items():
                     if not self.materials.get(mat, {}).get("texture"):
                         part["uv"] = None
-                self.pieces[name].parts = parts
+                if name in ADDITIONS:
+                    category, anchor = ADDITIONS[name]
+                    self.pieces[name] = Piece(name, category, anchor, parts, "procedural")
+                else:
+                    self.pieces[name].parts = parts
         for name, parts in vehicle_pieces(seed, vehicles).items():   # parked cars (prompt 25): no lit twins
             self.pieces[name] = Piece(name, "vehicle", "ground", parts, "procedural")
         for name, (mb, category, anchor) in furniture_pieces(seed, furniture).items():   # prompt 26

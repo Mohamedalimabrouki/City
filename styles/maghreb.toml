@@ -325,6 +325,23 @@ entry_slate = { color = "#434849", roughness = 0.55 }
 entry_brass = { color = "#FFBE58", roughness = 0.32, metallic = 0.46 }
 entry_bronze = { color = "#965A2B", roughness = 0.44, metallic = 0.35 }
 entry_tile = { color = "#FFFFFF", roughness = 0.28, texture = "star_tile", texture_size = [0.52, 0.52] }
+pear_cobalt = { color = "#164D87", roughness = 0.24 }
+pear_turquoise = { color = "#168F91", roughness = 0.24 }
+pear_pad = { color = "#91BB83", roughness = 0.63 }
+pear_spine = { color = "#F4D39C", roughness = 0.65 }
+pear_ruby = { color = "#D33958", roughness = 0.47 }
+pear_gold = { color = "#FFA832", roughness = 0.51 }
+pear_petal = { color = "#FFD645", roughness = 0.48, double_sided = true }
+barrel_jade = { color = "#11996D", roughness = 0.23 }
+barrel_verdigris = { color = "#0E826A", roughness = 0.27 }
+barrel_edge = { color = "#48B58B", roughness = 0.25 }
+entry_indigo = { color = "#1A5283", roughness = 0.54 }
+entry_wood = { color = "#A55D34", roughness = 0.72 }
+entry_leaf = { color = "#7DB13E", roughness = 0.58, double_sided = true }
+paper_pink = { color = "#FF477C", roughness = 0.71, double_sided = true }
+paper_rose = { color = "#E4185F", roughness = 0.71, double_sided = true }
+paper_carmine = { color = "#B80D52", roughness = 0.71, double_sided = true }
+jasmine = { color = "#FFF4CC", double_sided = true }
 geranium_leaf = { color = "#79A344", roughness = 0.72, double_sided = true }
 geranium_red = { color = "#DE2441", roughness = 0.58, double_sided = true }
 geranium_coral = { color = "#FF6450", roughness = 0.58, double_sided = true }
@@ -460,12 +477,13 @@ cedar = { pixels = 256, grain = 0.72, mottle = 0.60, tint = "entry_cedar" }
 star_tile = { pixels = 256, ink = "#153F72", sea = "#1599A2", honey = "#EAAB3C", clay = "#BC5240", white = "#FFF2D5", tint = "entry_tile" }
 plaster = { pixels = 512, grain = 0.7, mottle = 0.7, stain = 0.5, tint = "cream" }
 render = { pixels = 512, grain = 0.7, mottle = 0.45, stain = 0.3, tint = "warm_white" }
-render_cream = { pixels = 512, grain = 0.7, mottle = 0.45, stain = 0.3, band = 0.7, tint = "cream" }
-stone = { pixels = 512, grain = 0.5, mottle = 0.45, stain = 0.4, tint = "rampart" }
+# Strength of mineral variation and the number of blocks across each course.
+render_cream = { pixels = 512, mineral = 0.52, grain = 0.7, mottle = 0.45, stain = 0.3, band = 0.7, tint = "cream" }
+stone = { pixels = 512, mineral = 0.97, blocks = 3, grain = 0.5, mottle = 0.45, stain = 0.4, tint = "rampart" }
 concrete = { pixels = 512, grain = 0.4, mottle = 0.3, stain = 0.4, tint = "concrete" }
 roof_tile = { pixels = 512, grain = 0.35, mottle = 0.3, stain = 0.4, tint = "roof_tile" }
 roof_flat = { pixels = 512, grain = 0.5, mottle = 0.35, stain = 0.5, tint = "roof_white" }
-paving = { pixels = 512, grain = 0.45, mottle = 0.4, stain = 0.4, tint = "paving" }
+paving = { pixels = 512, mineral = 0.84, blocks = 4, grain = 0.45, mottle = 0.4, stain = 0.4, tint = "paving" }
 asphalt = { pixels = 512, grain = 0.7, mottle = 0.8, stain = 0.6, tint = "asphalt" }
 earth = { pixels = 512, grain = 0.5, mottle = 0.2, stain = 0.15, tint = "earth" }   # weak blotches: no grid from the air
 sand = { pixels = 512, grain = 0.4, mottle = 0.35, stain = 0.3, tint = "beach" }
@@ -1514,6 +1532,131 @@ lower = { lamp = 2.2, souk_awning = 1.8 }   # roles lowered under a roof instead
                            # bottom stays this many meters above the street (others that would pierce it go)
 
 # Medina entrance. Wall pieces face +y, metalwork is measured from the wall.
+[dressing.entry.finish]
+cactus = "tounes/pot_cactus"
+canopy = "tounes/hood_canopy"
+grille = "tounes/window_grille_blue"
+window_reach = [4.8, 3.35]   # along the same wall, maximum sill above the threshold
+garden = [3.25, 3.38]        # length and height of unobstructed wall to train the vine
+clear = [1.63, 0.85]         # start of planting area, reach into street
+pot_clear = 1.59
+pots = 1.71
+overlap = 0.04
+max_rise = 0.095
+# Where the stone plinth meets the limewash, carry a projecting limestone stringcourse.
+min_course = 1.985
+course = [[-0.092,-0.073,0.027,"stone_frame"],[-0.073,-0.054,0.029,"pear_turquoise"],
+          [-0.054,-0.042,0.037,"entry_brass"],[-0.042,-0.013,0.049,"entry_marble"],
+          [-0.013,0.009,0.058,"stone_frame"]]
+bell = [-1.793,1.42,0.094]
+bell_clear = 0.17
+
+[dressing.entry.hood]
+width = 1.90
+reach = 0.62
+rise = 0.202
+courses = 3
+barrels = 15
+base = 0.024
+clay = 0.011
+glazes = ["barrel_jade", "barrel_verdigris", "barrel_jade"]
+# Depth, height, half width and finish of the cornice, bottom up.
+cornice = [
+  [0.512,-0.100,0.891,"entry_indigo"], [0.530,-0.080,0.909,"entry_brass"],
+  [0.534,-0.072,0.913,"entry_shadow"], [0.534,-0.011,0.913,"entry_brass"],
+  [0.545,-0.003,0.924,"entry_indigo"], [0.562,0.022,0.946,"entry_marble"],
+  [0.570,0.035,0.950,""]
+]
+inlay = [17, -0.041, 0.027]
+bracket = [0.73, 0.066]
+eye = -0.172
+foot = [[1.18,-0.44,-0.39,"entry_indigo"], [1.36,-0.4,-0.38,"entry_brass"], [1.04,-0.38,-0.35,"entry_shadow"]]
+scroll = [[0,-0.096], [0.473,-0.096], [0.456,-0.139], [0.420,-0.167], [0.378,-0.168],
+          [0.354,-0.154], [0.314,-0.171], [0.273,-0.179], [0.211,-0.211], [0.167,-0.254],
+          [0.136,-0.313], [0.124,-0.368], [0.083,-0.400], [0,-0.400]]
+
+[dressing.entry.sill]
+# The existing bars and glass stay behind an iron basket with a trailing jasmine.
+stone = [[0.565,0.240,-0.145,-0.097,"entry_marble"], [0.523,0.190,-0.162,-0.145,"entry_indigo"],
+         [0.51,0.172,-0.185,-0.162,"stone_frame"]]
+bars = 6
+ironwork = [0.392, 0.18, 0.102, 0.91, 0.009]
+pot = [0.434, 0.205, 0.146]
+trails = 7
+fall = [0.22,0.56]
+leaf = [0.056,0.091]
+blossom = 0.024
+
+[dressing.entry.vine]
+# Trunk, then canes. Each cane sprouts from an existing joint. Coordinates in the door frame.
+wood = [
+  [-1,0,0.041,[[2.032,0.164,-0.16],[2.012,0.16,0.28],[1.89,0.139,0.64],[1.927,0.13,0.94],
+    [1.842,0.155,1.258],[1.88,0.13,1.494],[1.74,0.128,1.795],[1.772,0.122,2.094],
+    [1.638,0.128,2.315],[1.453,0.166,2.515],[1.34,0.134,2.72],[1.08,0.12,2.912],[0.808,0.117,3.093]]],
+  [0,2,0.022,[[2.08,0.174,0.9],[2.22,0.136,1.13],[2.26,0.18,1.385],[2.51,0.161,1.61],[2.76,0.135,1.64]]],
+  [0,4,0.026,[[2.014,0.134,1.45],[2.002,0.16,1.74],[2.183,0.173,2.04],[2.28,0.153,2.352],
+    [2.465,0.165,2.61],[2.854,0.146,2.741],[3.016,0.188,2.936]]],
+  [0,7,0.021,[[1.939,0.154,2.31],[1.91,0.141,2.63],[1.704,0.122,2.81],[1.659,0.163,3.095],[1.751,0.133,3.241]]],
+  [0,8,0.016,[[1.432,0.174,2.375],[1.218,0.185,2.398],[1.041,0.188,2.311],[0.99,0.207,2.186]]],
+  [2,3,0.016,[[2.427,0.142,2.143],[2.528,0.136,2.274],[2.809,0.178,2.252],[2.97,0.16,2.083]]],
+  [2,4,0.017,[[2.197,0.153,2.645],[2.326,0.171,2.98],[2.197,0.177,3.191]]],
+  [0,11,0.015,[[1.128,0.27,2.842],[1.178,0.477,2.859],[1.172,0.605,2.687],[1.109,0.62,2.508]]]
+]
+# Side sprays per joint, first joint carrying leaves, chance of a flowering tip.
+sprays = [[3,3,0.42],[3,1,0.47],[4,1,0.65],[4,1,0.77],[3,1,0.72],[4,1,0.58],[4,1,0.69],[3,1,0.93]]
+length = [0.13,0.30]
+leaf = [0.074,0.147]
+foliage = [0.22,0.94]
+twig = 0.004
+bract = [0.034,0.056]
+flowers = 5
+colours = ["paper_pink","paper_rose","paper_rose","paper_carmine"]
+tie = [0.012,0.040]
+# Small open planting pocket around the stem. The rim stays above the street on a slope.
+pocket = [[0.128,-0.125,""],[0.128,0.103,"terracotta"],[0.139,0.113,"pear_cobalt"],
+          [0.139,0.135,"pear_cobalt"],[0.134,0.140,"pear_turquoise"],[0.115,0.140,"entry_marble"],
+          [0.115,0.116,"terracotta"],[0.0,0.116,"soil"]]
+
+[dressing.entry.pear]
+sides = 20
+# Turned foot up to the rosette band, then the shoulder rolling over into the soil.
+courses = [
+  [0,0,""], [0.126,0,"terracotta"], [0.14,0.012,"pear_cobalt"], [0.14,0.036,"pear_cobalt"],
+  [0.132,0.045,"spice_yellow"], [0.159,0.087,"faience_white"], [0.187,0.142,"pear_turquoise"],
+  [0.195,0.167,"pear_cobalt"], [0.195,0.177,"spice_yellow"], [0.195,0.300,"entry_tile"],
+  [0.195,0.310,"spice_yellow"], [0.191,0.328,"pear_cobalt"], [0.183,0.346,"faience_white"],
+  [0.200,0.355,"pear_turquoise"], [0.205,0.364,"pear_cobalt"], [0.205,0.391,"pear_cobalt"],
+  [0.195,0.399,"pear_turquoise"], [0.170,0.399,"faience_white"], [0.163,0.364,"terracotta"]
+]
+rosettes = 10
+tile_size = 0.52
+pebbles = 13
+# Each pad grows from the preceding structure: parent, ring, bearing on ring (twelfths),
+# tip xyz above soil, half width, turn of its broad face (degrees).
+pads = [
+  [-1, 0, 0, [-0.018, 0, 0.353], 0.112, 14],
+  [0, 7, 0, [0.047, 0.008, 0.672], 0.101, -28],
+  [0, 5, 6, [-0.210, -0.089, 0.559], 0.083, 38],
+  [0, 5, 0, [0.204, 0.081, 0.524], 0.085, -6],
+  [1, 7, 0, [-0.030, 0.046, 0.931], 0.083, 26],
+  [2, 7, 0, [-0.152, -0.136, 0.782], 0.076, -42],
+  [3, 7, 0, [0.188, 0.138, 0.741], 0.071, 61],
+  [0, 3, 3, [-0.027, 0.232, 0.393], 0.083, 104],
+  [0, 3, 9, [0.047, -0.208, 0.437], 0.081, 119]
+]
+# Height and width as shares of the pad length and half width.
+contour = [[0.08,0.42], [0.22,0.73], [0.41,0.94], [0.63,1.0], [0.81,0.88], [0.94,0.52]]
+thickness = 0.326
+joint = 0.020
+tints = [[0.38,0.67,0.89], [0.51,0.84,0.92], [0.81,0.95,0.61]]
+spine = [0.005, 0.008, 0.022]  # tuft radius, short bristle, long spine
+# Pad, angle from its axis, type of fruit or bloom.
+tips = [[4,-37,"pear_ruby"], [4,3,"pear_gold"], [4,46,"bloom"], [5,-24,"pear_gold"], [5,18,"pear_ruby"],
+        [6,-30,"pear_ruby"], [6,17,"bloom"], [7,-31,"bloom"], [7,16,"pear_ruby"], [8,-23,"pear_gold"], [8,19,"pear_ruby"]]
+fruit = [0.026,0.073]      # girth radius, length
+flower = 0.047
+turn = 31                  # degrees about the pot
+
 [dressing.entry.door]
 radius = 0.625
 spring = 1.675             # centre of the arch
@@ -1525,6 +1668,13 @@ pitch = 0.055
 paint = [0.81, 1.0]
 diamonds = [[0.30, 0.637, 0.225, 0.366], [0.30, 0.637, 0.137, 0.223], [0.30, 0.637, 0.055, 0.08]]
 threshold = 0.055
+key = [-0.118, 1.074, 0.046]
+# Front of the landing. Each successive lip extends further out over the one below.
+tread = [[0.830,0.554,-0.134,"stone_frame"], [0.830,0.554,0.058,"entry_slate"],
+         [0.839,0.563,0.069,"entry_marble"], [0.856,0.580,0.086,"entry_marble"],
+         [0.856,0.580,0.113,"entry_marble"], [0.846,0.570,0.122,""]]
+clip = 0.104
+runner = [0.621,0.202,0.512,9]
 borders = [[0.044, 0.027, "entry_marble"], [0.028, 0.032, "entry_shadow"], [0.013, 0.036, "entry_brass"]]
 knocker = [0.30, 1.345, 0.080, 0.012]    # offset, pivot height, loop radius, wire radius
 # Moulding profile [distance from opening, projection, finish of the course just ending].

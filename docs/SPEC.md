@@ -949,7 +949,11 @@ plaster, render, render_cream, stone, concrete, roof_tile, roof_flat, paving, as
 sand, grass, rock, scrub, ballast and cedar. Each is 256 or 512 px square, seamless (periodic noise,
 a wrapped stroke canvas, a Fourier blur) and near-neutral grey around white. The palette color
 tints it. The entrance's `star_tile` carries its own glaze colors. Each texture owns
-`stream(seed, "texture", name)`. Sizes and noise strengths live in `[textures]` of the style;
+`stream(seed, "texture", name)`. Sizes and noise strengths live in `[textures]` of the style.
+`mineral` controls surface variation on render, stone and paving using a separate
+`stream(seed, "texture", name, "mineral")`. For stone and paving, `blocks` gives the number
+of slabs across one repeat so the edge wear follows the joints.
+
 `band` adds the colonial string course to `render_cream`, one per repeat, and its palette
 `texture_size = [3.0, 3.6]` matches the colonial floor height. `python -m citygen
 texture-sheet` writes `output/checks/texture-sheet.png` with every texture tiled 2 x 2, tinted
@@ -1027,6 +1031,12 @@ shaders (which ignore the image and the tint) and takes their palette color from
   `lantern` keeps the night material on its eight panes. `pot_plant_b` is a geranium in a turned
   clay pot. The boards and flowers use independent `stream(seed, "piece", name)` streams.
   The city kit sheet embeds the finishes its pieces use. The models use the full tiles only.
+  `Dresser.finished_building` adds the gate details to the final layout in tiles and interior views.
+  It keeps the anchors and night panes. A cactus and hood on this gate become a prickly pear
+  and a glazed canopy. The wall must have space for the bell, jasmine baskets and the trained
+  bougainvillea. The landing checks the street slope. A high stone plinth gets a moulding
+  from the arch up to the next opening. See the style's `[dressing.entry.finish]` and the
+  meshes in `prickly_pear.py`, `canopy.py` and `entry_garden.py`.
 - **Kits from Blender** (prompt 38, `tools/blender_kit_export.py FILE --collection C --name KIT`):
   a plain script that starts Blender in the background (refused inside a sandbox, `sandboxed()`
   of `make_blend.py`) with its own export code. Every mesh object of the collection (sub-collections

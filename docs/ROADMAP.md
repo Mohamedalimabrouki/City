@@ -393,6 +393,8 @@ Blender route of prompt 38.
 
 - [x] **Three-piece entrance study** (12 December, outside the playbook) - the blue studded
   gate, wall lantern and geranium in the regular city kit. K2 and the wider K6 pass remain open.
+- [x] **Blue gate street view** (12 December, outside the playbook) - the prickly pear, glazed
+  canopy, vine, window baskets, bell, step, stonework and paving shown at Goumosbane 766.
 - [ ] **K1 Asset review tool** (M) - fair before/after sheets of one piece from fixed cameras (prompt 101).
 - [ ] **K2 Hero detail near the camera** (M) - a rich `hero` level drawn within about 40 m (prompt 103).
 - [ ] **K3 Hero people** (L) - the seven figures remade in Blender, with a rig (prompt 104).

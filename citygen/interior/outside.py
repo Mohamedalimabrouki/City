@@ -47,7 +47,7 @@ class Outside:
         self.roofs = roof_layouts(b, self.district, roof_stream(world.seed, plan.settlement.key, k),
                                   world.style.get("roofs", {}))
         dresser.keep_roof(k, self.roofs)
-        placements = dresser.building(k, self.high)
+        placements = dresser.finished_building(k, self.high)
         ground_heights(ctx.ground, placements)
         placements = dresser.under_roofs(placements)          # a souk vault drops upper windows
         self.placements = self._keep_off(placements, box(*(v * size for v in (*self.tile, self.tile[0] + 1,

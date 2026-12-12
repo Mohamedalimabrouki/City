@@ -862,6 +862,32 @@ def test_every_home_keeps_its_street_pieces_and_gets_a_door(plan, homes):
     assert reach["street"] > 50 and reach["open"] > 50 and reach["enclosed"] == 0   # 20.2: impasses reach them
 
 
+def test_applied_entry_details_leave_the_finished_openings_clear(homes):
+    from citygen.city.openings import piece_boxes
+
+    kit, dresser, sample = homes
+    checked = 0
+    for k, (high, layout, _, _, _) in sample.items():
+        if dresser.front_of(k)[3] != "door_blue_rich":
+            continue
+        placed = dresser.finished_building(k, high)
+        for p, q in zip(layout, placed):
+            assert (p.x, p.y, p.z, p.yaw) == (q.x, q.y, q.z, q.yaw)
+            assert p.piece == q.piece or (p.piece, q.piece) in {
+                ("tounes/pot_cactus", "pot_prickly_pear"), ("tounes/hood_canopy", "hood_ceramic")}
+        windows = [p for p in layout if kit.pieces[p.piece].category == "window"]
+        for extra in placed[len(layout):]:
+            if extra.piece == "window_jasmine":
+                assert any((p.x, p.y, p.z) == (extra.x, extra.y, extra.z) for p in windows)
+                continue
+            boxes, low, top = piece_boxes(kit, [extra, *windows], 0.)
+            for i in range(1, len(boxes)):
+                if low[0] < top[i] and low[i] < top[0]:
+                    assert boxes[0].intersection(boxes[i]).area < 1e-4, (k, extra.piece)
+            checked += 1
+    assert checked > 0
+
+
 def test_every_old_town_house_opens_on_a_street_or_an_impasse(plan, homes):
     # prompt 20.2: the main door of every medina dwelling, as the dresser places it, opens on a
     # street, an alley or an impasse; some of them only on an impasse

@@ -198,6 +198,23 @@ Entry format:
   the chain run (`.venv-sdk/credit_chain.sh`, 10:42-13:12) stopped with "Credit balance is too low"
   (its session recorded about $42), so that route needs new credit first (checked 3 November).
 
+## 2026-12-12 - Finish the blue gate street view (Ali, outside the playbook)
+
+- `Dresser.finished_building` applies the details after the layout, shared by full tiles and interiors.
+  Seven new models, a key plate and panel bases on the gate. Added mineral wear to the shared
+  stone, paving and colonial render. The original Tounes kit is intact.
+- Quick build 7.4 s with the plan cached. 317 passed, 29 slow tests deselected, four existing
+  Shapely warnings. All 14 gates checked against windows and balconies. Geometry checked on 20 seeds.
+- Compared all nine tiles in memory. Five cacti and three hoods changed in place. Added nine
+  khamsa bells, nine jasmine baskets, four tiled steps, two lengths of stone trim and one climbing
+  bougainvillea. No other placements moved. Drawn triangles 6,491,647 to 6,573,231, 13.49 to 14.61 MB.
+- Fingerprint 19 of 309 parts changed. Eight kit models, four full tiles, six distant tiles
+  (mean colours of the three shared textures) and the index. Regenerated
+  `output/bodjantouna-42/goumosbane.blend` with Blender 5.2.0.
+- Look at quick house 766 with the camera in the previous entry. `output/checks/entry-wide-before.png`
+  and `entry-wide-after.png` used the two views. The live model adds a soil pocket, rounds the leaf
+  shoulders and joins the tiny flower stems after the second picture. Check those in the open viewer.
+
 ## 2026-12-12 - Three entrance pieces (Ali's choice of task, outside the playbook)
 - Replaced `door_blue_rich`, `lantern` and `pot_plant_b` in the Maghreb kit. Code in `mesh/entry.py` and
   `mesh/geranium.py`, two shared finishes in `mesh/textures.py`, kit and sheet wiring, style and tests.

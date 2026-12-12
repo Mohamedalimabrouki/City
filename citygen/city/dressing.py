@@ -233,6 +233,19 @@ class Dresser:
             self._light(k, b, high, out)
         return out
 
+    def finished_building(self, k: int, high: float, paths: list | None = None) -> list:
+        """Draw the complete layout plus applied details shared by the tiles and the interior view.
+
+        Keep applied trim out of the opening layout. A window basket overlaps its own window
+        by design, and a doorbell can use only wall space left after placing every opening.
+        """
+        out = self.building(k, high, paths)
+        front = self._front_of.get(k)
+        if front and front[3] == "door_blue_rich":
+            f, centre = front[:2]
+            self._entry_finish((*front, self.front_surface(centre, f.n)), self.plan.buildings[k], high, out)
+        return out
+
     def entrances(self, k: int) -> list:
         """Every door into dwelling k, main door first (one, or one per stair of an apartment block)."""
         b = self.plan.buildings[k]
@@ -249,7 +262,7 @@ class Dresser:
         return spots
 
     def wall_pieces(self, k: int) -> list:
-        """The pieces on building k's walls exactly as `building` places them (street side, arcade, iron
+        """The pieces on building k's walls exactly as `finished_building` places them (street side, arcade, iron
         balconies, every home's doors and open-wall windows), without the roof, its machines, the terrace
         windows and the night lights, which nothing at street level can touch. Kiosks and sabils (prompt 26)
         keep clear of them."""
@@ -269,7 +282,104 @@ class Dresser:
             self._fronts[k] = (front[:3], spots)
             self._homes(k, b, walls, spots, high, out, boxes)
             self._ground_windows(k, b, walls, front, shadow, high, out)
+        self._entry_finish(front, b, high, out)
         return out
+
+    def _entry_finish(self, front, b, high, out):
+        """Details on a studded gate, after the final window layout, leaving the original panes intact."""
+        f, centre, _, name, z = front
+        entry = self.cfg.get("entry")
+        if not entry or name != "door_blue_rich" or "climber_entry" not in self.kit.pieces:
+            return
+        cfg, pieces = entry["finish"], self.kit.pieces
+        yaw, u = yaw_of(f.n), -f.u   # local +x runs opposite to the counter-clockwise wall tangent
+        left = float((f.a - centre) @ u)
+        right = f.length - left
+        reach, sill = cfg["window_reach"]
+        tree = pieces["climber_entry"]
+        depth = cfg["clear"][1]
+        height = max(cfg["garden"][1], tree.top)
+        nearby, extras = [], []
+        for p in out:
+            offset = [p.x, p.y] - centre
+            x, y = float(offset @ u), float(offset @ f.n)
+            if not (-0.01 <= y <= depth and -right <= x <= left):
+                continue
+            pc = pieces[p.piece]
+            base = p.z + (z if p.on_ground else 0)
+            if base + pc.bottom > z + height or p.piece == name:
+                continue
+            if p.piece == cfg["cactus"] and p.on_ground and abs(x) <= cfg["pots"] and p.z == 0:
+                p.piece = "pot_prickly_pear"
+            if p.piece == cfg["canopy"] and abs(x) < 0.01:
+                p.piece = "hood_ceramic"
+            if p.piece == cfg["grille"] and abs(y) < 0.01 and p.yaw == yaw and base <= z + sill:
+                half = pieces["window_jasmine"].width / 2
+                if -right + half <= x <= left - half and cfg["clear"][0] + half < abs(x) <= reach:
+                    extras.append(Placement("window_jasmine", p.x, p.y, p.z, yaw, p.on_ground))
+            pc = pieces[p.piece]
+            half = pc.width * p.scale * p.stretch / 2
+            nearby.append((x, half, base + pc.bottom, base + pc.top, pc))
+        self._entry_ground(f, centre, z, b, high, nearby, extras, entry)
+        self._entry_wall(f, centre, z, b, high, nearby, extras, entry)
+        out.extend(extras)
+
+    def _entry_ground(self, f, centre, z, b, high, nearby, extras, entry):
+        """Check the entire tread and the root of the vine against the slope and other props."""
+        cfg, pieces = entry["finish"], self.kit.pieces
+        yaw, u = yaw_of(f.n), -f.u
+        step, vine = pieces["entry_landing"], pieces["climber_entry"]
+        w, d = step.width / 2, -step.bounds[0][2]
+        root = entry["vine"]["wood"][0][3][0]
+        pts = np.array([centre + u * x + f.n * y for x, y in ((w, d), (-w, d), (w, 0.05),
+                                                              (-w, 0.05), root[:2])])
+        delta = self.ground.surface(pts[:, 0], pts[:, 1]) - z
+        free = np.max(np.abs(delta[:4])) <= cfg["max_rise"]
+        garden = max(cfg["garden"][0], vine.bounds[1][0])
+        clear = (f.a - centre) @ u >= garden and abs(delta[-1]) < cfg["max_rise"]
+        hood = False
+        for x, half, low, top, pc in nearby:
+            if pc.name == "hood_ceramic":
+                hood = True
+            elif pc.category == "pot" and abs(x) < cfg["pot_clear"]:
+                continue
+            elif (x + half > cfg["clear"][0] and x - half < garden) or (pc.category == "lamp" and x > 0):
+                clear = False
+            if low < z + step.top and abs(x) < half + w:
+                free = False
+        if free:
+            extras.append(Placement("entry_landing", *centre, z, yaw, False))
+        if hood and clear:
+            top = high + float(wall_height(b, [f.a, centre, f.b]).min())
+            if top >= z + max(cfg["garden"][1], vine.top):
+                extras.append(Placement("climber_entry", *centre, z, yaw, False))
+
+    def _entry_wall(self, f, centre, z, b, high, nearby, extras, entry):
+        """The bell sits within reach. The stone coping stops at the next opening on each side."""
+        cfg, door = entry["finish"], entry["door"]
+        yaw, u = yaw_of(f.n), -f.u
+        left = float((f.a - centre) @ u)
+        right = f.length - left
+        at, h, _ = cfg["bell"]
+        gap = cfg["bell_clear"]
+        if right > gap - at and not any(abs(x - at) < gap + half and low < z + h + gap and top > z + h - gap
+                                        for x, half, low, top, _ in nearby):
+            extras.append(Placement("entry_bell", *(centre + at * u), z + h, yaw, False))
+        plinth = self.world.style.get("plinth", {}).get(self.kinds[b.district])
+        if not plinth or plinth["material"] != "plinth_stone":
+            return
+        line = high + plinth["height"]
+        outer = door["radius"] + door["moulding"][-1][0]
+        if not cfg["min_course"] <= line - z <= door["spring"] + door["radius"]:
+            return
+        start = math.sqrt(outer ** 2 - (line - z - door["spring"]) ** 2) - cfg["overlap"]
+        for sign, span in ((1, left), (-1, right)):
+            for x, half, low, top, pc in nearby:
+                if sign * x > 0 and low <= line + cfg["course"][-1][1] and top >= line + cfg["course"][0][0]:
+                    span = min(span, sign * x - half)
+            if span > start:
+                at = centre + u * sign * (span + start) / 2
+                extras.append(Placement("entry_course", *at, line, yaw, False, stretch=span - start))
 
     def fronts(self, k: int) -> tuple:
         """((main facade, door or shop center, "front" | "shop" | "cafe" | None), entrances) of dwelling k,

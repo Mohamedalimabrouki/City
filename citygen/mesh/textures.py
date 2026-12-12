@@ -16,6 +16,7 @@ Images are encoded as PNG or JPEG, whichever is smaller.
 from __future__ import annotations
 
 import io
+import math
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -656,6 +657,26 @@ _MAKERS = {
 
 # --- provider ---------------------------------------------------------------------
 
+def _mineral(rng, value, strength, courses):
+    """Faint mineral veins, flaked edges and open pores. Every layer wraps at the seams."""
+    n = len(value)
+    warp = _noise(rng, n, 5, 4) - 0.5
+    fleck = _noise(rng, n, 45, 3) - 0.5
+    pits = _blur((rng.random((n, n)) < 0.015).astype(float), n / 680)
+    if courses:
+        y, x = np.mgrid[:n, :n] / n
+        joint = np.minimum(np.abs((x * courses + np.floor(y * 4) / 2 + 0.5) % 1 - 0.5),
+                           np.abs((y * 4 + 0.5) % 1 - 0.5))
+        lip = np.exp(-((joint - 0.022 + fleck * 0.014) / 0.014) ** 2)
+        chip = smoothstep(0.12, 0.28, fleck) * (1 - smoothstep(0.01, 0.052, joint))
+        line = np.abs(np.sin(math.pi * (y * 10 + x * 2 + warp * 2 + fleck * 0.11)))
+        veins = np.exp(-(line / 0.27) ** 2) * smoothstep(-0.1, 0.3, warp)
+        surface = 0.087 * lip - 0.18 * chip - 0.073 * veins
+    else:
+        surface = 0.06 * smoothstep(0.04, 0.25, warp + 0.22 * fleck)
+    return value + strength * (surface + warp * 0.18 + fleck * 0.16 - 0.43 * pits)
+
+
 def texture(name: str, seed: int, spec: dict | None = None) -> Image.Image:
     """The image for texture `name`: the same pixels for the same seed and name.
 
@@ -667,7 +688,11 @@ def texture(name: str, seed: int, spec: dict | None = None) -> Image.Image:
     values = {**DEFAULTS, **(spec or {})}
     size = int(values["pixels"])
     rng = stream(seed, "texture", name)
-    value = np.clip(_MAKERS[name](rng, size, values), 0.0, 1.0)
+    value = _MAKERS[name](rng, size, values)
+    if values.get("mineral"):
+        strength, courses = values["mineral"], values.get("blocks", 0)
+        value = _mineral(stream(seed, "texture", name, "mineral"), value, strength, courses)
+    value = np.clip(value, 0.0, 1.0)
     if value.ndim == 2:
         value = np.repeat(value[:, :, None], 3, axis=2)
     rgb = (value * 255.0 + 0.5).astype(np.uint8)

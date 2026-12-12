@@ -924,7 +924,7 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
             gardens: list = []
             for k, high in zip(owned, highs):
                 first = len(paths)
-                placements += dresser.building(int(k), float(high), paths)
+                placements += dresser.finished_building(int(k), float(high), paths)
                 if plan.buildings[int(k)].kind == "villa":     # garden ground and hedges (prompt 24)
                     ground, hedges = dresser.garden(int(k), paths[first:])
                     placements += hedges
