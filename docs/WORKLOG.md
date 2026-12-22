@@ -200,7 +200,7 @@ Entry format:
   (its session recorded about $42), so that route needs new credit first (checked 3 November).
 
 ## 2026-12-22 - Swarm: 24 finer street models, four sister gates, souk goods (Ali: "swarm it", "go all out")
-- Commit: see the WORKLOG commit after it | Model: Opus 5.6, the lead at max, 27 helpers at high
+- Commit: df9c5ab (its steps: branch `swarm-2026-12-22`) | Model: Opus 5.6, the lead at max, 27 helpers at high
 - Changed: `citygen/mesh/models.py` and 24 new modules beside it, `citygen/kit.py`, `citygen/mesh/entry.py`, `citygen/city/dressing.py`, `styles/maghreb.toml` (`[dressing.models.*]`, `[dressing.entry.colors]`), tests
 - New models, each in exactly the box of the plain piece it replaces (triangles before and after): street lamp 62 -> 418, cafe set 158 -> 872, painted shutters 50 -> 112, grilles 110 -> 216, French doors 56 -> 162, apartment windows 56 -> 73, apartment balcony 154 -> 299, house doors 124 -> 162, awnings 80 -> 320, corner grocer 50 -> 448, seven souk shops with their goods and rugs, two kiosks, two fountains, two benches, dish and tanks, lemon pot 30 -> 680, cats 32 -> 537, broadleaf trees 173 -> 244.
 - Sister gates: `door_green_rich`, `door_yellow_rich`, `door_brown_rich`, `door_red_rich` use the blue gate's geometry (blue gate byte-identical); their finishing details follow the same collision checks (bells 9 -> 22 in the quick city).
