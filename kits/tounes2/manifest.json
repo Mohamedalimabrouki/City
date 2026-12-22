@@ -1,0 +1,358 @@
+{
+ "format": "citygen-kit/1",
+ "source": "Tounes Rush Opus, wave of 22 December 2026",
+ "units": "meters",
+ "axes": "glTF: +Y up, front faces -Z, x along the wall, origin at the anchor",
+ "materials": {
+  "tr_std": {
+   "color": "#FFFFFF",
+   "roughness": 0.9,
+   "metallic": 0.0,
+   "note": "matte, vertex-colored (COLOR_0 is linear, base color white)"
+  }
+ },
+ "pieces": {
+  "bambastand": {
+   "file": "bambastand.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.47,
+    2.05,
+    1.102
+   ],
+   "triangles": 2984,
+   "tags": [
+    "cart",
+    "food",
+    "bambalouni"
+   ],
+   "source": "streetThings.bambastand",
+   "bounds": {
+    "min": [
+     -0.735,
+     0.0,
+     -0.551
+    ],
+    "max": [
+     0.735,
+     2.05,
+     0.551
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "mattresses": {
+   "file": "mattresses.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.346,
+    1.95,
+    1.062
+   ],
+   "triangles": 3252,
+   "tags": [
+    "cart",
+    "bedding"
+   ],
+   "source": "streetThings.mattresses",
+   "bounds": {
+    "min": [
+     -0.673,
+     0.0,
+     -0.531
+    ],
+    "max": [
+     0.673,
+     1.95,
+     0.531
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "moped": {
+   "file": "moped.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.224,
+    1.55,
+    0.954
+   ],
+   "triangles": 2582,
+   "tags": [
+    "moped",
+    "vehicle",
+    "flowers"
+   ],
+   "source": "streetThings.moped",
+   "bounds": {
+    "min": [
+     -0.612,
+     0.0,
+     -0.477
+    ],
+    "max": [
+     0.612,
+     1.55,
+     0.477
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "melons": {
+   "file": "melons.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.098,
+    0.55,
+    0.534
+   ],
+   "triangles": 1643,
+   "tags": [
+    "fruit",
+    "watermelon"
+   ],
+   "source": "streetThings.melons",
+   "bounds": {
+    "min": [
+     -0.549,
+     0.0,
+     -0.267
+    ],
+    "max": [
+     0.549,
+     0.55,
+     0.267
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "hindi": {
+   "file": "hindi.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.544,
+    0.8,
+    0.706
+   ],
+   "triangles": 1697,
+   "tags": [
+    "fruit",
+    "prickly pear"
+   ],
+   "source": "streetThings.hindi",
+   "bounds": {
+    "min": [
+     -0.772,
+     0.0,
+     -0.353
+    ],
+    "max": [
+     0.772,
+     0.8,
+     0.353
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "harissaday": {
+   "file": "harissaday.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.424,
+    0.8,
+    0.686
+   ],
+   "triangles": 1647,
+   "tags": [
+    "food",
+    "harissa"
+   ],
+   "source": "streetThings.harissaday",
+   "bounds": {
+    "min": [
+     -0.712,
+     0.0,
+     -0.343
+    ],
+    "max": [
+     0.712,
+     0.8,
+     0.343
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "glibettes": {
+   "file": "glibettes.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.458,
+    0.75,
+    0.686
+   ],
+   "triangles": 1684,
+   "tags": [
+    "food",
+    "sunflower seeds"
+   ],
+   "source": "streetThings.glibettes",
+   "bounds": {
+    "min": [
+     -0.729,
+     0.0,
+     -0.343
+    ],
+    "max": [
+     0.729,
+     0.75,
+     0.343
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "makroudh": {
+   "file": "makroudh.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    0.976,
+    0.5,
+    0.442
+   ],
+   "triangles": 1668,
+   "tags": [
+    "food",
+    "pastry"
+   ],
+   "source": "streetThings.makroudh",
+   "bounds": {
+    "min": [
+     -0.488,
+     0.0,
+     -0.221
+    ],
+    "max": [
+     0.488,
+     0.5,
+     0.221
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "bread": {
+   "file": "bread.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.286,
+    1.6,
+    0.984
+   ],
+   "triangles": 2457,
+   "tags": [
+    "food",
+    "tabouna"
+   ],
+   "source": "streetThings.bread",
+   "bounds": {
+    "min": [
+     -0.643,
+     0.0,
+     -0.492
+    ],
+    "max": [
+     0.643,
+     1.6,
+     0.492
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "strawhats": {
+   "file": "strawhats.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.186,
+    1.6,
+    0.902
+   ],
+   "triangles": 2163,
+   "tags": [
+    "hats"
+   ],
+   "source": "streetThings.strawhats",
+   "bounds": {
+    "min": [
+     -0.593,
+     0.0,
+     -0.451
+    ],
+    "max": [
+     0.593,
+     1.6,
+     0.451
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "camelsaddle": {
+   "file": "camelsaddle.glb",
+   "category": "ground_prop",
+   "anchor": "ground",
+   "size": [
+    1.366,
+    0.75,
+    0.696
+   ],
+   "triangles": 1182,
+   "tags": [
+    "leather",
+    "camel"
+   ],
+   "source": "streetThings.camelsaddle",
+   "bounds": {
+    "min": [
+     -0.683,
+     0.0,
+     -0.348
+    ],
+    "max": [
+     0.683,
+     0.75,
+     0.348
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  }
+ }
+}

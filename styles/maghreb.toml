@@ -1408,7 +1408,7 @@ word = "Attarine"
 word_ar = "العطارين"
 shop = "spices"
 trade = "perfumers and spice sellers"
-ground = ["spice_stall", "tounes/spice_baskets", "tounes/sacks_pile"]
+ground = ["spice_stall", "tounes/spice_baskets", "tounes/sacks_pile", "tounes2/harissaday", "tounes2/glibettes", "tounes2/makroudh"]
 wall = ["copper_display"]
 [[souk]]
 word = "Chaouachia"
@@ -1429,14 +1429,14 @@ word = "Zrabi"
 word_ar = "الزرابي"
 shop = "cloth"
 trade = "carpet sellers"
-ground = ["tounes/rugs_rolled", "tounes/rug_stand"]
+ground = ["tounes/rugs_rolled", "tounes/rug_stand", "tounes2/camelsaddle", "tounes2/strawhats"]
 wall = ["rug_wall"]
 [[souk]]
 word = "Khodhra"
 word_ar = "الخضرة"
 shop = "fruit"
 trade = "fruit and vegetable sellers"
-ground = ["fruit_crate", "fruit_crate_b", "tounes/crates_oranges", "tounes/crate_wood"]
+ground = ["fruit_crate", "fruit_crate_b", "tounes/crates_oranges", "tounes/crate_wood", "tounes2/melons", "tounes2/hindi", "tounes2/bread"]
 wall = []
 [[souk]]
 word = "Fakhkhara"
@@ -2343,8 +2343,8 @@ seafront_bench = [["bench_iron", 1]]   # along the corniche's railing (prompt 36
                                        # bench, whose 43 KB mesh alone would take most of a light seafront tile's budget
 planter = [["tounes/planter_sbs", 1]]
 cat = [["cat_ginger", 1], ["cat_white", 1], ["cat_black", 1], ["cat_grey", 1]]
-parked = [["tounes/moped_delivery", 1]]
-souk_cart = [["tounes/cart_handcart", 1]]
+parked = [["tounes/moped_delivery", 2], ["tounes2/moped", 1]]
+souk_cart = [["tounes/cart_handcart", 2], ["tounes2/bambastand", 1], ["tounes2/mattresses", 1]]
 awning = [["awning_red", 1], ["awning_green", 1], ["awning_blue", 1], ["awning_yellow", 1], ["tounes/awning_canvas", 2, 2.75]]
 souk_awning = [["tounes/awning_reed", 3, 2.75], ["tounes/awning_canvas", 1, 2.75], ["awning_red", 0.5], ["awning_green", 0.5], ["awning_blue", 0.5], ["awning_yellow", 0.5]]
 rug_wall = [["rug_hang_0", 1], ["rug_hang_1", 1], ["rug_hang_2", 1], ["tounes/rug_hanging", 1.5, 2.45]]
