@@ -320,6 +320,14 @@ garden = { color = "#7F9C4D", texture = "grass", texture_size = [2.5, 2.5] }   #
 # The studded door, glazed side panels and wall lantern
 entry_cedar = { color = "#208BE2", roughness = 0.49, texture = "cedar", texture_size = [0.66, 2.4] }
 entry_shadow = { color = "#112E4D" }
+entry_cedar_green = { color = "#24855C", roughness = 0.49, texture = "cedar", texture_size = [0.66, 2.4] }
+entry_shadow_green = { color = "#11382A" }
+entry_cedar_yellow = { color = "#E6A51F", roughness = 0.49, texture = "cedar", texture_size = [0.66, 2.4] }
+entry_shadow_yellow = { color = "#5C400F" }
+entry_cedar_brown = { color = "#96603A", roughness = 0.55, texture = "cedar", texture_size = [0.66, 2.4] }
+entry_shadow_brown = { color = "#35210F" }
+entry_cedar_red = { color = "#B5382B", roughness = 0.49, texture = "cedar", texture_size = [0.66, 2.4] }
+entry_shadow_red = { color = "#481511" }
 entry_marble = { color = "#FCEED6", roughness = 0.62, texture = "plaster", texture_size = [1.0, 1.0] }
 entry_slate = { color = "#434849", roughness = 0.55 }
 entry_brass = { color = "#FFBE58", roughness = 0.32, metallic = 0.46 }
@@ -1447,6 +1455,8 @@ wall = ["rug_wall"]
 
 # --- street dressing (built tile by tile, only for the tiles you export) -------------------
 [dressing]
+overlap = 0.25             # goods and ground props: a later one covering this share of the smaller footprint moves or goes
+overlap_shift = 1.2        # ... how far from its shop front's middle it may move along the wall, meters
 window_spacing = 3.2
 window_sill = 0.95         # meters from a floor to the bottom of its windows
 window_half = 1.3          # meters each side of a window center that must have wall at its floor (prompt 23:
@@ -1532,6 +1542,14 @@ lower = { lamp = 2.2, souk_awning = 1.8 }   # roles lowered under a roof instead
                            # bottom stays this many meters above the street (others that would pierce it go)
 
 # Medina entrance. Wall pieces face +y, metalwork is measured from the wall.
+# The studded gates: piece -> [board paint, paint in the dark joints]. All of them get the finishing.
+[dressing.entry.colors]
+door_blue_rich = ["entry_cedar", "entry_shadow"]
+door_green_rich = ["entry_cedar_green", "entry_shadow_green"]
+door_yellow_rich = ["entry_cedar_yellow", "entry_shadow_yellow"]
+door_brown_rich = ["entry_cedar_brown", "entry_shadow_brown"]
+door_red_rich = ["entry_cedar_red", "entry_shadow_red"]
+
 [dressing.entry.finish]
 cactus = "tounes/pot_cactus"
 canopy = "tounes/hood_canopy"
@@ -3853,3 +3871,601 @@ role = "chicha"
 place = "free"
 density = "full"
 count = 2
+
+# --- finer models of the pieces the streets repeat most (22 December, mesh/models.py) ----------
+
+[dressing.models.awnings]
+colors = ["awning_red", "awning_green", "awning_blue", "awning_yellow"]
+cream = "awning_cream"
+metal = "iron"
+half_width = 1.3                  # over the end brackets
+cloth_half = 1.27
+stripes = 10
+# cloth section from the roller to the front bar: y, z, sag in the middle of the width
+profile = [[0.06, 2.757, 0.0], [0.5, 2.53, 0.045], [0.91, 2.34, 0.04], [1.31, 2.222, 0.0]]
+cloth_gap = 0.005                 # between the upper and the lower face
+valance_drop = 0.12               # straight part; the scallop hangs below it
+bottom = 1.989828                 # tips of the scallops
+roller = [0.06, 2.682, 0.055]     # y, z, radius
+front_bar = [1.278, 2.195, 0.022]   # y, z, radius
+bracket = [-0.006366, 0.145, 2.6, 2.763815]    # y0, y1, z0, z1
+shoe = [-0.006366, 0.035, 2.0, 2.1]
+arm_x = 1.232
+arm = [[0.03, 2.05], [0.62, 2.035], [1.278, 2.2]]    # shoulder, elbow, hand (y, z)
+arm_r = 0.017
+
+[dressing.models.benches.iron]
+length = 1.8
+seat = 0.45
+frame = 0.045            # thickness of a cast-iron end along x
+slat = 0.072
+thick = 0.028
+iron = "canopy_iron"
+wood = "wood"
+box_low = [-0.3213967, -0.0423773]     # y, z of the old piece's box
+box_high = [0.2716747, 0.8851166]
+seat_slats = [[0.215, 0.012], [0.128, 0.0], [0.04, 0.0], [-0.048, 0.0], [-0.135, 0.0]]     # y, drop
+back_slats = [[-0.175, 0.53, -0.14, 1.0], [-0.196, 0.625, -0.22, 1.0], [-0.221, 0.72, -0.3, 1.0], [-0.252, 0.812, -0.38, 1.0]]
+# y-z line, width, closed far end
+strokes = [
+  [[[0.255, -0.035], [0.19, 0.05], [0.165, 0.22], [0.2, 0.42]], 0.042, 0],
+  [[[-0.27, -0.035], [-0.2, 0.11], [-0.18, 0.42]], 0.042, 0],
+  [[[0.235, 0.402], [-0.19, 0.402]], 0.045, 0],
+  [[[-0.185, 0.41], [-0.215, 0.6], [-0.262, 0.77], [-0.3, 0.85], [-0.295, 0.882], [-0.255, 0.875], [-0.245, 0.845], [-0.27, 0.832]], 0.03, 1],
+  [[[-0.22, 0.645], [0.0, 0.66], [0.18, 0.655], [0.25, 0.625], [0.255, 0.58], [0.22, 0.558], [0.195, 0.585], [0.215, 0.61]], 0.032, 1],
+  [[[0.18, 0.42], [0.22, 0.49], [0.18, 0.56], [0.17, 0.65]], 0.026, 0],
+  [[[0.165, 0.2], [0.09, 0.29], [0.0, 0.315], [-0.1, 0.275], [-0.19, 0.16]], 0.022, 0],
+]
+
+[dressing.models.benches.doukkana]
+length = 1.6
+depth = 0.45
+height = 0.45
+top = 0.065              # thickness of the stone seat
+overhang = 0.028
+soft = 0.035             # eased front corners
+stone = "entry_marble"
+bands = [[0.09, "lime_white"], [0.115, "tile_panel"], [0.315, "entry_tile"], [0.34, "tile_panel"], [1.0, "lime_white"]]
+
+[dressing.models.cafe_set]
+chair_x = 0.7                  # chair centres, as in people.seats
+seat = 0.46
+seat_thick = 0.035
+seat_radius = 0.2
+seat_sides = 10
+legs = [0.125, 0.165]          # half spread under the seat, at the floor
+leg = 0.015                    # half thickness
+stretcher = 0.21             # corner radius of the square rail between the legs
+back_half = 0.17
+back_lean = [0.165, 0.205]     # behind the chair centre: at the seat, at the top
+back_thick = 0.03
+back_width = 0.04
+spring = 0.73
+top = 0.9
+table = 0.74
+table_thick = 0.035
+table_radius = [0.35, 0.332870]
+table_sides = 16
+tray = [0.0, 0.155, 0.13]
+glass = [0.028, 0.085]
+glasses = [[-0.075, 0.09], [0.075, 0.09]]
+wood = "wood"
+cane = "spice_ochre"
+stone = "marble"
+rim = "tray_metal"
+iron = "iron"
+pot = "tray_metal"
+gilt = "entry_brass"
+tea = "copper"
+mint = "spice_green"
+
+[dressing.models.cats]
+box_min = [-0.13, -0.14, 0.0]
+box_max = [0.13, 0.13, 0.47]
+
+# coat: base, stripe (tabby bands), bib (chest, muzzle), paws, eye; tail: +1 wraps on +x, -1 on -x
+[dressing.models.cats.cat_ginger]
+base = "cat_ginger"
+stripe = "cats_ginger_dark"
+bib = "cat_white"
+paws = "cat_white"
+eye = "spice_ochre"
+tail = 1
+
+[dressing.models.cats.cat_white]
+base = "cat_white"
+stripe = "cat_white"
+bib = "cat_white"
+paws = "cat_white"
+eye = "spice_green"
+tail = -1
+
+[dressing.models.cats.cat_black]
+base = "cat_black"
+stripe = "cat_black"
+bib = "cat_white"
+paws = "cat_black"
+eye = "spice_yellow"
+tail = -1
+
+[dressing.models.cats.cat_grey]
+base = "cat_grey"
+stripe = "cats_grey_dark"
+bib = "cat_white"
+paws = "cat_white"
+eye = "spice_yellow"
+tail = 1
+
+[palette.cats_ginger_dark]
+color = "#A45E22"
+
+[palette.cats_grey_dark]
+color = "#57544F"
+
+[palette.cats_pink]
+color = "#D9949C"
+
+[dressing.models.fountains]
+radius = 2.65          # outer step: half the old piece's width
+height = 2.9
+sink = 0.25
+sabil = [1.9, 2.9]
+stone = "marble"
+trim = "stone_frame"
+brass = "entry_brass"
+dark = "entry_slate"
+light = "faience_white"
+zellige = ["pear_cobalt", "faience_white", "pear_turquoise", "faience_white", "barrel_jade", "pear_gold"]
+
+[dressing.models.french_doors]
+paints = ["blue", "brown", "green", "red", "yellow"]
+width = 0.8                       # the clear hole
+head = 1.1                        # above the window sill
+glass = 0.02
+stile = 0.05
+panel = 0.72                      # floor to the top of the lower panels
+panes = 4                         # rows of glazing
+handle = 1.0                      # above the floor
+jamb = 0.1
+proud = 0.06
+fillet = [0.52, 1.125, 1.145, 0.08]   # half width, bottom, top, depth
+crown = [0.56, 1.18, 0.11]            # half width, top, depth
+lip = 0.04
+reach = 0.14
+drop = 0.08
+leaf = [0.5, 0.84]                # a shutter, from the centre line
+shutter_depth = [0.06, 0.1]
+rail = 0.07
+slats = 5                         # in each of the two fields
+
+[dressing.models.grilles]
+width = 0.8
+height = 1.1
+surround = 0.1                    # the stone frame beside the glass
+surround_low = 0.08               # and above and below it
+surround_depth = [-0.02, 0.06]
+glass_depth = 0.07
+sill_over = 0.14
+sill = [-0.12, -0.04]
+sill_depth = 0.16
+bars = 5
+spread = 0.34                     # the outer bars, either side of the middle
+bar = [0.015, 0.022]              # half width, how far its ridge stands out
+profile = [[0.02, 0.075], [0.14, 0.19], [0.29, 0.208], [0.54, 0.135], [1.04, 0.135]]   # height, depth: the belly
+rail = [0.013, 0.026]             # half height, ridge
+rails = [[0.14, 0.19], [0.62, 0.135], [0.84, 0.135], [1.04, 0.135]]   # height, depth
+rail_half = 0.37
+ring = [0.08, 0.055]              # outer and inner radius of the circles in the band
+ring_at = [0.73, 0.152]           # height, depth
+ring_sides = 6
+collar = [0.03, 0.042]            # half width, half height of the knot on each bar
+collar_at = [0.945, 0.163]
+crest = [0.17, 1.045, 1.135]      # half span, foot, point
+crest_bar = 0.012
+tip = [0.03, 0.04]                # half width, half height of the spear head
+tip_at = 1.14
+crest_depth = 0.16
+paint = { blue = "door_blue", brown = "door_brown", green = "door_green", red = "door_red", yellow = "door_yellow" }
+
+[dressing.models.house_doors]
+width = 1.25
+height = 2.3
+rim = 0.25                     # the stone frame beside the arch
+rim_top = 0.28
+segments = 8
+depth = [-0.06, 0.03, 0.12]    # back of the reveal, leaf face, frame face
+impost = 0.06
+wicket = [0.66, 1.62]
+nail = 0.02
+nail_rows = [0.28, 0.72, 1.38, 1.78]
+narrow_width = 0.95
+narrow_height = 2.2
+fanlight = 0.38
+narrow_rim = 0.12
+narrow_depth = 0.08
+panels = [[0.16, 0.72], [0.84, 1.34], [1.46, 2.08]]
+
+[dressing.models.kiosks]
+booth = [1.05, 0.75, 0.22]      # half width, half depth, corner chamfer of the octagonal booth
+eave = [1.25, 0.9, 0.4]         # the same for the iron eave
+glass = [0.78, 0.63, 1.0, 2.05] # half width, depth y, bottom, top: the old pane, unmoved
+sink = 0.25
+eave_z = [2.22, 2.34]
+top = 2.81
+awning_y = 1.506
+diamond_x = -1.51
+scallop = 0.22
+body = { kiosk = "kiosk_green", kiosk_drinks = "kiosk_blue" }
+stripes = { kiosk = ["kiosk_green", "kiosk_green"], kiosk_drinks = ["awning_red", "awning_cream"] }
+covers = ["awning_red", "spice_yellow", "rug_blue", "plastic_white", "door_green", "rug_cream"]
+bottles = ["awning_green", "awning_red", "spice_orange", "plastic_white"]
+
+[dressing.models.leafy_trees]
+height = 8.0                 # meters; the other sizes are fractions of it
+materials = ["leaf_dark", "leaf", "leaf_light"]
+trunk_material = "trunk_olive"   # the greyer of the two tree barks
+trunk_radius = 0.032
+trunk_sides = 6
+fork_height = 0.27
+limbs = 3
+crown_z = 0.66
+crown_radius = 0.26
+crown_half_height = 0.3
+clump = [0.162, 0.185]       # radius of a leaf clump
+tuft = [0.06, 0.08]          # small clumps that break the outline
+low_clumps = 4
+high_clumps = 2
+tufts = 4
+tuft_out = [0.82, 0.96]      # how far out they sit, as a fraction of crown_radius
+flatten = 0.8
+jitter = 0.22
+dark_below = -0.25           # a face this far under its clump's middle is dark
+light_above = 0.4            # this far over it, light
+
+# old bounds in generator axes: [min x, y, z], [max x, y, z]
+[dressing.models.leafy_trees.boxes]
+tree_broadleaf = [[-2.4935, -2.2761, -0.3071], [2.7149, 3.0733, 7.8794]]
+tree_broadleaf_b = [[-2.9729, -2.4725, -0.3074], [2.36, 3.1039, 7.7042]]
+tree_broadleaf_c = [[-2.2764, -2.3183, -0.3065], [2.9414, 2.8913, 7.9018]]
+
+[dressing.models.pot_lemon]
+sides = 14
+# (radius as a share of the box's half width, height as a share of its height): foot, belly, rim.
+body = [[0.0, 0.0], [0.42, 0.0], [0.46, 0.035], [0.66, 0.27], [0.76, 0.28], [0.77, 0.325], [0.65, 0.33], [0.61, 0.295]]
+ground = [[0.61, 0.295], [0.0, 0.305]]
+crown_at = 0.68          # centre of the crown, share of the height
+stem = 0.018             # meters, trunk radius at the soil
+branches = 5
+leaves = 96
+leaf_length = [0.085, 0.125]
+leaf_width = 0.3         # half width as a share of the length
+greens = ["lemon_leaf", "lemon_leaf_light"]
+lemons = 6
+lemon_length = 0.082
+lemon_radius = 0.029
+
+[palette.lemon_leaf]
+color = "#3F6B2C"
+roughness = 0.5
+double_sided = true
+
+[palette.lemon_leaf_light]
+color = "#6F9B3A"
+roughness = 0.55
+double_sided = true
+
+[dressing.models.roof_gear]
+# Each box is [[x0, y0, z0], [x1, y1, z1]], the box of the plain piece it replaces.
+
+[dressing.models.roof_gear.dish]
+box = [[-0.45, -0.244720, 0.0], [0.45, 0.448947, 1.439254]]
+segments = 14
+rings = [0.16, 0.31, 0.45]   # radii of the bowl, the last one is the rim
+depth = 0.11                 # depth of the parabolic bowl
+tilt = 35                    # degrees the dish looks above the horizon
+centre = [0.0, 0.05, 1.05]   # bottom of the bowl
+thick = 0.014
+focus = 0.40                 # receiver distance along the axis
+
+[dressing.models.roof_gear.tank]
+box = [[-0.62, -0.589655, 0.0], [0.62, 0.589655, 1.67]]
+sides = 10
+# [radius, height], bottom to top: three moulded rings, domed shoulder and screw lid
+profile = [[0.58, 0.07], [0.58, 0.48], [0.62, 0.52], [0.58, 0.56], [0.58, 0.91], [0.62, 0.95], [0.58, 0.99],
+           [0.58, 1.34], [0.62, 1.38], [0.48, 1.52], [0.20, 1.59], [0.20, 1.66], [0.0, 1.67]]
+foot = 0.09
+
+[dressing.models.roof_gear.stand]
+box = [[-0.9, -0.9, 0.0], [0.9, 0.9, 2.9]]
+sides = 10
+deck = 1.18
+profile = [[0.78, 1.18], [0.78, 1.72], [0.82, 1.77], [0.78, 1.82], [0.78, 2.60], [0.62, 2.77], [0.20, 2.85],
+           [0.20, 2.90], [0.0, 2.90]]
+angle = 0.08                 # width of the angle iron
+brace = 0.05
+
+[dressing.models.shop_chechia]
+wood = "shop_chechia_wood"
+trim = "wood"
+brass = "entry_brass"
+felt = "chechia_red"
+tassel = "stud_black"
+back = "shop_dark"
+shelves = [1.0, 1.43, 1.86]     # meters, top of each shop shelf
+per_shelf = 7
+cap_radius = 0.105
+cap_height = 0.13
+column = [[0.12, 0.08], [0.22, 0.045], [0.75, 0.075], [1.25, 0.042], [1.95, 0.055], [2.12, 0.04], [2.3, 0.08]]   # [z, radius]
+shelf_rows = [0.9, 1.35, 1.8]   # meters, the wall shelf
+
+[palette.shop_chechia_wood]
+color = "#4A2A18"
+roughness = 0.35
+
+[dressing.models.shop_cloth]
+width = 2.6
+height = 2.5
+depth = 0.55
+counter = 0.85
+shelves = [1.36, 1.86]
+frame = 0.1
+reach = 1.336
+colors = ["rug_red", "rug_blue", "spice_yellow", "cloth_teal", "rug_cream", "cloth_plum", "spice_orange", "cloth_sky", "rug_green", "cloth_rose", "cloth_white", "cloth_mustard"]
+# field, border, guard, motif, heart
+rugs = [["rug_red", "rug_blue", "rug_cream", "rug_cream", "rug_blue"], ["rug_cream", "rug_red", "rug_black", "rug_red", "rug_green"], ["rug_blue", "rug_orange", "rug_cream", "rug_orange", "rug_cream"]]
+
+[dressing.models.shop_copper]
+copper = "copper"
+brass = "entry_brass"
+dark = "entry_bronze"      # engraving rings and pierced holes
+wood = "wood"
+back = "shop_dark"
+
+[dressing.models.shop_copper.shop]
+# wall trays: x, z, radius (m); even ones brass, odd ones copper
+trays = [[-0.84, 1.98, 0.29], [-0.36, 2.14, 0.22], [0.08, 1.93, 0.33], [0.56, 2.14, 0.22], [0.92, 1.85, 0.25]]
+tray_sides = 10
+pots = [-0.92, -0.48, -0.04, 0.40]        # coffee pots on the shelf (x)
+shelf_z = 1.33
+stacks = [[-0.82, 0.21], [0.82, 0.18]]    # couscous steamers and cauldrons on the counter: x, radius
+lamps = [[-0.55, 1.72], [0.98, 1.50]]     # hanging pierced lamps: x, lowest z
+
+[dressing.models.shop_copper.display]
+trays = [[-0.7, 1.2, 0.3], [0.0, 1.5, 0.22], [0.7, 1.2, 0.3], [-0.35, 1.9, 0.22], [0.35, 1.9, 0.3]]
+tray_sides = 12
+pans = [[-0.78, 1.73, 0.13], [0.82, 1.68, 0.11]]   # small pans with long handles: x, z, radius
+
+[dressing.models.shop_fruit]
+wood = "wood"
+shade = "shop_dark"
+brass = "entry_brass"
+mint = "plant_green"
+crate_w = 0.7
+crate_d = 0.5
+crate_h = 0.3
+crate_top = 0.41
+stripes = 13
+valance = ["awning_green", "cloth_white"]
+valance_z = 2.3
+scale_x = 0.42
+mint_x = [-0.95, -0.55, 1.05]
+# y0, y1, z0, z1 of each tier, front first
+tiers = [[0.29, 0.55, 0.3, 0.55], [0.08, 0.33, 0.78, 1.02], [0.03, 0.27, 1.28, 1.48]]
+# fruit and radius of the nine crates: oranges, lemons, tomatoes, melons, pomegranates, dates...
+shop_fruit = [["orange_fruit", 0.105], ["spice_yellow", 0.095], ["spice_red", 0.1],
+              ["spice_green", 0.12], ["awning_red", 0.105], ["spice_brown", 0.09],
+              ["spice_ochre", 0.12], ["orange_fruit", 0.105], ["spice_red", 0.1]]
+
+[dressing.models.shop_fruit.fruit_crate]
+mats = ["orange_fruit", "orange_fruit", "orange_fruit", "spice_yellow"]
+radius = 0.08
+
+[dressing.models.shop_fruit.fruit_crate_b]
+mats = ["spice_red", "spice_red", "awning_red"]
+radius = 0.08
+
+[dressing.models.shop_general]
+width = 2.6
+height = 2.5
+depth = 0.55
+jamb = 0.11
+box_z = 2.18
+box_depth = 0.32
+sign = 1.7
+paint = "entry_indigo"
+board = "faience_white"
+shelf_right = 0.5
+counter_right = 0.5
+shelves = [1.12, 1.47, 1.82]
+blocks = [
+  [["tin", "spice_red"], ["bottle", "spice_green"], ["packet", "spice_yellow"]],
+  [["packet", "cloth_sky"], ["tin", "spice_orange"], ["bottle", "spice_brown"]],
+  [["bottle", "spice_ochre"], ["packet", "faience_white"], ["tin", "spice_green"]],
+]
+counts = { tin = 4, bottle = 5, packet = 3 }
+sizes = { tin = 0.15, bottle = 0.27, packet = 0.23 }
+crate_x = [0.6, 1.16]
+crates = ["spice_red", "spice_yellow"]
+drink = "spice_orange"
+bread_z = [0.86, 1.46]
+
+[dressing.models.shop_perfume]
+wood = "wood"
+brass = "entry_brass"
+mirror = "shop_perfume_mirror"
+paint = "door_green"
+trim = "door_red"
+column = "door_blue"
+candle = "faience_white"
+ribbon = "paper_rose"
+straw = "basket_straw"
+column_y = 0.33
+shelves = [1.3, 1.7]
+per_shelf = 8
+flacons = ["shop_perfume_amber", "shop_perfume_rose", "shop_perfume_green", "glass_dark"]
+decanters_x = [-0.45, -0.23, 0.3]
+candles_x = [-1.08, -0.98, -0.88]
+baskets_x = [0.62, 0.95]
+
+[palette.shop_perfume_amber]
+color = "#C8861E"
+roughness = 0.12
+[palette.shop_perfume_rose]
+color = "#C4607A"
+roughness = 0.12
+[palette.shop_perfume_green]
+color = "#3F8A62"
+roughness = 0.12
+[palette.shop_perfume_mirror]
+color = "#C8CDD0"
+roughness = 0.08
+metallic = 0.55
+
+[dressing.models.shop_pots]
+width = 2.6
+height = 2.5
+depth = 0.55
+shutter = 0.34
+lintel = 2.3
+shelves = [1.02, 1.46, 1.88]
+plate_sides = 10
+pot_sides = 8
+plate_radius = 0.165
+plates_x = [-0.66, -0.22, 0.22, 0.66]
+stacks_x = [-0.56, 0.56]
+tagines = [[-0.56, 0.155, "terracotta", "pear_turquoise"], [0.02, 0.165, "pear_cobalt", "spice_yellow"], [0.6, 0.145, "pear_turquoise", "faience_white"]]
+jars = [[-0.78, 0.15, 0.56, "barrel_jade", "jar"], [-0.42, 0.11, 0.66, "terracotta", "amphora"], [0.44, 0.13, 0.4, "pear_turquoise", "jar"], [0.8, 0.14, 0.68, "terracotta", "amphora"]]
+glazes = ["pear_cobalt", "pear_turquoise", "spice_yellow", "barrel_jade"]
+wall = "lime_white"
+paint = "door_blue"
+paint_dark = "pear_cobalt"
+shelf = "wood"
+clay = "terracotta"
+glaze_white = "faience_white"
+
+[dressing.models.shop_spices]
+niche = 0.86                    # half width inside the jambs
+frame_depth = 0.3
+lintel = 0.14
+shutter_y = [0.08, 0.17]        # depth of the fold's edges and its ridge
+shutter_top = 2.34
+panels = [[0.18, 0.78], [0.9, 1.5], [1.62, 2.22]]
+shelves = [1.3, 1.68, 2.06]
+shelf_depth = 0.2
+jars = 7
+jar_radius = 0.075
+jar_height = [0.15, 0.24]
+counter_depth = 0.3
+counter_top = 0.8
+bowls = [-0.68, -0.34, 0.0, 0.34, 0.68]
+bowl_y = 0.19
+bowl = [0.13, 0.07, 0.16]       # radius, bowl height, cone height
+sacks = [-0.66, -0.22, 0.22, 0.66]
+sack = [0.17, 0.34, 0.2]        # radius, height, cone height (it reaches 0.55 m from the wall)
+strings = [-0.74, -0.52, 0.52, 0.74]
+string_y = 0.27
+peppers = 6
+scale_y = 0.29
+scale_z = 1.75
+stall_slope = [0.7, 0.52]       # height of the counter at the back and at the front
+stall_bowl = [0.155, 0.06, 0.2]
+stall_top = 0.945989            # the old stall's height, to the millimetre
+
+[dressing.models.shutters]
+width = 0.8
+height = 1.1
+surround = 0.1                    # the stone frame beside the glass
+surround_low = 0.08               # and above and below it
+surround_depth = [-0.02, 0.06]
+leaf = 0.38                       # width of one shutter leaf
+leaf_depth = [0.06, 0.068, 0.1]   # its back edge, the board behind the slats, its face
+stile = 0.05
+rail = 0.075
+middle = 0.46                     # the middle rail, as a share of the height
+slats = 5                         # in each of the two fields
+slat_depth = [0.07, 0.097]        # top edge, foot
+gap = 0.2                         # share of each slat step left open
+hinge = [0.09, 0.028]             # length, height
+hinge_heights = [0.17, 0.93]
+sill_over = 0.14
+sill = [-0.12, -0.04]
+sill_depth = 0.16
+
+[dressing.models.slab_balcony]
+width = 2.6
+depth = 1.1
+slab = 0.16
+rail = 1.0
+door_width = 1.0
+door_height = 2.15
+claustra_width = 0.58
+bar_gap = 0.135
+concrete = "concrete"
+claustra = "warm_white"
+iron = "iron"
+frame = "plastic_white"
+box = "terracotta"
+leaf = "geranium_leaf"
+flower = "geranium_red"
+towel = "cloth_mustard"
+stripe = "cloth_white"
+gas = "cloth_denim"
+
+[dressing.models.slab_windows]
+alu = "slab_windows_alu"          # the sliding sashes and channels
+width = 1.2
+height = 1.35
+top = 1.43                        # top of the shutter box
+box_low = 1.15                    # its underside
+box_over = 0.06
+box_depth = 0.13
+lip = 0.025
+frame = 0.05                      # the side channels
+guide_depth = 0.085
+glass_depth = 0.03
+sash_depth = [0.042, 0.056]       # the back sash, the front one
+rail = 0.06
+stile = 0.045
+slat_depth = [0.062, 0.078]       # top edge, foot
+gap = 0.18                        # share of each slat step left open
+half_low = 0.7                    # foot of a half-lowered shutter
+half_slats = 6
+shut_slats = 13
+bar = 0.05
+sill_over = 0.1
+sill_height = 0.08
+sill_depth = 0.15
+band_half = 1.27                  # the open window's course: the old folded leaves reached this far
+band = [-0.065, -0.025]
+band_depth = 0.025
+tints = { white = "plastic_white", blue = "door_blue", green = "door_green", brown = "door_brown" }
+
+[palette.slab_windows_alu]
+color = "#B9BDC2"
+roughness = 0.4
+metallic = 0.4
+
+[dressing.models.street_lamp]
+# The post, bottom to top: [corner radius, height, material of the band that ends here].
+sides = 8
+post = [
+  [0.112486, 0.00, "iron"], [0.112486, 0.13, "iron"], [0.078, 0.19, "iron"], [0.070, 0.50, "iron"],
+  [0.094, 0.55, "iron"], [0.054, 0.63, "iron"], [0.047, 1.44, "iron"], [0.068, 1.49, "iron"],
+  [0.043, 1.54, "iron"], [0.031, 3.84, "iron"], [0.056, 3.90, "iron"], [0.028, 3.96, "iron"],
+  [0.028, 4.12, "iron"], [0.048, 4.18, "entry_brass"], [0.0, 4.30, "entry_brass"],
+]
+# The lantern, same columns; its widest ring (0.2) sets the box in x and y.
+reach = 0.75
+lantern_sides = 6
+lantern = [
+  [0.0, 3.65, "iron"], [0.045, 3.70, "entry_brass"], [0.092, 3.73, "iron"],
+  [0.142, 4.08, "lantern_glow"], [0.2, 4.09, "iron"], [0.085, 4.19, "iron"],
+  [0.028, 4.235, "iron"], [0.042, 4.265, "entry_brass"], [0.0, 4.30, "entry_brass"],
+]
+rib = 0.011
+# Arm from the post up and over to the lantern's crown, and the scroll under it: [y, z] points.
+arm = [[0.02, 3.90], [0.07, 4.05], [0.20, 4.19], [0.44, 4.28], [0.62, 4.278], [0.75, 4.25]]
+arm_radius = 0.019
+scroll = [[0.03, 3.42], [0.17, 3.52], [0.29, 3.75], [0.39, 3.99], [0.49, 4.02],
+          [0.54, 3.94], [0.48, 3.87], [0.43, 3.93]]
+scroll_radius = 0.013

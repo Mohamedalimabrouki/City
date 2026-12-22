@@ -41,7 +41,8 @@ def entry_pieces(seed: int, cfg: dict) -> dict:
         "entry_bell": _bell(cfg["finish"]),
         "entry_course": _course(cfg["finish"]),
         "window_jasmine": window_garden(cfg["sill"], stream(seed, "piece", "window_jasmine")),
-        "door_blue_rich": blue_gate(cfg["door"], stream(seed, "piece", "door_blue_rich")),
+        **{name: painted_gate(cfg["door"], stream(seed, "piece", name), *paint)
+           for name, paint in cfg["colors"].items()},
         "lantern": wall_lantern(cfg["lantern"]),
         "pot_plant_b": geranium(cfg["geranium"], stream(seed, "piece", "pot_plant_b")),
     }
@@ -242,6 +243,15 @@ def blue_gate(cfg, rng) -> MeshBuilder:
         _pier(mb, cfg, side)
         _panel(mb, cfg, side)
         _knocker(mb, cfg, side)
+    return mb
+
+
+def painted_gate(cfg, rng, board, shadow) -> MeshBuilder:
+    """The same gate in another paint: its boards and dark joints take that paint's two materials."""
+    mb = blue_gate(cfg, rng)
+    for old, new in (("entry_cedar", board), ("entry_shadow", shadow)):
+        if new != old:   # the blue gate keeps its part order
+            mb._parts[new] = mb._parts.pop(old)
     return mb
 
 

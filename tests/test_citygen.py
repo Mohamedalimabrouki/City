@@ -7296,3 +7296,13 @@ def test_a_street_lying_on_a_wider_one_leaves_the_parking_to_it(world, plan, bui
     a, b = STRtree(feet).query(feet, predicate="intersects")
     assert all(feet[int(m)].intersection(feet[int(n)]).area < 1e-6 for m, n in zip(a, b) if m < n)
     assert test_a_street_lying_on_a_wider_one_leaves_the_parking_to_it(world, plan, built_mesh, old_rule=True) > 0   # it bites
+
+
+def test_goods_do_not_stand_in_each_other(world, plan, built_mesh):
+    from citygen.city.dressing import Dresser, Placement
+    tc = built_mesh[0]
+    d = Dresser(world, plan, tc.kit, tc.ground)
+    stack = lambda: Placement("tounes/amphorae_stack", 3.0, -0.9, 0.0, 0.0)
+    out = [stack(), stack()]
+    d._unstack(out)
+    assert len(out) == 1

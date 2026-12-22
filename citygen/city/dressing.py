@@ -229,6 +229,7 @@ class Dresser:
             self._ground_windows(k, b, walls, front, shadow, high, out)
             if paths is not None:
                 paths += [s.path for s in spots if s.path is not None]
+        self._unstack(out)
         if self.lit_cfg:
             self._light(k, b, high, out)
         return out
@@ -241,7 +242,7 @@ class Dresser:
         """
         out = self.building(k, high, paths)
         front = self._front_of.get(k)
-        if front and front[3] == "door_blue_rich":
+        if front and front[3] in self.cfg.get("entry", {}).get("colors", ()):
             f, centre = front[:2]
             self._entry_finish((*front, self.front_surface(centre, f.n)), self.plan.buildings[k], high, out)
         return out
@@ -289,7 +290,7 @@ class Dresser:
         """Details on a studded gate, after the final window layout, leaving the original panes intact."""
         f, centre, _, name, z = front
         entry = self.cfg.get("entry")
-        if not entry or name != "door_blue_rich" or "climber_entry" not in self.kit.pieces:
+        if not entry or name not in entry["colors"] or "climber_entry" not in self.kit.pieces:
             return
         cfg, pieces = entry["finish"], self.kit.pieces
         yaw, u = yaw_of(f.n), -f.u   # local +x runs opposite to the counter-clockwise wall tangent
@@ -569,6 +570,7 @@ class Dresser:
             role = str(souk.ground[int(rng.integers(len(souk.ground)))])
             p = c + u * rng.uniform(-0.6, 0.6) + n * rng.uniform(0.75, 1.0)
             self.put(out, role, rng, p, 0.0, yaw + rng.uniform(-0.15, 0.15))
+        self._unstack(out, f, c)
         if souk.wall and f.length >= 5.2:
             role = str(souk.wall[int(rng.integers(len(souk.wall)))])
             side = 1.0 if rng.random() < 0.5 else -1.0
@@ -577,6 +579,50 @@ class Dresser:
             side = 1.0 if rng.random() < 0.5 else -1.0
             self.put(out, "lamp", rng, c + u * side * 1.75, self.cfg.get("lamp_height", 2.95), yaw)
         return c, z
+
+    def _unstack(self, out: list, f: Facade | None = None, c: np.ndarray | None = None) -> None:
+        """No ground prop or goods inside another (Q9), decided after the draws: a later piece that covers
+        `overlap` of the smaller footprint moves along shop front `f` (no more than `overlap_shift` m from
+        its middle `c`, within the wall) when there is room, and is left out otherwise."""
+        cfg = self.cfg
+        limit, reach = float(cfg.get("overlap", 0.25)), float(cfg.get("overlap_shift", 1.2))
+        kinds = ("goods", "ground_prop")
+        taken: list = []
+        keep: list = []
+        for p in out:
+            if p.on_ground and self.kit.pieces[p.piece].category in kinds:
+                box = self._clear_box(p, taken, limit)
+                if box is None and f is not None:
+                    box = self._shifted(p, f, c, reach, taken, limit)
+                if box is None:
+                    continue
+                taken.append(box)
+            keep.append(p)
+        out[:] = keep
+
+    def _clear_box(self, p: Placement, taken: list, limit: float):
+        """The footprint of `p`, or None when it lies in one of `taken`."""
+        box = piece_boxes(self.kit, [p], 0.0)[0][0]
+        if taken and (shapely.area(shapely.intersection(box, taken))
+                      >= limit * np.minimum(shapely.area(taken), box.area)).any():
+            return None
+        return box
+
+    def _shifted(self, p: Placement, f: Facade, c, reach: float, taken: list, limit: float):
+        """Move `p` to the nearest clear spot along its shop front: its footprint there, or None."""
+        u, x, y = f.u, p.x, p.y
+        lo, hi = self.kit.pieces[p.piece].bounds
+        half = float(hi[0] - lo[0]) * p.scale / 2
+        along = float((np.array((x, y)) - c) @ u)
+        room = min(reach, f.length * 0.5 - half)
+        for d in (0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 1.0, -1.0):
+            if abs(along + d) <= room:
+                p.x, p.y = float(x + u[0] * d), float(y + u[1] * d)
+                box = self._clear_box(p, taken, limit)
+                if box is not None:
+                    return box
+        p.x, p.y = x, y
+        return None
 
     def _cafe(self, f: Facade, rng, out, tables: bool = True) -> tuple:
         """A cafe front with tables outside: (center, threshold). Without `tables` (a seaside cafe, whose
