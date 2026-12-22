@@ -200,7 +200,7 @@ Entry format:
   (its session recorded about $42), so that route needs new credit first (checked 3 November).
 
 ## 2026-12-22 - Tounes Rush kit 2: eleven street objects from Ali's game (Ali: "get assets from Tounes Rush")
-- Commit: the one before the WORKLOG commit that names it | Model: Opus 5.6, the lead alone
+- Commit: 3a5b2c6 | Model: Opus 5.6, the lead alone
 - Changed: `kits/tounes2/` (new, 2 MB), `tools/tounes_things.mjs` and `tools/tounes_kit.py` (new), `citygen/defaults.toml` (`kits`), `styles/maghreb.toml` (`[[souk]] ground`, roles `parked` and `souk_cart`)
 - How: the game's own builders run in node without a browser and give plain triangles; the kit tool scales each object to real size, turns its front to -Z and keeps its vertex colors. Only copies of the game's files were read; its session was working at the time.
 - In the quick city: 66 pieces (14 mopeds, 12 bread ovens, 9 bambalouni stands, 9 melon heaps, 8 prickly pear stalls, 6 mattress carts...). Only lists the city already draws from grew, so no draw was added; the plan is unchanged, three old-town tiles changed.
