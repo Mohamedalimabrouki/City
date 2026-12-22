@@ -18,6 +18,7 @@ import numpy as np
 from .config import ROOT
 from .mesh.entry import ADDITIONS, entry_pieces
 from .mesh.gltf import read_parts
+from .mesh.models import model_pieces
 from .mesh.furniture import furniture_pieces, parasol_pieces
 from .mesh.people import people_pieces
 from .mesh.port import port_pieces
@@ -74,7 +75,7 @@ class Kit:
                  climber: dict | None = None, lit: dict | None = None, arcade: dict | None = None,
                  iron: dict | None = None, hedge: dict | None = None, vehicles: dict | None = None,
                  furniture: dict | None = None, people: dict | None = None, port: dict | None = None,
-                 entry: dict | None = None):
+                 entry: dict | None = None, models: dict | None = None):
         self.pieces: dict[str, Piece] = {}
         self.materials: dict = dict(palette or {})
         table = catalog(stream(seed, "props"), seed, trees, climber, arcade, iron, hedge)
@@ -109,6 +110,10 @@ class Kit:
             if category in PLAIN and not isinstance(mb, dict):                         # boats, cranes, cargo (prompt 35): plain colors, no UVs
                 parts = {m: {**part, "uv": None} for m, part in parts.items()}
             self.pieces[name] = Piece(name, category, anchor, parts, "procedural")
+        for name, mb in model_pieces(seed, models).items():     # finer models in the boxes of the plain ones
+            parts = mb if isinstance(mb, dict) else mb.gltf_parts()
+            self.pieces[name].parts = {m: part if self.materials.get(m, {}).get("texture") else {**part, "uv": None}
+                                       for m, part in parts.items()}
         self.panes: dict = {}   # kit piece -> (x0, x1, y0, y1, z) of its glass, glTF axes (manifest "glass")
         for kit in kits:
             folder = Path(kit) if Path(kit).is_dir() else ROOT / "kits" / kit
@@ -159,4 +164,5 @@ def make_kit(seed: int, cfg: dict, style: dict) -> Kit:
         iron.update(door=dressing["door_window"], balconnet=dressing.get("balconnet", {}))
     return Kit(seed, cfg["build"].get("kits", []), style["palette"], dressing.get("trees"), dressing.get("climber"),
                dressing.get("lit"), dressing.get("arcade"), iron, dressing.get("hedge"), dressing.get("vehicles"),
-               dressing.get("furniture"), dressing.get("people"), style.get("port"), dressing.get("entry"))
+               dressing.get("furniture"), dressing.get("people"), style.get("port"), dressing.get("entry"),
+               dressing.get("models"))

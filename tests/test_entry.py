@@ -33,6 +33,7 @@ def test_entry_geometry_and_repeatability(entry):
     budgets = {"door_blue_rich": 5500, "lantern": 1400, "pot_plant_b": 1500, "pot_prickly_pear": 3400,
                "hood_ceramic": 3600, "climber_entry": 18500, "window_jasmine": 3600, "entry_landing": 80,
                "entry_bell": 520, "entry_course": 50}
+    budgets.update({f"door_{c}_rich": 5500 for c in ("green", "yellow", "brown", "red")})
     assert again.keys() == budgets.keys()
     for name, budget in budgets.items():
         piece = entry.pieces[name]
@@ -50,6 +51,17 @@ def test_entry_geometry_and_repeatability(entry):
             assert (np.sum(face * part["nrm"][idx].mean(axis=1), axis=1) > 1e-10).all(), mat
             if entry.materials[mat].get("texture"):
                 assert part["uv"] is not None
+
+
+def test_sister_gates_share_the_blue_gate_in_their_own_paint(entry):
+    colors = load_style("maghreb")["dressing"]["entry"]["colors"]
+    blue = entry.pieces["door_blue_rich"]
+    assert len({board for board, _ in colors.values()}) == len(colors) == 5
+    for name, (board, shadow) in colors.items():
+        gate = entry.pieces[name]
+        assert gate.triangles == blue.triangles and np.allclose(gate.bounds, blue.bounds)
+        assert gate.parts.keys() - blue.parts.keys() <= {board, shadow}
+        assert np.array_equal(gate.parts[board]["pos"], blue.parts["entry_cedar"]["pos"])
 
 
 def test_garden_and_tread_fit(entry):

@@ -2509,7 +2509,7 @@ def test_street_furniture_pieces_are_light_and_their_water_is_never_the_sea(worl
     # prompt 26: four generator pieces; fountain water is `water_pool` (Blender hides `water` for its sea)
     from pathlib import Path
     kit = built_mesh[0].kit
-    budget = {"bench_iron": 250, "kiosk": 400, "fountain_colonial": 900, "sabil": 400}
+    budget = {"bench_iron": 520, "kiosk": 1100, "fountain_colonial": 1100, "sabil": 600}   # finer models since 22 December
     for name, most in budget.items():
         pc = kit.pieces[name]
         assert pc.source == "procedural" and 60 < pc.triangles <= most, (name, pc.triangles)
@@ -3856,12 +3856,14 @@ def test_slab_stair_windows_clear_the_slabs(interior_ctx):
 
 def test_a_closed_persienne_shows_from_the_room(interior_ctx):
     from citygen.interior.export import seen_from_inside
+    cfg = interior_ctx.world.style["dressing"]["models"]["slab_windows"]
     part = seen_from_inside(interior_ctx.kit.pieces["window_slab_white_shut"].parts)
-    room_side = 0
+    room_side = 0.0
     for q in part.values():
-        tri = np.asarray(q["pos"])[np.asarray(q["idx"]).reshape(-1, 3)]
-        room_side += int((np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])[:, 2] > 1e-9).sum())
-    assert room_side >= 4                                     # both leaves, seen from inside
+        tri = np.asarray(q["pos"], dtype=float)[np.asarray(q["idx"]).reshape(-1, 3)]
+        across = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])[:, 2]
+        room_side += float(across[across > 1e-9].sum()) / 2
+    assert room_side >= 0.98 * cfg["width"] * cfg["height"]   # its back covers the opening: no street seen through it
 
 
 def test_interior_folders_for_three_layouts(interior_build, interior_ctx, tmp_path):
@@ -3916,14 +3918,14 @@ def test_outside_replays_the_tile(world, plan):
     outs = [Outside(ctx, plan, resolve(ctx, plan, s)) for s in ("pick:dar", "pick:slab", "pick:colonial")]
     tc = TileContext(world, [plan])
     dresser = tc.cities[0][4]
-    real, recorded = dresser.building, {}
+    real, recorded = dresser.finished_building, {}            # with a gate's bell, step and hood, as both draw it
 
     def spy(k, high, paths=None):
         out = real(k, high, paths)
         recorded[k] = list(out)
         return out
 
-    dresser.building = spy
+    dresser.finished_building = spy
     for tile in sorted({o.tile for o in outs}):
         _, placements = build_tile(tc, *tile)
         kept = {id(p) for p in placements}
@@ -7296,3 +7298,13 @@ def test_a_street_lying_on_a_wider_one_leaves_the_parking_to_it(world, plan, bui
     a, b = STRtree(feet).query(feet, predicate="intersects")
     assert all(feet[int(m)].intersection(feet[int(n)]).area < 1e-6 for m, n in zip(a, b) if m < n)
     assert test_a_street_lying_on_a_wider_one_leaves_the_parking_to_it(world, plan, built_mesh, old_rule=True) > 0   # it bites
+
+
+def test_goods_do_not_stand_in_each_other(world, plan, built_mesh):
+    from citygen.city.dressing import Dresser, Placement
+    tc = built_mesh[0]
+    d = Dresser(world, plan, tc.kit, tc.ground)
+    stack = lambda: Placement("tounes/amphorae_stack", 3.0, -0.9, 0.0, 0.0)
+    out = [stack(), stack()]
+    d._unstack(out)
+    assert len(out) == 1
