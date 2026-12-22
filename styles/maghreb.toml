@@ -3904,7 +3904,7 @@ iron = "canopy_iron"
 wood = "wood"
 box_low = [-0.3213967, -0.0423773]     # y, z of the old piece's box
 box_high = [0.2716747, 0.8851166]
-seat_slats = [[0.215, 0.012], [0.128, 0.0], [0.04, 0.0], [-0.048, 0.0], [-0.135, 0.0]]     # y, drop
+seat_slats = [[0.175, 0.012], [0.088, 0.0], [0.0, 0.0], [-0.088, 0.0], [-0.175, 0.0]]     # y, drop; one at y 0, under the sitters
 back_slats = [[-0.175, 0.53, -0.14, 1.0], [-0.196, 0.625, -0.22, 1.0], [-0.221, 0.72, -0.3, 1.0], [-0.252, 0.812, -0.38, 1.0]]
 # y-z line, width, closed far end
 strokes = [
@@ -4118,9 +4118,9 @@ high_clumps = 2
 tufts = 4
 tuft_out = [0.82, 0.96]      # how far out they sit, as a fraction of crown_radius
 flatten = 0.8
-jitter = 0.22
-dark_below = -0.25           # a face this far under its clump's middle is dark
-light_above = 0.4            # this far over it, light
+jitter = 0.13
+dark_below = -0.1            # a clump this far under the crown's middle (in half heights) is dark
+light_above = 0.25           # this far over it, light
 
 # old bounds in generator axes: [min x, y, z], [max x, y, z]
 [dressing.models.leafy_trees.boxes]

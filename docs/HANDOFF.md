@@ -112,6 +112,10 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
 
 ## Decisions and lessons (do not relearn them)
 
+- **A finer model goes in the box of the plain one** (`mesh/models.py`, 22 December). `make_kit` swaps the parts of an existing piece before the lit twins are made; the piece's bounds, category and anchor stay, so no car, cafe, window or person moves (`tests/test_models.py` checks the box, the budget and the night glass). Numbers in `[dressing.models.<module>]`, one table per module.
+- **One green per leaf clump.** Soft normals do not hide facets when neighbouring faces have different materials: a clump with dark, middle and light faces looks like a cut crystal. Shade by clump, as `trees.py` and `leafy_trees.py` do.
+- **A seat needs a surface under its middle.** The people test looks for a level face at seat height exactly under each sitter: a slatted bench must have a slat at y 0, not a gap.
+- **Interiors see the back of a facade piece.** `seen_from_inside` keeps faces turned to the room more than `BEHIND` (3 cm) out from the wall: a closed shutter needs a back board that covers the opening.
 - **Applied details belong on the finished wall.** `Dresser.building` decides the openings.
   `finished_building` fits the trim after the ground grilles and light panes are known. At quick
   house 775 the bell would otherwise compete with a grille. Scan the finished placements for

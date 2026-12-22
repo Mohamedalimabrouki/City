@@ -199,7 +199,7 @@ finishes, tunable numbers go in the style pack, and the task is ticked here when
 - [ ] **Q8 Rare plan faults the scan found** (S each) - a souk through a mosque hall's corner (Ksar Saba, 1 of 46
   settlements), a needle-thin house in a bridge's ribbon (Rahousir), a tree in a sliver court (2 old-town and 2
   village houses), 65 of 196,280 houses thinner than 2.5 m everywhere.
-- [ ] **Q9 Souk goods on one spot** (S) - The scan of the capital's standing things (16 November) found goods dealt by two
+- [x] **Q9 Souk goods on one spot** (S) - Done 22 December (`Dresser._unstack`, quick city 40 pairs -> 0; the 2 palms stay). The scan of the capital's standing things (16 November) found goods dealt by two
   rules onto the same place in the souks: 138 pairs of props in each other (an amphora in a stack of amphorae), 41 of
   goods on props, 10 of stalls; and 2 palms at a lamp's foot on the seafront.
 
@@ -399,9 +399,9 @@ Blender route of prompt 38.
 - [ ] **K2 Hero detail near the camera** (M) - a rich `hero` level drawn within about 40 m (prompt 103).
 - [ ] **K3 Hero people** (L) - the seven figures remade in Blender, with a rig (prompt 104).
 - [ ] **K4 Hero trees and palms** (M) - prompt 111.
-- [ ] **K5 Hero vehicles** (M) - prompt 112.
-- [ ] **K6 Facade pieces** (M) - doors, shutters, grilles, balconies (prompt 114).
-- [ ] **K7 Souk and café pieces** (M) - prompt 115.
+- [ ] **K5 Hero vehicles** (M) - prompt 112. A first try on 22 December was rejected (small wheels under dark arches).
+- [ ] **K6 Facade pieces** (M) - doors, shutters, grilles, balconies (prompt 114). First finer models 22 December (`mesh/models.py`); iron balconies and the kit windows remain.
+- [ ] **K7 Souk and café pieces** (M) - prompt 115. First finer shops, stalls and cafe set 22 December; the Tounes kit's goods remain.
 - [ ] **K8 Street furniture and boats** (M) - prompt 117.
 - [ ] **K9 Landmark close-ups** (M) - prompt 118.
 

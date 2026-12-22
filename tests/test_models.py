@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from citygen.config import load_config, load_style
-from citygen.kit import make_kit
+from citygen.kit import LIT_CATEGORIES, make_kit
 from citygen.mesh.models import MODELS, model_pieces
 
 # triangles a piece may have: every one is stored once per tile and drawn up to thousands of times
@@ -51,7 +51,8 @@ def test_models_are_the_same_every_time_and_keep_their_night_glass(kits):
     for name in a:
         p, q = (m if isinstance(m, dict) else m.gltf_parts() for m in (a[name], b[name]))
         assert set(p) == set(q) and all(p[m]["pos"].tobytes() == q[m]["pos"].tobytes() for m in p), name
-        for glass in ("glass_dark", "lantern_glow"):                  # lit twins and night lamps need them in place
-            if glass in old.pieces[name].parts:
-                was, now = old.pieces[name].parts[glass]["pos"], new.pieces[name].parts[glass]["pos"]
-                assert np.abs(was.mean(0) - now.mean(0)).max() < 0.08, (name, glass)
+        for glass in ("glass_dark", "lantern_glow"):   # the lit twins and night lamps need it in place: same width,
+            if glass in old.pieces[name].parts and (glass == "lantern_glow" or old.pieces[name].category in LIT_CATEGORIES):
+                was, now = (kit.pieces[name].parts[glass]["pos"] for kit in (old, new))     # height and front (-z)
+                for edge in (lambda v: v[:, :2].min(0), lambda v: v[:, :2].max(0), lambda v: v[:, 2].min()):
+                    assert np.abs(edge(was) - edge(now)).max() < 0.05, (name, glass)

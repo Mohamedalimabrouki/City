@@ -1,6 +1,6 @@
 """Clipped street ficus: a forked grey trunk, visible limbs and a dense rounded crown of leaf clumps.
 
-Each clump is shaded face by face (dark underside, lighter top); small tufts break the outline. The
+Each clump has one green, dark low and light on top, and is lit as a smooth ball; small tufts break the outline. The
 finished tree is fitted to the box of the piece it replaces (`boxes` in `[dressing.models.leafy_trees]`).
 """
 from __future__ import annotations
@@ -11,27 +11,20 @@ import numpy as np
 
 from ..rng import stream
 from .builder import MeshBuilder
-from .plants import _ICO_FACES, _ICO_VERTS, _OCT_FACES, _OCT_VERTS, smooth_add, smooth_normals, tube
+from .plants import _ICO_FACES, _ICO_VERTS, _OCT_FACES, _OCT_VERTS, smooth_add, tube
 
 GOLDEN = 2.399963
 
 
-def _leaves(mb: MeshBuilder, rng, cfg: dict, center, rx: float, rz: float, small: bool) -> None:
-    """One jittered clump: faces looking down are dark, faces looking up light."""
+def _leaves(mb: MeshBuilder, rng, cfg: dict, center, rx: float, rz: float, small: bool, material: str) -> None:
+    """One jittered clump of a single green, lit as a smooth ball: two greens in one clump would show its facets."""
     verts, faces = (_OCT_VERTS, _OCT_FACES) if small else (_ICO_VERTS, _ICO_FACES)
     a = rng.uniform(0.0, 2 * math.pi)
     c, s = math.cos(a), math.sin(a)
     v = verts * (1.0 + rng.uniform(-cfg["jitter"], cfg["jitter"], len(verts)))[:, None]
     v = v @ np.array([[c, s, 0.0], [-s, c, 0.0], [0.0, 0.0, 1.0]]) * np.array([rx, rx, rz])
-    pos = v + center
-    nrm = smooth_normals(pos, faces)
-    up = v[faces].mean(axis=1)[:, 2] / rz + rng.uniform(-0.15, 0.15, len(faces))
-    shade = np.where(up < cfg["dark_below"], 0, np.where(up > cfg["light_above"], 2, 1))
-    for k, material in enumerate(cfg["materials"]):
-        sel = faces[shade == k]
-        if len(sel):
-            used = np.unique(sel)
-            smooth_add(mb, material, pos[used], np.searchsorted(used, sel), nrm[used])
+    nrm = v / np.array([rx, rx, rz]) ** 2
+    smooth_add(mb, material, v + center, faces, nrm / np.linalg.norm(nrm, axis=1)[:, None])
 
 
 def _wood(mb: MeshBuilder, rng, cfg: dict, turn: float) -> None:
@@ -59,7 +52,8 @@ def _crown(mb: MeshBuilder, rng, cfg: dict, turn: float) -> None:
     def put(a: float, out: float, up: float, size, small: bool = False) -> None:
         center = np.array([math.cos(a) * out * rad, math.sin(a) * out * rad, z + up * tall])
         rx = rng.uniform(*size) * h
-        _leaves(mb, rng, cfg, center, rx, rx * cfg["flatten"], small)
+        shade = 0 if up < cfg["dark_below"] else 2 if up > cfg["light_above"] else 1
+        _leaves(mb, rng, cfg, center, rx, rx * cfg["flatten"], small, cfg["materials"][shade])
 
     put(turn, 0.1, 0.58, cfg["clump"])
     low, high = int(cfg["low_clumps"]), int(cfg["high_clumps"])

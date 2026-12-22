@@ -1025,6 +1025,13 @@ shaders (which ignore the image and the tint) and takes their palette color from
   then pieces with file, category, anchor, tags, optional `materials_map`) and are named
   `<kit>/<piece>`, so a kit never replaces a procedural piece. `[build] kits` lists the kits used.
   `python -m citygen kit-sheet --kits <kit or folder> ...` shows other kits (default `[build] kits`).
+- **Finer models** (`mesh/models.py`, `[dressing.models.<module>]`): 24 modules replace the parts of plain pieces of the
+  same name (street lamp, cafe set, windows and shutters, shops, awnings, kiosks, fountains, benches, roof gear, cats,
+  broadleaf trees, lemon pot). Each stands in the box of the piece it replaces, so placements never change; `make_kit`
+  swaps them in before the lit twins are made. Without the style's `models` table the plain pieces stay.
+- **Goods never stand in each other** (`Dresser._unstack`, `[dressing] overlap`, `overlap_shift`): after a building's
+  draws, a good or ground prop that covers `overlap` of a smaller footprint already taken moves along its shop front
+  within `overlap_shift` m, or is left out.
 - **Medina entrance** (`[dressing.entry]`, `mesh/entry.py`, `mesh/geranium.py`): the regular kit
   replaces three meshes after the original props draws, keeping their roles and anchors.
   `door_blue_rich` has a stepped stone arch, studded cedar boards, brass knockers and tiled panels.
