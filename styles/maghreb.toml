@@ -1408,7 +1408,7 @@ word = "Attarine"
 word_ar = "العطارين"
 shop = "spices"
 trade = "perfumers and spice sellers"
-ground = ["spice_stall", "tounes/spice_baskets", "tounes/sacks_pile", "tounes2/harissaday", "tounes2/glibettes", "tounes2/makroudh"]
+ground = ["spice_stall", "tounes/spice_baskets", "tounes/sacks_pile", "tounes2/harissaday", "tounes2/glibettes", "tounes2/makroudh", "tounes3/roses", "tounes3/candles"]
 wall = ["copper_display"]
 [[souk]]
 word = "Chaouachia"
@@ -1429,33 +1429,34 @@ word = "Zrabi"
 word_ar = "الزرابي"
 shop = "cloth"
 trade = "carpet sellers"
-ground = ["tounes/rugs_rolled", "tounes/rug_stand", "tounes2/camelsaddle", "tounes2/strawhats"]
+ground = ["tounes/rugs_rolled", "tounes/rug_stand", "tounes2/camelsaddle", "tounes2/strawhats", "tounes3/balghas"]
 wall = ["rug_wall"]
 [[souk]]
 word = "Khodhra"
 word_ar = "الخضرة"
 shop = "fruit"
 trade = "fruit and vegetable sellers"
-ground = ["fruit_crate", "fruit_crate_b", "tounes/crates_oranges", "tounes/crate_wood", "tounes2/melons", "tounes2/hindi", "tounes2/bread"]
+ground = ["fruit_crate", "fruit_crate_b", "tounes/crates_oranges", "tounes/crate_wood", "tounes2/melons", "tounes2/hindi", "tounes2/bread", "tounes3/rooster"]
 wall = []
 [[souk]]
 word = "Fakhkhara"
 word_ar = "الفخارة"
 shop = "pots"
 trade = "potters"
-ground = ["tounes/amphora_terracotta", "tounes/amphora_ochre", "tounes/amphorae_stack", "tounes/stall_sbs", "pot"]
+ground = ["tounes/amphora_terracotta", "tounes/amphora_ochre", "tounes/amphorae_stack", "tounes/stall_sbs", "pot", "tounes3/octopuspots"]
 wall = []
 [[souk]]
 word = "Kmach"
 word_ar = "القماش"
 shop = "cloth"
 trade = "cloth merchants"
-ground = ["tounes/rugs_rolled"]
+ground = ["tounes/rugs_rolled", "tounes3/balghas"]
 wall = ["rug_wall"]
 
 # --- street dressing (built tile by tile, only for the tiles you export) -------------------
 [dressing]
 overlap = 0.25             # goods and ground props: a later one covering this share of the smaller footprint moves or goes
+overlap_pots = 0.1         # ... and a pot by a house door: it moves along the wall, away from the door
 overlap_shift = 1.2        # ... how far from its shop front's middle it may move along the wall, meters
 window_spacing = 3.2
 window_sill = 0.95         # meters from a floor to the bottom of its windows
@@ -1542,6 +1543,14 @@ lower = { lamp = 2.2, souk_awning = 1.8 }   # roles lowered under a roof instead
                            # bottom stays this many meters above the street (others that would pierce it go)
 
 # Medina entrance. Wall pieces face +y, metalwork is measured from the wall.
+# Animals (25 December, kit tounes3), each step on its own random stream after everything else is placed.
+[dressing.animals]
+door = { medina = 0.06, village = 0.2 }     # chance of one by a house door, by district
+roof = { medina = 0.05, village = 0.08, residential = 0.03, colonial = 0.05 }   # ... on a flat roof
+passage = 1.5              # meters of the street left free to walk past it
+door_clear = 0.9           # meters it keeps from the middle of the door, beside its own size
+height = 1.8               # pieces on the wall that hang higher do not matter
+roof_margin = 0.8          # meters from the parapet, the rooms and the other things on the roof
 # The studded gates: piece -> [board paint, paint in the dark joints]. All of them get the finishing.
 [dressing.entry.colors]
 door_blue_rich = ["entry_cedar", "entry_shadow"]
@@ -2333,7 +2342,8 @@ door_hood = [["tounes/hood_canopy", 1]]
 vine = [["tounes/climber_bougainvillea", 1]]
 cascade = [["tounes/bougainvillea_cascade", 1]]
 climber = [["bougainvillea", 1], ["bougainvillea_b", 1]]
-pot = [["tounes/pot_geranium", 2], ["tounes/pot_flowers_bougainvillea", 1.5], ["tounes/pot_cactus", 1], ["pot_plant", 1], ["pot_plant_b", 1]]
+pot = [["tounes/pot_geranium", 2], ["tounes/pot_flowers_bougainvillea", 1.5], ["tounes/pot_cactus", 1], ["pot_plant", 1], ["pot_plant_b", 1],
+       ["tounes3/basil", 0.7], ["tounes3/cat_family", 0.15], ["tounes3/cat_cushion", 0.2]]
 roof_pot = [["tounes/pot_geranium", 1], ["tounes/pot_cactus", 1], ["pot_plant", 1]]
 door_bench = [["doukkana", 3], ["tounes/bench_sbs", 1]]   # beside traditional doors
 bench = [["bench_iron", 3], ["tounes/bench_sbs", 1]]        # on the boulevard's promenade (prompt 26)
@@ -2341,10 +2351,17 @@ parasol = [["parasol_white", 1.2], ["parasol_blue", 1], ["parasol_sand", 1]]   #
 cafe_kiosk = [["kiosk_drinks", 1]]     # the drinks kiosk of a kiosk cafe on the corniche promenade (prompt 37)
 seafront_bench = [["bench_iron", 1]]   # along the corniche's railing (prompt 36): the bench mix less the kit's blue
                                        # bench, whose 43 KB mesh alone would take most of a light seafront tile's budget
-planter = [["tounes/planter_sbs", 1]]
-cat = [["cat_ginger", 1], ["cat_white", 1], ["cat_black", 1], ["cat_grey", 1]]
+planter = [["tounes/planter_sbs", 2], ["tounes3/pomegranate", 1], ["tounes3/lemonfan", 1], ["tounes3/banana", 0.8],
+           ["tounes3/fig", 0.6], ["tounes3/bicycle", 0.6], ["tounes3/peacock", 0.25]]
+cat = [["cat_ginger", 1], ["cat_white", 1], ["cat_black", 1], ["cat_grey", 1],
+       ["tounes3/dog", 0.5], ["tounes3/dog_b", 0.4], ["tounes3/tortoise", 0.25]]
+door_animal = [["tounes3/donkey", 1], ["tounes3/donkey_b", 1], ["tounes3/goat", 1], ["tounes3/goat_b", 1],
+               ["tounes3/sheep", 1], ["tounes3/hen", 1.2], ["tounes3/hen_b", 0.8], ["tounes3/rooster", 0.7]]
+roof_animal = [["tounes3/hen", 2], ["tounes3/hen_b", 1.5], ["tounes3/rooster", 1.5], ["tounes3/sheep", 1]]
+roof_animal_colonial = [["tounes3/gull", 1]]
 parked = [["tounes/moped_delivery", 2], ["tounes2/moped", 1]]
-souk_cart = [["tounes/cart_handcart", 2], ["tounes2/bambastand", 1], ["tounes2/mattresses", 1]]
+souk_cart = [["tounes/cart_handcart", 2], ["tounes2/bambastand", 1], ["tounes2/mattresses", 1],
+             ["tounes3/donkey", 0.6], ["tounes3/donkey_b", 0.6]]
 awning = [["awning_red", 1], ["awning_green", 1], ["awning_blue", 1], ["awning_yellow", 1], ["tounes/awning_canvas", 2, 2.75]]
 souk_awning = [["tounes/awning_reed", 3, 2.75], ["tounes/awning_canvas", 1, 2.75], ["awning_red", 0.5], ["awning_green", 0.5], ["awning_blue", 0.5], ["awning_yellow", 0.5]]
 rug_wall = [["rug_hang_0", 1], ["rug_hang_1", 1], ["rug_hang_2", 1], ["tounes/rug_hanging", 1.5, 2.45]]

@@ -230,6 +230,7 @@ class Dresser:
             if paths is not None:
                 paths += [s.path for s in spots if s.path is not None]
         self._unstack(out)
+        self._part_pots(front, out)
         if self.lit_cfg:
             self._light(k, b, high, out)
         return out
@@ -245,6 +246,8 @@ class Dresser:
         if front and front[3] in self.cfg.get("entry", {}).get("colors", ()):
             f, centre = front[:2]
             self._entry_finish((*front, self.front_surface(centre, f.n)), self.plan.buildings[k], high, out)
+        if front:
+            self._door_animal(k, front, out)
         return out
 
     def entrances(self, k: int) -> list:
@@ -284,7 +287,39 @@ class Dresser:
             self._homes(k, b, walls, spots, high, out, boxes)
             self._ground_windows(k, b, walls, front, shadow, high, out)
         self._entry_finish(front, b, high, out)
+        self._door_animal(k, front, out)
         return out
+
+    def _door_animal(self, k: int, front: tuple, out: list) -> None:
+        """A donkey, goat, sheep or hens by a house door of the old towns and villages (`[dressing.animals]`,
+        stream `rng("animal", k)`), after every other piece: along the main wall, clear of all that stands or
+        hangs low there, where the street stays wide enough to pass."""
+        cfg = self.cfg.get("animals", {})
+        f, c, kind = front[:3]
+        if kind != "front" or f.kind == "souk":
+            return
+        rng = self.rng("animal", k)
+        if rng.random() >= float(cfg.get("door", {}).get(self.kinds[self.plan.buildings[k].district], 0.0)):
+            return
+        one: list = []
+        turn = (0.0, math.pi / 2, -math.pi / 2)[int(rng.integers(3))]      # looks at the street or along it
+        if self.put(one, "door_animal", rng, c, 0.0, yaw_of(f.n) + turn + rng.uniform(-0.3, 0.3)) is None:
+            return
+        animal, z = one[0], self.front_surface(c, f.n)
+        reach = float(np.abs(np.array(self.kit.pieces[animal.piece].bounds)[:, [0, 2]]).max()) + 0.1
+        if self.plan.streets[f.street].width < 2 * reach + float(cfg.get("passage", 1.5)):
+            return
+        boxes, low, _ = piece_boxes(self.kit, out, z)
+        boxes = boxes[low < z + float(cfg.get("height", 1.8))]
+        door = float((c - f.a) @ f.u)
+        for s in rng.permutation(np.arange(reach, f.length - reach, 0.4)):
+            if abs(s - door) < reach + float(cfg.get("door_clear", 0.9)):
+                continue
+            animal.x, animal.y = (float(v) for v in f.at(s / f.length) + f.n * (reach + 0.05))
+            spot = piece_boxes(self.kit, [animal], z)[0][0].buffer(0.1)
+            if not shapely.intersects(boxes, spot).any() and not len(self.fp_tree.query(spot, predicate="intersects")):
+                out.append(animal)
+                return
 
     def _entry_finish(self, front, b, high, out):
         """Details on a studded gate, after the final window layout, leaving the original panes intact."""
@@ -600,6 +635,30 @@ class Dresser:
             keep.append(p)
         out[:] = keep
 
+    def _part_pots(self, front: tuple, out: list) -> None:
+        """No pot by a house door inside another pot or a bench (25 December), decided after the draws: it moves along
+        the wall, away from the door, to the first clear spot, and is left out when the wall ends before."""
+        f, c, kind = front[:3]
+        pots = [p for p in out if p.on_ground and self.kit.pieces[p.piece].category == "pot"]
+        if kind != "front" or not pots:
+            return
+        limit, z = float(self.cfg.get("overlap_pots", 0.1)), self.front_surface(c, f.n)
+        others = [p for p in out if not any(p is q for q in pots)]
+        boxes, low, _ = piece_boxes(self.kit, others, z)
+        taken = list(boxes[low < z + 0.5])
+        for p in pots:
+            u = f.u if (p.x - c[0]) * f.u[0] + (p.y - c[1]) * f.u[1] > 0 else -f.u
+            end = f.length - float((np.array((p.x, p.y)) - f.a) @ f.u) if u @ f.u > 0 else float((np.array((p.x, p.y)) - f.a) @ f.u)
+            x, y = p.x, p.y
+            for d in np.arange(0.0, max(end - 0.3, 0.01), 0.15):
+                p.x, p.y = float(x + u[0] * d), float(y + u[1] * d)
+                box = self._clear_box(p, taken, limit)
+                if box is not None:
+                    taken.append(box)
+                    break
+            else:
+                out[:] = [q for q in out if q is not p]
+
     def _clear_box(self, p: Placement, taken: list, limit: float):
         """The footprint of `p`, or None when it lies in one of `taken`."""
         box = piece_boxes(self.kit, [p], 0.0)[0][0]
@@ -768,6 +827,29 @@ class Dresser:
                 if shapely.contains_xy(free, x, y):
                     self.put(out, role, rng, (x, y), top, rng.uniform(0, 6.28), on_ground=False)
                     break
+        self._roof_animal(k, b, layout, area, top, out)
+
+    def _roof_animal(self, k: int, b, layout, area, top: float, out: list) -> None:
+        """Hens, a rooster, a sheep on a flat roof, gulls in the European quarter (`[dressing.animals] roof`,
+        stream `rng("roof-animal", k)`): clear of the rooms, the tanks, the dish and the laundry already there."""
+        cfg = self.cfg.get("animals", {})
+        kind = self.kinds[b.district]
+        rng = self.rng("roof-animal", k)
+        if rng.random() >= float(cfg.get("roof", {}).get(kind, 0.0)):
+            return
+        margin = float(cfg.get("roof_margin", 0.8))
+        taken = piece_boxes(self.kit, [p for p in out if not p.on_ground and p.z > top - 0.5], 0.0)[0]
+        free = area.buffer(-margin).difference(
+            shapely.union_all([g.buffer(margin) for g in (*layout.rooms, *taken)]))
+        if free.is_empty:
+            return
+        minx, miny, maxx, maxy = free.bounds
+        role = f"roof_animal_{kind}"
+        for _ in range(12):
+            x, y = rng.uniform(minx, maxx), rng.uniform(miny, maxy)
+            if shapely.contains_xy(free, x, y):
+                self.put(out, role if self.has(role) else "roof_animal", rng, (x, y), top, rng.uniform(0, 6.28), on_ground=False)
+                return
 
     def _machines(self, b, high: float, out: list) -> None:
         """Water tanks on steel stands where massing put them (lift motor rooms are drawn by the mesher)."""

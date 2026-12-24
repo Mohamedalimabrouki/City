@@ -7308,3 +7308,33 @@ def test_goods_do_not_stand_in_each_other(world, plan, built_mesh):
     out = [stack(), stack()]
     d._unstack(out)
     assert len(out) == 1
+
+
+def test_animals_stand_free_and_move_nothing_else(world, plan, built_mesh):
+    """Kit tounes3: an animal by a door or on a roof comes after everything else, clear of it; pots stand apart."""
+    import shapely
+    from citygen.city.dressing import Dresser
+    from citygen.city.openings import piece_boxes
+    tc = built_mesh[0]
+    d, plain = (Dresser(world, plan, tc.kit, tc.ground) for _ in range(2))
+    plain.cfg = {**plain.cfg, "animals": {}}
+    names = {n for role in ("door_animal", "roof_animal", "roof_animal_colonial") for n in d.roles[role][0]}
+    chance = d.cfg["animals"]
+    lucky = [k for k, b in enumerate(plan.buildings)
+             if d.rng("animal", k).random() < chance["door"].get(d.kinds[b.district], 0)
+             or d.rng("roof-animal", k).random() < chance["roof"].get(d.kinds[b.district], 0)][:40]
+    found = 0
+    for k in lucky:
+        out, before = d.finished_building(k, 10.0), plain.finished_building(k, 10.0)
+        new = [p for p in out if p not in before]
+        assert [p for p in out if p in before] == before and {p.piece for p in new} <= names
+        found += len(new)
+        for p in new:
+            near = [q for q in out if q is not p and q.on_ground == p.on_ground and abs(q.z - p.z) < 0.5]
+            box = piece_boxes(tc.kit, [p], 0.0)[0][0]
+            assert not shapely.intersects(piece_boxes(tc.kit, near, 0.0)[0], box).any() if near else True
+        pots = piece_boxes(tc.kit, [p for p in out if p.on_ground and tc.kit.pieces[p.piece].category == "pot"], 0.0)[0]
+        for i, a in enumerate(pots):
+            for b in pots[:i]:
+                assert a.intersection(b).area < 0.1 * min(a.area, b.area) + 1e-9
+    assert found >= 5

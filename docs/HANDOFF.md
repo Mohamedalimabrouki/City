@@ -433,6 +433,11 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
   `parser.associations` for the node (the first `joinPlain` moved palms and shutters onto their neighbors).
   `?perf=1` makes the graphics card finish every frame, which more than doubles the gap between pictures in the full
   capital (130 ms against a true 50): `--perf` measures without it since 25 December. Its "ms of work" is still fine.
+- **The full capital is `build --area capital --out output/full`** (168 tiles, about 4 minutes with 4 workers). Without
+  `--area` the same folder gets the center only (29 tiles) and its index forgets the rest: look at the tile count.
+- **Pieces from Tounes Rush**: `tools/tounes_kit.py COPY_OF_PLAY.html tounes3` reads things, animals (posed by the game's
+  own `streetShow`) and plants from the one game file since its version 19. A new piece in a role's list changes which
+  piece a draw picks, never the number of draws; a new kind of thing gets its own step and stream (`_door_animal`).
 - **Light models** (`lightGeometry`, 25 December): a small mean difference hides a lost color. The first version scored
   1.2 of 255 and had lost every colored shutter (corners at the back of a shutter pulled its front into the wall): cut
   the same small box out of both pictures and enlarge it six times. Making all four models of every piece at load cost

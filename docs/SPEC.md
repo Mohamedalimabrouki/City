@@ -1039,6 +1039,12 @@ shaders (which ignore the image and the tint) and takes their palette color from
   `python -m citygen kit-sheet --kits <kit or folder> ...` shows other kits (default `[build] kits`).
 - **Tounes Rush kit 2** (`kits/tounes2`, made by `tools/tounes_kit.py`): eleven street objects of Ali's game at real
   size, in the souks' `ground` lists and the roles `souk_cart` and `parked`.
+- **Tounes Rush kit 3** (`kits/tounes3`, same tool, game version 19): 25 animals, plants and goods, in the roles `cat`,
+  `pot`, `planter`, `souk_cart` and the souks' `ground` lists. **Animals** (`[dressing.animals]`): `_door_animal` puts one
+  by a house door of old towns and villages where 1.5 m of the street stay free (`passage`), `_roof_animal` one on a flat roof
+  (gulls in the European quarter), each on its own stream after every other piece and clear of all of them, so nothing
+  else moves; people keep clear of them (`wall_pieces`). `_part_pots`: a pot by a house door that covers `overlap_pots`
+  of another pot or bench moves along the wall, away from the door, or is left out.
 - **Finer models** (`mesh/models.py`, `[dressing.models.<module>]`): 24 modules replace the parts of plain pieces of the
   same name (street lamp, cafe set, windows and shutters, shops, awnings, kiosks, fountains, benches, roof gear, cats,
   broadleaf trees, lemon pot). Each stands in the box of the piece it replaces, so placements never change; `make_kit`
