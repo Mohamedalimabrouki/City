@@ -431,6 +431,12 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
   load (0.3 to 0.7 mean difference between two loads of the same thing): judge equality with `quality=fast`.
   GLTFLoader hangs one-material pieces straight under the tile, so siblings are not parts of one piece: ask
   `parser.associations` for the node (the first `joinPlain` moved palms and shutters onto their neighbors).
+  `?perf=1` makes the graphics card finish every frame, which more than doubles the gap between pictures in the full
+  capital (130 ms against a true 50): `--perf` measures without it since 25 December. Its "ms of work" is still fine.
+- **Light models** (`lightGeometry`, 25 December): a small mean difference hides a lost color. The first version scored
+  1.2 of 255 and had lost every colored shutter (corners at the back of a shutter pulled its front into the wall): cut
+  the same small box out of both pictures and enlarge it six times. Making all four models of every piece at load cost
+  5 seconds; made on demand, with number arrays, half a second.
 - **Street camera fallback** (prompt 9): when a world has no `views.street` in the index, wait for
   every tile within 200 m before `placeStreetCamera` casts its rays. Otherwise a far tile still
   loading can change the chosen camera from one load to the next.
@@ -1279,9 +1285,10 @@ full capital 11.1 -> 5.8 MB, all 168 full tiles 310 -> 171 MB); the 3.5 MB goal 
 lead (welding flat vertices would break the AO normal pass and Blender/Godot smoothing). Prompt 41
 showed that from the air most frame time is draw calls of the full tiles; since 24 December the viewer joins
 the plain colors of each kit piece (`joinPlain`), a third of the draw calls are left and the next gain
-would be the textured parts and the tile surfaces. The limit from the air is now triangles: 86 million a frame
-(both passes), 72 with `hideTiny`; by true size 29 of the 89 million in the full tiles are under one dot and 63 under
-two (flower pots 12, then shutters, iron balconies), so light far versions of those are the next big gain. Several light tiles went over their per-prompt byte
+would be the textured parts and the tile surfaces. Triangles from the air: 36.1 -> 9.8 million a pass since the light
+models of 25 December (`lightGeometry`). In a souk they help less (25.2 -> 14.7, and hardly in time): a group is one kit piece in one
+512 m tile, and the tiles round the camera count as near as a whole. Groups of 128 m would be the next gain there, and
+from the air leaving pieces under a few dots out of the contact shading (High takes 50 ms, Fast 33). Several light tiles went over their per-prompt byte
 budgets for reasons the lead accepted (estate windows, harbor and sea tiles, household re-rolls after
 landmarks): CP4 should look at them together. Build time crept up again after CP3 (full capital
 about 48 s -> 60 s by prompt 40; tests 20 s -> 29 s): CP4 should profile and win time back with

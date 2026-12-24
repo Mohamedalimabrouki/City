@@ -919,7 +919,13 @@ the picture stays the same and a piece costs one draw call instead of one per ma
 texture and those the night or sea code finds by name (lamps, lit glass, water, `_pane_lit`) stay apart;
 the tile files keep every named material. `join=0` turns it off. `hideTiny` leaves out each group of pieces (one kit piece in one
 tile) whose nearest member would cover less than `tiny=1` dot of the screen, checked when the camera moves; what
-glows stays at night, and shadows of pieces that came back are drawn once the camera rests. Images are fetched and decoded once (`THREE.Cache`). The shadow map re-renders
+glows stays at night, and shadows of pieces that came back are drawn once the camera rests. `lightGeometry` makes
+light models of every kit piece from its own geometry, 2, 4, 6 or 10 cells along its longest side (`FAR_CELLS`); a
+group takes the lightest one whose cells cover at most `far=1` dot (`far=0` turns it off). Corners of one look in one
+cell become one; what gets too thin is gathered into a bar or a small solid with the same surface, so railings stay
+see-through; a piece on a wall (`ON_WALL`) becomes a front without a back, each corner as far out as the foremost it
+stands for. A model is made when first needed, once per kind of piece, and shared by all tiles; glowing parts and
+interiors keep theirs. No tile or Blender file knows of it. Images are fetched and decoded once (`THREE.Cache`). The shadow map re-renders
 only when a swapped tile's box meets the shadow frustum. `extent` (fog, far plane) spans the wanted
 tiles, the camera clamp uses the lowest shown tile of either kind, the street fallback waits for the
 tiles within 200 m of the focus to reach their version. URL settings: `lod=full` (full tiles only,

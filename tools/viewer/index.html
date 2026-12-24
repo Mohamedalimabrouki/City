@@ -164,6 +164,7 @@ function fail(message) {
 // in generator coordinates (meters, z up); light=noon|golden|night (time=night is an old alias);
 // quality=high|fast (ambient occlusion and clean edges), perf=1 (log the average frame time);
 // tiny=1 (pieces smaller than this many screen dots are not drawn, 0 draws them all);
+// far=1 (a piece turns into its light model where a cell of that model covers this many dots; 0: never);
 // join=0 (draw every material of a kit piece on its own, to compare with the joined pieces);
 // pick=x,y shows who lives at that point; folder=interiors/<name> opens that interior folder of the build
 // (prompt 50) and cut=roof|<floor> cuts it open (a floor number, 0 for the ground floor).
@@ -176,6 +177,8 @@ const HOUSING = new Set(['house', 'domed', 'apartments', 'villa']);   // the dwe
 const RADIUS = Math.max(0, num('radius', 2500));
 const JOIN = q.get('join') !== '0';   // `joinPlain`
 const TINY = Math.max(0, num('tiny', 1));   // `hideTiny`
+const FAR = Math.max(0, num('far', 1));     // `lightGeometry`
+const FAR_CELLS = [2, 4, 6, 10];                // cells along the longest side of the light models, lightest first
 const LOD_MODE = ['full', 'lod1'].includes(q.get('lod')) ? q.get('lod') : 'auto';
 const LOD_DISTANCE = Math.max(0, num('lod_distance', 1500));
 const LOD_IN = LOD_DISTANCE * 14 / 15;    // 1400 m: a lod1 tile nearer than this turns full
@@ -500,6 +503,7 @@ function addSea(water) {
 // only to a camera on its wall's street side, or far behind it, where a balcony can peek past the roof.
 // An interior needs them from the room: there it stays off. Shadows do not change.
 const ON_WALL = /^(?:tounes\/?)?(?:window|balcony|balconnet|door|stair_door|shop_front|awning|lantern|lamp_wall|rug_hang|laundry_line|hood_canopy|climber|bougainvillea)/;
+const onWall = (o) => ON_WALL.test(o.name) || ON_WALL.test(o.parent.name);
 const BEHIND_WALL = [1.0, 80.0];   // meters behind the wall's plane: hidden from the first, shown again from the second
 
 // A piece's plain colors are joined into one drawing order (`joinPlain`): its corners carry what the
@@ -608,17 +612,22 @@ function joinedGeometry(parts) {
   return joined;
 }
 
-// A kit piece comes as one mesh per material, and each mesh is one drawing order for the graphics card,
-// three times a frame (shadow, contact shading, picture): a person was eight of them. Join the plain ones of
-// each piece, one-sided and two-sided apart. The tile files keep their named materials for Blender and games.
-// Only the parts of one instanced node belong together: a tile also holds one-material pieces side by side,
-// each with its own places.
-function joinPlain({ scene: root, parser }) {
+// The groups of a tile that hold the parts of one instanced piece.
+function pieceGroups({ scene: root, parser }) {
   const pieces = [];
   root.traverse((o) => {
     const node = parser.json.nodes[(parser.associations.get(o) || {}).nodes];
     if (o.isGroup && node && node.extensions && node.extensions.EXT_mesh_gpu_instancing) pieces.push(o);
   });
+  return pieces;
+}
+
+// A kit piece comes as one mesh per material, and each mesh is one drawing order for the graphics card,
+// three times a frame (shadow, contact shading, picture): a person was eight of them. Join the plain ones of
+// each piece, one-sided and two-sided apart. The tile files keep their named materials for Blender and games.
+// Only the parts of one instanced node belong together: a tile also holds one-material pieces side by side,
+// each with its own places (`pieceGroups`).
+function joinPlain(pieces) {
   for (const piece of pieces) {
     if (/_pane_lit$/.test(piece.name)) continue;      // shown at night only, by its parts' names
     for (const side of [THREE.FrontSide, THREE.DoubleSide]) {
@@ -635,10 +644,279 @@ function joinPlain({ scene: root, parser }) {
   }
 }
 
+// The light model of a piece seen from afar, `cells` cells along its longest side: the corners of one look in one
+// cell become one corner. What gets too thin for that is gathered up, not lost. A solid shows a quarter of its
+// surface on average, so four thin bars become one bar, and the leaves of a cell one small solid, with the same
+// surface: a railing stays see-through and a pot keeps its green. A piece on a wall (`wall`, its front looks to -z)
+// is a front from afar: no back, bars and small things as flat strips and squares with the same front area, and
+// every corner as far out as the foremost it stands for, or the wall would swallow it.
+// Null when it would not be much lighter.
+function lightGeometry(raw, cells) {
+  const { position, triangles, area, seen, out, shade, tone, extra, width: E, low, high, wall } = raw;
+  const total = area.length;
+  const span = low.map((v, a) => Math.max(high[a] - v, 1e-9));
+  const cell = Math.max(...span) / cells;
+  // two layers at least, a front and a back; one for what is thin
+  const count = span.map((v) => (v < 0.3 * cell ? 1 : Math.max(2, Math.round(v / cell))));
+  const steps = cells > 2 ? 5 : 2.5;     // colors nearer than one step of this scale are one look, their mean
+  const vertices = position.length / 3;
+  const place = new Int32Array(vertices), look = new Float64Array(vertices);
+  for (let v = 0; v < vertices; v++) {
+    for (let a = 0; a < 3; a++) {
+      const k = Math.floor((position[v * 3 + a] - low[a]) / span[a] * count[a]);
+      place[v] = place[v] * 64 + Math.min(count[a] - 1, Math.max(0, k));
+    }
+    for (let k = 0; k < tone.width; k++) look[v] = look[v] * 32 + Math.round(tone.values[v * tone.width + k] * steps);
+  }
+
+  const byCell = new Map(), corners = [], ids = new Int32Array(total * 3);
+  for (let t = 0; t < total; t++) {
+    for (let k = 0; k < 3; k++) {
+      const v = triangles[t * 3 + k], key = look[triangles[t * 3]] * 262144 + place[v], weight = area[t] / 3;
+      let id = byCell.get(key);
+      if (id === undefined) {
+        byCell.set(key, id = corners.length);
+        corners.push({ place: [place[v] >> 12, (place[v] >> 6) & 63, place[v] & 63], weight: 0, x: [0, 0, 0],
+                       from: [Infinity, Infinity, Infinity], to: [-Infinity, -Infinity, -Infinity], extras: new Array(E).fill(0) });
+      }
+      const c = corners[id];
+      c.weight += weight;
+      for (let a = 0; a < 3; a++) {
+        const value = position[v * 3 + a];
+        c.x[a] += value * weight;
+        if (value < c.from[a]) c.from[a] = value;
+        if (value > c.to[a]) c.to[a] = value;
+      }
+      for (let e = 0; e < E; e++) c.extras[e] += extra[v * E + e] * weight;
+      ids[t * 3 + k] = id;
+    }
+  }
+  for (const c of corners) {
+    c.at = new THREE.Vector3(...c.x.map((sum, a) => {
+      const mean = sum / c.weight, near = 0.4 * span[a] / count[a];
+      if (wall && a === 2) return c.from[a];
+      if (count[a] === 1) return mean;       // else the outline of the piece stays where it was
+      if (c.place[a] === 0 && mean < low[a] + near) return c.from[a];
+      return c.place[a] === count[a] - 1 && mean > high[a] - near ? c.to[a] : mean;
+    }));
+    c.extras = c.extras.map((value) => value / c.weight);
+  }
+
+  const N = corners.length;
+  const faces = new Map(), bars = new Map(), dots = new Map();
+  const sumOf = (map, key, own) => {
+    let sum = map.get(key);
+    if (!sum) map.set(key, sum = { ids: own, area: 0, seen: 0, out: new THREE.Vector3(), shade: new THREE.Vector3() });
+    return sum;
+  };
+  const barOf = (a, b) => (a < b ? sumOf(bars, a * N + b, [a, b]) : sumOf(bars, b * N + a, [b, a]));
+  for (let t = 0; t < total; t++) {
+    let a = ids[t * 3], b = ids[t * 3 + 1], c = ids[t * 3 + 2], sum;
+    if (a === b && b === c) sum = sumOf(dots, a, [a]);
+    else if (a === b || b === c || a === c) sum = barOf(a, a === b ? c : b);
+    else {
+      while (a > b || a > c) [a, b, c] = [b, c, a];
+      sum = sumOf(faces, (a * N + b) * N + c, [a, b, c]);
+    }
+    sum.area += area[t];
+    sum.seen += seen[t];
+    sum.out.x += out[t * 3]; sum.out.y += out[t * 3 + 1]; sum.out.z += out[t * 3 + 2];
+    sum.shade.x += shade[t * 3]; sum.shade.y += shade[t * 3 + 1]; sum.shade.z += shade[t * 3 + 2];
+  }
+
+  const data = { position: [], normal: [], extras: [] };
+  const put = (points, ids, shade) => points.forEach((point, k) => {
+    data.position.push(point.x, point.y, point.z);
+    data.normal.push(shade.x, shade.y, shade.z);
+    data.extras.push(...corners[ids[k]].extras);
+  });
+  const outward = (p, q, r) => q.clone().sub(p).cross(r.clone().sub(p));
+  // a flat strip, its four points in order round it, turned to `shade`
+  const strip = (points, ids, shade) => {
+    for (const three of [[0, 1, 2], [0, 2, 3]]) {
+      const turn = outward(...three.map((k) => points[k])).dot(shade) < 0 ? [...three].reverse() : three;
+      put(turn.map((k) => points[k]), turn.map((k) => ids[k]), shade);
+    }
+  };
+  const FRONT = new THREE.Vector3(0, 0, -1);
+  const covered = new Set(), coveredBars = new Set();
+  for (const face of faces.values()) {
+    const { ids } = face, points = ids.map((i) => corners[i].at);
+    const out = outward(...points);
+    if (face.area < 0.35 * out.length() / 2 || out.length() < 1e-4 * cell * cell) {   // a thin part, not a panel
+      const far = [0, 1, 2].map((k) => points[k].distanceTo(points[(k + 1) % 3]));
+      const k = far.indexOf(Math.max(...far));
+      const sum = barOf(ids[k], ids[(k + 1) % 3]);
+      sum.seen += face.seen;
+      sum.shade.add(face.shade);
+      continue;
+    }
+    if (out.dot(face.out) < 0) { ids.reverse(); points.reverse(); out.negate(); }
+    put(points, ids, face.shade.lengthSq() > 0 ? face.shade.normalize() : out.normalize());
+    ids.forEach((id, k) => {
+      const next = ids[(k + 1) % 3];
+      coveredBars.add(Math.min(id, next) * N + Math.max(id, next));
+      covered.add(id);
+    });
+  }
+  for (const [key, { ids: [a, b], seen, shade }] of bars) {
+    const p = corners[a].at, q = corners[b].at, along = q.clone().sub(p), length = along.length();
+    const width = Math.min(seen / ((wall ? 1 : 3) * length || 1), cell);
+    if (!(width > 0.02 * cell) || (coveredBars.has(key) && width < 0.3 * cell)) continue;
+    const across = FRONT.clone().cross(along);
+    if (across.length() < 0.1 * length) across.set(1, 0, 0);
+    across.normalize();
+    covered.add(a).add(b);
+    if (wall) {
+      const half = across.multiplyScalar(width / 2);
+      strip([p.clone().sub(half), p.clone().add(half), q.clone().add(half), q.clone().sub(half)], [a, a, b, b],
+            shade.z < 0 ? shade.normalize() : FRONT);
+      continue;
+    }
+    const up = along.clone().cross(across).normalize();
+    const ring = [0, 1, 2].map((k) => up.clone().multiplyScalar(Math.cos(k * 2.0944)).addScaledVector(across, Math.sin(k * 2.0944)).multiplyScalar(width / 1.732));
+    for (let k = 0; k < 3; k++) {
+      const [r, t] = [ring[k], ring[(k + 1) % 3]];
+      strip([p.clone().add(r), p.clone().add(t), q.clone().add(t), q.clone().add(r)], [a, a, b, b], r.clone().add(t).normalize());
+    }
+  }
+  for (const [id, { seen, shade }] of dots) {
+    const edge = Math.min(Math.sqrt(wall ? seen : seen / 1.732), 1.2 * cell), { at } = corners[id];
+    if (edge < 0.1 * cell || (covered.has(id) && edge < 0.4 * cell)) continue;
+    if (wall) {
+      const h = edge / 2;
+      strip([[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => new THREE.Vector3(at.x + x, at.y + y, at.z)), [id, id, id, id],
+            shade.z < 0 ? shade.normalize() : FRONT);
+      continue;
+    }
+    const tips = [[1, 1, 1], [-1, 1, -1], [-1, -1, 1], [1, -1, -1]].map((t) => new THREE.Vector3(...t).multiplyScalar(edge / 2.828));
+    for (const left of tips) {           // a small solid of four sides, each across from one of its tips
+      const points = tips.filter((t) => t !== left), side = left.clone().negate().normalize();
+      if (outward(...points).dot(side) < 0) points.reverse();
+      put(points.map((t) => t.clone().add(at)), [id, id, id], side);
+    }
+  }
+
+  if (data.position.length / 9 > 0.7 * raw.whole) return null;
+  const light = new THREE.BufferGeometry();
+  light.setAttribute('position', new THREE.BufferAttribute(new Float32Array(data.position), 3));
+  light.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(data.normal), 3));
+  let at = 0;
+  for (const [name, size] of raw.extras) {
+    const list = new Float32Array(data.position.length / 3 * size);
+    for (let k = 0; k < list.length; k++) list[k] = data.extras[Math.floor(k / size) * E + at + k % size];
+    light.setAttribute(name, new THREE.BufferAttribute(list, size));
+    at += size;
+  }
+  return light;
+}
+
+// What `lightGeometry` reads of a piece, in plain numbers: its corners, and per triangle its area, how much of it
+// shows (`seen`), its direction and its shading; `frame` is the box of the whole piece.
+function rawPiece(mesh, frame, wall) {
+  const { index, attributes } = mesh.geometry;
+  const flat = (e) => {
+    const list = new Float32Array(e.count * e.itemSize);
+    for (let k = 0; k < list.length; k++) list[k] = e.getComponent(Math.floor(k / e.itemSize), k % e.itemSize);
+    return { values: list, width: e.itemSize };
+  };
+  const beside = (parts, count) => {     // the values of several attributes side by side, corner by corner
+    const width = parts.reduce((sum, p) => sum + p.width, 0), values = new Float32Array(count * width);
+    let at = 0;
+    for (const p of parts) {
+      for (let k = 0; k < p.values.length; k++) values[Math.floor(k / p.width) * width + at + k % p.width] = p.values[k];
+      at += p.width;
+    }
+    return { values, width };
+  };
+  const position = flat(attributes.position).values, normal = flat(attributes.normal).values;
+  const names = ['color', 'finish', ...(mesh.material.map ? ['uv'] : [])].filter((name) => attributes[name]);
+  const lists = names.map((name) => flat(attributes[name]));
+  const extra = beside(lists, attributes.position.count);
+  const tone = beside(lists.filter((_, k) => names[k] !== 'uv'), attributes.position.count);
+  tone.values = tone.values.map((c) => Math.sqrt(Math.max(c, 0)));
+  const sheet = mesh.material.side === THREE.DoubleSide && !isClosed(position, index);   // leaves, cloth: seen from both sides
+  const whole = (index || attributes.position).count / 3;
+  const triangles = [], area = [], seen = [], out = [], shade = [];
+  for (let t = 0; t < whole; t++) {
+    const [p, q, r] = [0, 1, 2].map((k) => (index ? index.getX(t * 3 + k) : t * 3 + k));
+    const u = [0, 1, 2].map((a) => position[q * 3 + a] - position[p * 3 + a]);
+    const w = [0, 1, 2].map((a) => position[r * 3 + a] - position[p * 3 + a]);
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const size = Math.hypot(...n) / 2, front = Math.abs(n[2]) / 2;
+    if (!(size > 0) || (wall && !sheet && n[2] > 1.4 * size)) continue;   // nothing, or its back on the wall
+    triangles.push(p, q, r);
+    area.push(size);
+    seen.push(wall ? front + 0.15 * (size - front) : size * (sheet ? 2 : 1));
+    out.push(...n);
+    for (let a = 0; a < 3; a++) shade.push((normal[p * 3 + a] + normal[q * 3 + a] + normal[r * 3 + a]) * size);
+  }
+  const small = (list) => Float32Array.from(list);
+  return { position, triangles: Uint32Array.from(triangles), area: small(area), seen: small(seen), out: small(out),
+           shade: small(shade), tone, extra: extra.values, width: extra.width, whole, wall,
+           extras: names.map((name) => [name, attributes[name].itemSize]), low: frame.min.toArray(), high: frame.max.toArray() };
+}
+
+// Do the triangles of a geometry shut off solids (boxes, pots), or are they sheets with loose edges (leaves, cloth)?
+function isClosed(position, index) {
+  const total = index ? index.count : position.length / 3;
+  const names = new Map(), edges = new Map();
+  const corner = (k) => {      // corners at one place are one corner
+    const v = (index ? index.getX(k) : k) * 3;
+    const place = `${Math.round(position[v] * 1e4)},${Math.round(position[v + 1] * 1e4)},${Math.round(position[v + 2] * 1e4)}`;
+    if (!names.has(place)) names.set(place, names.size);
+    return names.get(place);
+  };
+  for (let k = 0; k < total; k++) {
+    const a = corner(k), b = corner(k % 3 === 2 ? k - 2 : k + 1);
+    const pair = Math.min(a, b) * total + Math.max(a, b);
+    edges.set(pair, (edges.get(pair) || 0) + 1);
+  }
+  let loose = 0;
+  for (const n of edges.values()) loose += n === 1;
+  return loose < 0.1 * edges.size;
+}
+
+// Every tile brings its own copy of a kit piece; its light models are made once, each when it is
+// first needed, and shared, never freed.
+const lightModels = new Map();
+function lightModelsOf(mesh, groups) {
+  if (!FAR || interior || mesh.material.userData.glows || mesh.geometry.attributes.position.count < 24) return null;
+  const frame = new THREE.Box3();     // of the whole piece: its parts are cut by one grid
+  for (const o of groups.has(mesh.parent) ? mesh.parent.children : [mesh]) {
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    frame.union(o.geometry.boundingBox);
+  }
+  const { geometry, material } = mesh;    // what the makers below hold on to: never the mesh, or its tile would stay
+  const { index, attributes: { position } } = geometry;
+  const name = groups.has(mesh.parent) ? `${mesh.parent.name}/${mesh.parent.children.indexOf(mesh)}` : mesh.name;
+  const key = [name, material.uuid, position.count, (index || position).count,
+               ...[...frame.min.toArray(), ...frame.max.toArray()].map((v) => v.toFixed(3))].join('|');
+  if (!lightModels.has(key)) {
+    const made = [], wall = onWall(mesh);
+    let raw = null;
+    lightModels.set(key, (level) => {
+      raw = raw || rawPiece({ geometry, material }, frame, wall);
+      if (made[level] === undefined) made[level] = lightGeometry(raw, FAR_CELLS[level]);
+      return made[level];
+    });
+  }
+  return lightModels.get(key);
+}
+
+// The geometry of a piece whose largest one covers `covers` dots: the lightest model whose cells are small enough.
+function modelFor({ full, light }, covers) {
+  for (let level = 0; light && level < FAR_CELLS.length; level++) {
+    if (covers > FAR * FAR_CELLS[level]) continue;
+    const model = light(level);
+    if (model) return model;
+  }
+  return full;
+}
+
 // From the air a third of a city's triangles are pots, lanterns and window bars smaller than one dot of the
-// screen. Each group of pieces knows the size of its largest one and
-// the ball that holds them all.
-function measurePieces(root) {
+// screen. Each group of pieces knows the size of its largest one, the ball that holds them all and its models.
+function measurePieces(root, groups) {
   const pieces = [];
   const m = new THREE.Matrix4(), scale = new THREE.Vector3(), box = new THREE.Vector3();
   root.traverse((o) => {
@@ -652,22 +930,25 @@ function measurePieces(root) {
       size = Math.max(size, scale.x, scale.y, scale.z);
     }
     o.computeBoundingSphere();
-    pieces.push({ mesh: o, size: size * o.matrixWorld.getMaxScaleOnAxis(),
+    pieces.push({ mesh: o, full: o.geometry, light: lightModelsOf(o, groups), size: size * o.matrixWorld.getMaxScaleOnAxis(),
                   ball: o.boundingSphere.clone().applyMatrix4(o.matrixWorld) });
   });
   return pieces;
 }
 
-// Draw a group of pieces only where its nearest one could cover TINY dots. At night what glows stays: its
-// light shows from afar. True when a group came back (its shadow is then missing from the shadow map).
+// Draw a group of pieces only where its nearest one could cover TINY dots, and as light as its distance allows
+// (`modelFor`). At night what glows stays: its light shows from afar. True when a group came back (its shadow is
+// then missing from the shadow map).
 function hideTiny(root) {
   const dots = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   let back = false;
-  for (const { mesh, size, ball } of root.userData.pieces) {
-    const distance = camera.position.distanceTo(ball.center) - ball.radius;
+  for (const piece of root.userData.pieces) {
+    const { mesh, size, ball } = piece;
+    const distance = Math.max(camera.position.distanceTo(ball.center) - ball.radius, 0);
     const seen = distance * TINY <= size * dots || (night && mesh.material.userData.glows === true);
     back = back || (seen && !mesh.visible);
     mesh.visible = seen;
+    if (seen) mesh.geometry = modelFor(piece, size * dots / distance);
   }
   return back;
 }
@@ -682,7 +963,8 @@ function prepareTile(gltf, kind) {
   const root = gltf.scene;
   root.position.set(-focus.x, 0, focus.y);   // rebase: the node translations are x0, 0, -y0
   const info = { kind, tris: 0, glows: [], nightOnly: [] };
-  if (JOIN) joinPlain(gltf);
+  const groups = pieceGroups(gltf);
+  if (JOIN) joinPlain(groups);
   root.traverse((o) => {
     if (!o.isMesh) return;
     // Quantized tiles (prompt 39) write flat faces without NORMAL, their vertices split by normal: the
@@ -693,7 +975,7 @@ function prepareTile(gltf, kind) {
       o.material.flatShading = false;
       o.material.needsUpdate = true;
     }
-    o.material = shared(o.material, !interior && o.isInstancedMesh && (ON_WALL.test(o.name) || ON_WALL.test(o.parent.name)));
+    o.material = shared(o.material, !interior && o.isInstancedMesh && onWall(o));
     o.castShadow = !o.material.userData.water;
     o.receiveShadow = true;
     // water at sea level; lakes, rivers (`water_lake`, `water_river`, prompt 60) and fountain water (`water_pool`,
@@ -708,7 +990,7 @@ function prepareTile(gltf, kind) {
   });
   root.updateMatrixWorld(true);
   info.box = new THREE.Box3().setFromObject(root);
-  info.pieces = measurePieces(root);
+  info.pieces = measurePieces(root, new Set(groups));
   Object.assign(root.userData, info);
   return root;
 }
@@ -716,6 +998,7 @@ function prepareTile(gltf, kind) {
 // Free a tile's GPU buffers. Looks shared with other tiles stay; a parsed tile that was never shown
 // still owns its materials and their textures (its images are cached and stay).
 function disposeTile(root) {
+  for (const { mesh, full } of root.userData.pieces || []) mesh.geometry = full;   // the light models stay
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry.dispose();
