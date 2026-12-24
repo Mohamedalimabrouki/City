@@ -426,6 +426,11 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
   is FrontSide, so trees against the sky get no halo. The Poisson denoise needs radius 24 and 48
   samples at that buffer size; the default 10 and 24 left a grainy band along wall bases.
   `?perf=1` logs the frame time and the render cost over 120 frames.
+- **Comparing two viewer settings**: `tools/viewer_check.py BUILD "view=souk;view=aerial" --a join=0 --b join=1`
+  prints draw calls and pixel differences, `--perf` the frame cost. The High quality has a new random grain at each
+  load (0.3 to 0.7 mean difference between two loads of the same thing): judge equality with `quality=fast`.
+  GLTFLoader hangs one-material pieces straight under the tile, so siblings are not parts of one piece: ask
+  `parser.associations` for the node (the first `joinPlain` moved palms and shutters onto their neighbors).
 - **Street camera fallback** (prompt 9): when a world has no `views.street` in the index, wait for
   every tile within 200 m before `placeStreetCamera` casts its rays. Otherwise a far tile still
   loading can change the chosen camera from one load to the next.
@@ -1272,8 +1277,11 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
 Tile weight: prompt 39 quantized tiles and dropped flat normals (densest quick tile 8.7 -> 4.7 MB,
 full capital 11.1 -> 5.8 MB, all 168 full tiles 310 -> 171 MB); the 3.5 MB goal was relaxed by the
 lead (welding flat vertices would break the AO normal pass and Blender/Godot smoothing). Prompt 41
-showed that from the air most frame time is draw calls of the full tiles: merging each full tile's
-meshes per material is the next big viewer gain. Several light tiles went over their per-prompt byte
+showed that from the air most frame time is draw calls of the full tiles; since 24 December the viewer joins
+the plain colors of each kit piece (`joinPlain`), a third of the draw calls are left and the next gain
+would be the textured parts and the tile surfaces. The limit from the air is now triangles: 86 million a frame
+(both passes), 72 with `hideTiny`; by true size 29 of the 89 million in the full tiles are under one dot and 63 under
+two (flower pots 12, then shutters, iron balconies), so light far versions of those are the next big gain. Several light tiles went over their per-prompt byte
 budgets for reasons the lead accepted (estate windows, harbor and sea tiles, household re-rolls after
 landmarks): CP4 should look at them together. Build time crept up again after CP3 (full capital
 about 48 s -> 60 s by prompt 40; tests 20 s -> 29 s): CP4 should profile and win time back with

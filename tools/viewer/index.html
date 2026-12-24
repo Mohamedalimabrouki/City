@@ -163,6 +163,8 @@ function fail(message) {
 // view=aerial|street|top or a camera spot named in the index "views", or cam=x,y,z and look=x,y,z
 // in generator coordinates (meters, z up); light=noon|golden|night (time=night is an old alias);
 // quality=high|fast (ambient occlusion and clean edges), perf=1 (log the average frame time);
+// tiny=1 (pieces smaller than this many screen dots are not drawn, 0 draws them all);
+// join=0 (draw every material of a kit piece on its own, to compare with the joined pieces);
 // pick=x,y shows who lives at that point; folder=interiors/<name> opens that interior folder of the build
 // (prompt 50) and cut=roof|<floor> cuts it open (a floor number, 0 for the ground floor).
 const FOLDER = q.get('folder');
@@ -172,6 +174,8 @@ const DATA = FOLDER && FOLDER_OK ? `data/${FOLDER}/` : 'data/';
 const CUT = 1.3;              // meters above a floor where the cut runs (index.interior), at the roof deck - 0.05
 const HOUSING = new Set(['house', 'domed', 'apartments', 'villa']);   // the dwellings that have an interior
 const RADIUS = Math.max(0, num('radius', 2500));
+const JOIN = q.get('join') !== '0';   // `joinPlain`
+const TINY = Math.max(0, num('tiny', 1));   // `hideTiny`
 const LOD_MODE = ['full', 'lod1'].includes(q.get('lod')) ? q.get('lod') : 'auto';
 const LOD_DISTANCE = Math.max(0, num('lod_distance', 1500));
 const LOD_IN = LOD_DISTANCE * 14 / 15;    // 1400 m: a lod1 tile nearer than this turns full
@@ -498,21 +502,39 @@ function addSea(water) {
 const ON_WALL = /^(?:tounes\/?)?(?:window|balcony|balconnet|door|stair_door|shop_front|awning|lantern|lamp_wall|rug_hang|laundry_line|hood_canopy|climber|bougainvillea)/;
 const BEHIND_WALL = [1.0, 80.0];   // meters behind the wall's plane: hidden from the first, shown again from the second
 
-function streetSideOnly(m) {
+// A piece's plain colors are joined into one drawing order (`joinPlain`): its corners carry what the
+// materials said, the color in `color` and the roughness and metalness in `finish`.
+const JOINED = 'joined_plain';
+
+function patchShader(m, wall, joined) {
+  if (!wall && !joined) return;
   m.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    if (wall) hideBehindWall(shader);
+    if (joined) finishFromCorners(shader);
+  };
+  m.customProgramCacheKey = () => `wall ${wall} joined ${joined}`;
+}
+
+function finishFromCorners(shader) {
+  shader.vertexShader = `attribute vec2 finish;\nvarying vec2 vFinish;\n${shader.vertexShader}`
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFinish = finish;');
+  shader.fragmentShader = `varying vec2 vFinish;\n${shader.fragmentShader}`
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;')
+    .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;');
+}
+
+function hideBehindWall(shader) {
+  shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       #ifdef USE_INSTANCING
         vec3 pieceAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
         vec3 pieceFront = normalize((modelMatrix * instanceMatrix * vec4(0.0, 0.0, -1.0, 0.0)).xyz);
         float wallAhead = dot(cameraPosition - pieceAt, pieceFront);
         if (wallAhead < -${BEHIND_WALL[0].toFixed(1)} && wallAhead > -${BEHIND_WALL[1].toFixed(1)}) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
       #endif`);
-  };
-  m.customProgramCacheKey = () => 'street-side-only';
 }
 
 // One material per look, shared by all tiles; water gets a glossy, slightly transparent finish.
-// `wall`: a look for pieces on a wall (`streetSideOnly`).
+// `wall`: a look for pieces on a wall (`hideBehindWall`).
 function shared(material, wall = false) {
   const map = material.map;
   if (map) {
@@ -529,7 +551,7 @@ function shared(material, wall = false) {
   let m = sharedMaterials.get(key);
   if (!m) {
     m = wall ? material.clone() : material;
-    if (wall) streetSideOnly(m);
+    patchShader(m, wall, m.name === JOINED);
     if (/^water/i.test(m.name)) {
       Object.assign(m, { roughness: 0.06, metalness: 0, transparent: true, opacity: 0.82, depthWrite: false,
                          envMap: environmentFor(activePreset), envMapIntensity: night ? 0.06 : 0.9 });
@@ -544,12 +566,123 @@ function shared(material, wall = false) {
   return m;
 }
 
+// Can this part of a piece join its plain neighbors? Not with a texture, and not when the night or the
+// sea looks for its material by name (lamps, lit glass, water).
+function isPlain(o) {
+  const m = o.material;
+  return o.isInstancedMesh && !o.instanceColor && !m.map && !m.normalMap && !m.transparent && !m.alphaTest
+    && m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial && m.emissive.getHex() === 0
+    && !LIT_AT_NIGHT[m.name] && !CLEAR_AT_NIGHT.has(m.name) && !/^water/i.test(m.name);
+}
+
+// The parts of one piece as a single geometry; every part keeps its own look, corner by corner.
+function joinedGeometry(parts) {
+  const total = (count) => parts.reduce((sum, o) => sum + count(o.geometry), 0);
+  const corners = total((g) => g.attributes.position.count);
+  const position = new Float32Array(corners * 3), normal = new Float32Array(corners * 3);
+  const color = new Float32Array(corners * 3), finish = new Float32Array(corners * 2);
+  const index = new (corners > 65535 ? Uint32Array : Uint16Array)(
+    total((g) => (g.index || g.attributes.position).count));
+  let at = 0, k = 0;
+  for (const { geometry: g, material: m } of parts) {
+    const { position: p, normal: n, color: c } = g.attributes;
+    for (let i = 0; i < p.count; i++) {
+      const v = at + i;
+      position.set([p.getX(i), p.getY(i), p.getZ(i)], v * 3);
+      normal.set([n.getX(i), n.getY(i), n.getZ(i)], v * 3);
+      const tint = m.vertexColors && c;
+      color.set([m.color.r * (tint ? c.getX(i) : 1), m.color.g * (tint ? c.getY(i) : 1),
+                 m.color.b * (tint ? c.getZ(i) : 1)], v * 3);
+      finish.set([m.roughness, m.metalness], v * 2);
+    }
+    const count = (g.index || p).count;
+    for (let i = 0; i < count; i++) index[k++] = at + (g.index ? g.index.getX(i) : i);
+    at += p.count;
+  }
+  const joined = new THREE.BufferGeometry();
+  joined.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  joined.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  joined.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  joined.setAttribute('finish', new THREE.BufferAttribute(finish, 2));
+  joined.setIndex(new THREE.BufferAttribute(index, 1));
+  return joined;
+}
+
+// A kit piece comes as one mesh per material, and each mesh is one drawing order for the graphics card,
+// three times a frame (shadow, contact shading, picture): a person was eight of them. Join the plain ones of
+// each piece, one-sided and two-sided apart. The tile files keep their named materials for Blender and games.
+// Only the parts of one instanced node belong together: a tile also holds one-material pieces side by side,
+// each with its own places.
+function joinPlain({ scene: root, parser }) {
+  const pieces = [];
+  root.traverse((o) => {
+    const node = parser.json.nodes[(parser.associations.get(o) || {}).nodes];
+    if (o.isGroup && node && node.extensions && node.extensions.EXT_mesh_gpu_instancing) pieces.push(o);
+  });
+  for (const piece of pieces) {
+    if (/_pane_lit$/.test(piece.name)) continue;      // shown at night only, by its parts' names
+    for (const side of [THREE.FrontSide, THREE.DoubleSide]) {
+      const parts = piece.children.filter((o) => isPlain(o) && o.material.side === side);
+      if (parts.length < 2) continue;
+      for (const { geometry: g } of parts) if (!g.attributes.normal) g.computeVertexNormals();
+      const material = new THREE.MeshStandardMaterial({ name: JOINED, side, vertexColors: true });
+      const mesh = new THREE.InstancedMesh(joinedGeometry(parts), material, parts[0].count);
+      THREE.Object3D.prototype.copy.call(mesh, parts[0], false);
+      mesh.instanceMatrix = parts[0].instanceMatrix;
+      piece.remove(...parts);
+      piece.add(mesh);
+    }
+  }
+}
+
+// From the air a third of a city's triangles are pots, lanterns and window bars smaller than one dot of the
+// screen. Each group of pieces knows the size of its largest one and
+// the ball that holds them all.
+function measurePieces(root) {
+  const pieces = [];
+  const m = new THREE.Matrix4(), scale = new THREE.Vector3(), box = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isInstancedMesh || /_pane_lit$/.test(o.name)) return;   // lit panes: `nightOnly` shows and hides them
+    o.geometry.computeBoundingBox();
+    o.geometry.boundingBox.getSize(box);
+    let size = 0;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, m);
+      scale.setFromMatrixScale(m).multiply(box);
+      size = Math.max(size, scale.x, scale.y, scale.z);
+    }
+    o.computeBoundingSphere();
+    pieces.push({ mesh: o, size: size * o.matrixWorld.getMaxScaleOnAxis(),
+                  ball: o.boundingSphere.clone().applyMatrix4(o.matrixWorld) });
+  });
+  return pieces;
+}
+
+// Draw a group of pieces only where its nearest one could cover TINY dots. At night what glows stays: its
+// light shows from afar. True when a group came back (its shadow is then missing from the shadow map).
+function hideTiny(root) {
+  const dots = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  let back = false;
+  for (const { mesh, size, ball } of root.userData.pieces) {
+    const distance = camera.position.distanceTo(ball.center) - ball.radius;
+    const seen = distance * TINY <= size * dots || (night && mesh.material.userData.glows === true);
+    back = back || (seen && !mesh.visible);
+    mesh.visible = seen;
+  }
+  return back;
+}
+
+function hideTinyEverywhere() {
+  for (const s of slots) if (s.shown && hideTiny(s.roots[s.shown])) shadowLate = true;
+}
+
 // Ready a parsed tile for the scene without adding it: rebase, normals, shared looks, and what the
 // night code and the stats need (kept on root.userData until the tile is shown).
 function prepareTile(gltf, kind) {
   const root = gltf.scene;
   root.position.set(-focus.x, 0, focus.y);   // rebase: the node translations are x0, 0, -y0
   const info = { kind, tris: 0, glows: [], nightOnly: [] };
+  if (JOIN) joinPlain(gltf);
   root.traverse((o) => {
     if (!o.isMesh) return;
     // Quantized tiles (prompt 39) write flat faces without NORMAL, their vertices split by normal: the
@@ -575,6 +708,7 @@ function prepareTile(gltf, kind) {
   });
   root.updateMatrixWorld(true);
   info.box = new THREE.Box3().setFromObject(root);
+  info.pieces = measurePieces(root);
   Object.assign(root.userData, info);
   return root;
 }
@@ -672,6 +806,7 @@ function show(s, kind) {
   if (castsInShadowBox(root) || castsInShadowBox(old)) shadowDirty = true;
   if (root) {
     for (const o of root.userData.nightOnly) o.visible = night;
+    hideTiny(root);
     tiles.add(root);
   }
   if (old) tiles.remove(old);
@@ -778,6 +913,7 @@ function updateLod() {
     for (const s of slots) reconcile(s);
     updateHud();
   }
+  hideTinyEverywhere();
   pump();
 }
 
@@ -869,6 +1005,7 @@ function updateHud() {
 
 // ---------------------------------------------------------------- frame loop
 let dirty = true;
+let shadowLate = false;         // pieces came back since the shadow map was drawn (`hideTiny`)
 let shadowDirty = true;
 let loadDone = false;
 let shadowsOn = sun.castShadow;
@@ -1008,6 +1145,7 @@ function resize() {
     : Math.min(70, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) / camera.aspect)));
   camera.updateProjectionMatrix();
   sizeChain();
+  hideTinyEverywhere();
   dirty = true;
 }
 
@@ -1048,6 +1186,10 @@ function frame(now) {
   if (slots.length && lodMoved()) updateLod();   // swaps to tiles in memory happen before this frame draws
   const settled = (stats.settled = isSettled());
   if (perf && loadDone) dirty = true;   // measure a moving scene too, not only the first frame
+  if (!moved && shadowLate) {   // pieces came back while the camera moved: their shadows, once it rests
+    shadowLate = false;
+    shadowDirty = dirty = true;
+  }
   if (!moved && !dirty) return;
   dirty = false;
   // ready for a screenshot: settled after the first full load, and this frame draws that state
@@ -1153,6 +1295,7 @@ async function setNight(on) {
     if (m.userData.water) m.envMapIntensity = on ? 0.06 : 0.9;   // no daylight sky in the water at night
   }
   for (const o of nightOnly) o.visible = on;
+  hideTinyEverywhere();
   if (sea) sea.material.envMapIntensity = on ? 0.06 : 0.9;
   if (on && !lampLights.length) {
     for (let k = 0; k < LAMP_LIGHTS; k++) {

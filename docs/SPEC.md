@@ -913,7 +913,13 @@ cancels a full load no longer wanted, and a tile parsed after that is disposed u
 prepared off-scene (normals, shared materials, night lists) and swapped in the same task as the old
 version leaves, so no frame shows both or a hole. A full tile that leaves is disposed (geometry,
 instance buffers; shared materials and their textures stay); lod1 twins stay in memory, so turning back
-to lod1 is instant. Images are fetched and decoded once (`THREE.Cache`). The shadow map re-renders
+to lod1 is instant. Before that, `joinPlain` joins the untextured parts of each instanced piece into one mesh
+per side (one-sided, two-sided): the corners carry the color, roughness and metalness of the materials, so
+the picture stays the same and a piece costs one draw call instead of one per material. Parts with a
+texture and those the night or sea code finds by name (lamps, lit glass, water, `_pane_lit`) stay apart;
+the tile files keep every named material. `join=0` turns it off. `hideTiny` leaves out each group of pieces (one kit piece in one
+tile) whose nearest member would cover less than `tiny=1` dot of the screen, checked when the camera moves; what
+glows stays at night, and shadows of pieces that came back are drawn once the camera rests. Images are fetched and decoded once (`THREE.Cache`). The shadow map re-renders
 only when a swapped tile's box meets the shadow frustum. `extent` (fog, far plane) spans the wanted
 tiles, the camera clamp uses the lowest shown tile of either kind, the street fallback waits for the
 tiles within 200 m of the focus to reach their version. URL settings: `lod=full` (full tiles only,
