@@ -3211,7 +3211,7 @@ function startRise(v) {
   v.tower = toThree(...route.tower);
   Object.assign(v, { phase: 'rise', t: 0, from, to, last: beside(to, toThree(...route.above.look), v.tower),
                      first: from.clone().add(new THREE.Vector3(Math.sin(yaw), Math.tan(pitch), Math.cos(yaw)).multiplyScalar(30)) });
-  lampsRound = toThree(...route.court, from.y).lerp(v.tower, 0.5);               // the lamps of the court and of the minaret's gallery
+  lampsRound = toThree(...route.court, from.y).lerp(v.tower, 0.62);              // the lamps of the minaret's gallery and of the court
   if (route.flight) {
     v.path = new THREE.CatmullRomCurve3([from, ...route.flight.slice(1).map((p) => toThree(...p))]);
     v.path.arcLengthDivisions = 600;
