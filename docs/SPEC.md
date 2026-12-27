@@ -1005,7 +1005,8 @@ come back, a tap or Escape stops, an arrow key walks on alone. In the court the 
 **In a big old town** (the full capital: 477 m from its nearest gate to the mosque) the walk ends after three minutes, 9 m behind the last roof
 that ends within 260 m (`_early`, `whole` and `out` in `[visit]`), and `flight` draws the way of the eyes from there: 13 m straight up out of the lane,
 toward the minaret and round it on its side away from the sunset, to the same last picture; tested to stay over every roof. "Guided walk" in the
-page's menu starts it again. Dusk falls under the last roof of 30 m or more. During the last picture the page's real lamps are those of the court.
+page's menu starts it again. Whoever stands closer than 0.7 m to the steps leaves the picture before it comes down (`onTheWay`, `makeRoom`: 25 of
+18,154 people in the full capital). Dusk falls under the last roof of 30 m or more. During the last picture the page's real lamps are those of the court.
 Tools that take pictures (`ui=0`, a driven browser) get none of it. `mesh/gates.py` keeps
 everything but people out of the strip before each arch, and the walk starts in it.
 

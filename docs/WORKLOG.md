@@ -230,6 +230,9 @@ Entry format:
 - **Light in the mosques** (`mesh/mosque_lamp.py`): the court was dark in the evening, now a glass lamp hangs in every second arch, a large one in the great
   arch, and one behind each side of a minaret's gallery. The page's 12 real lamps fade in and out with their distance instead of jumping.
 - **The walk in the full capital:** 555 m would take eight minutes, so it ends behind its last roof (189 m) and a flight round the minaret goes on.
+- **The first steps** were not good enough in the big city: a fountain at the start (the walk now starts 25 m before the gate, in a strip that only people may
+  use), a pile of mattresses in the arch's axis, a man right before the eyes in a souk (whoever stands on the way leaves the picture).
+- **A fault of the speed-up, found by looking there:** pieces of one material took the places of others with as many copies (fixed in 9dcf60b, HANDOFF).
 - Every button tried in the page: start, stop, go on, look aside, walk on alone by key and by button, once more; phone size too.
 - Not checked: a real phone, the sound by ear, the pace keeper on a visible screen.
 

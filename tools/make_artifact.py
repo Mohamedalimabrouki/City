@@ -77,9 +77,9 @@ def page(title: str, start: str) -> str:
         "  fillViews(index, q.get('view') || 'aerial');": f"  fillViews(index, q.get('view') || '{start}');",
         # no server behind the phone page: its house cards say where interiors open (prompt 50)
         "const SERVER_API = true;": "const SERVER_API = false;",
-        "await import('./flocks.mjs')": module("flocks.mjs", "flocksOf, choose"),
-        "await import('./walk.mjs')": module("walk.mjs", "Walker"),
-        "await import('./visit.mjs')": module("visit.mjs", "Visit, rehearse, relaxed"),
+        "await import('./flocks.mjs')": module("flocks.mjs", "flocksOf, choose, leaveOut"),
+        "await import('./walk.mjs')": module("walk.mjs", "Walker, PEOPLE"),
+        "await import('./visit.mjs')": module("visit.mjs", "Visit, rehearse, relaxed, onTheWay"),
         "await import('./sound.mjs')": module("sound.mjs", "Sound"),
         "await import('./sky.mjs')": module("sky.mjs", "createSky"),
     }

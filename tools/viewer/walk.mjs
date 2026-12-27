@@ -20,7 +20,8 @@ const STEEP = 0.64;                         // the upward part of a triangle's n
 const STRIDE = 0.1;                         // m: a move is made of steps no longer than this
 const AHEAD = 0.7;                          // m the walker may go before the lines round them are drawn again
 const BODY = 0.2;                           // m: half of somebody else
-const PEOPLE = /^(person_|tounes4\/|tounes5\/)/, FOUNTAIN = /fountain|sabil/;
+export const PEOPLE = /^(person_|tounes[45])/;     // three.js takes the slash out of tounes4/father
+const FOUNTAIN = /fountain|sabil/;
 const SOFT = /^(urban_ground|earth|beach|grass|garden|desert|steppe|forest|river_bed|salt_crust)$/;   // what gives under a foot
 
 // ---------------------------------------------------------------- a tile, sorted by place
@@ -370,6 +371,15 @@ export class Walker {
       });
       return inside;
     });
+  }
+
+  // People who are no longer there (`gone(x, y, z)` of the middle of each): nobody bumps into them or hears them.
+  forget(gone) {
+    for (const tile of this.shown()) {
+      const { places, owners } = this.sorted.get(tile) || { owners: [] };              // the others are sorted without them later
+      for (let k = 0; k < owners.length; k++) if (owners[k].people && gone(...places.subarray(k * 6, k * 6 + 3))) places[k * 6 + 1] = 1e9;
+    }
+    this.drawn = null;
   }
 
   // What somebody with feet at (x, y, z) has round them, for the ear (sound.mjs): people within `reach` m, meters to the

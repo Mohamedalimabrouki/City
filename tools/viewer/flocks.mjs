@@ -29,6 +29,21 @@ export function flocksOf(pieces) {
   return [...flocks.values()];
 }
 
+// Take the places for which `gone(x, y, z)` holds out of a flock for good (the page draws the others again). How many went.
+export function leaveOut(flock, gone) {
+  const { n, all, spots, wanted } = flock;
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    if (gone(spots[i * 4], spots[i * 4 + 1], spots[i * 4 + 2])) continue;
+    all.copyWithin(k * 16, i * 16, i * 16 + 16);
+    spots.copyWithin(k * 4, i * 4, i * 4 + 4);
+    k++;
+  }
+  if (k < n) wanted.fill(-1);
+  flock.n = k;
+  return n - k;
+}
+
 // Put the places for which `keeps(x, y, z, reach)` (of `flock.spots`) answers a distance, 0 or more, in front of the lists on
 // the card; `whole`: all of them. `flock.shown` is how many; the answer is the distance of the nearest.
 export function choose(flock, keeps, whole) {

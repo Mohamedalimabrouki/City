@@ -148,6 +148,21 @@ export async function relaxed(walker, steps, rest = async () => {}) {
   return x.map((_, k) => ({ x: x[k], y: y[k], z: z[k], d: d[k] }));
 }
 
+// Does somebody at (x, y, z), the middle of their body, stand closer than `room` m to the way? Asked for everybody in the city.
+export function onTheWay(steps, room) {
+  const cells = new Map(), key = (x, z) => `${Math.floor(x / 4)} ${Math.floor(z / 4)}`;
+  for (const p of steps) {
+    for (const x of [p.x - room, p.x + room]) {
+      for (const z of [p.z - room, p.z + room]) {
+        const at = key(x, z);
+        if (!cells.has(at)) cells.set(at, new Set());
+        cells.get(at).add(p);
+      }
+    }
+  }
+  return (x, y, z) => [...cells.get(key(x, z)) || []].some((p) => Math.hypot(p.x - x, p.z - z) < room && y > p.y - 1 && y < p.y + 2.2);
+}
+
 export class Visit {
   // `sights`: [{ d, slow, up, rest }], meters along the line: pass slowly within `slow` m, look `up` by some radians, stand.
   constructor(steps, { eye = 1.62, sights = [] } = {}) {

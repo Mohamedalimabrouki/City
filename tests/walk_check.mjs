@@ -4,8 +4,8 @@
 // (0, 5), a stall's cloth hangs 2.4 m over (2, -8), somebody stands at (7, 0), a bench 47 cm high at (-1, -7).
 import assert from 'node:assert/strict';
 import { Walker, pushOut } from '../tools/viewer/walk.mjs';
-import { Visit, rehearse, relaxed } from '../tools/viewer/visit.mjs';
-import { flocksOf, choose } from '../tools/viewer/flocks.mjs';
+import { Visit, rehearse, relaxed, onTheWay } from '../tools/viewer/visit.mjs';
+import { flocksOf, choose, leaveOut } from '../tools/viewer/flocks.mjs';
 
 const ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const quad = (a, b, c, d) => [[...a, ...b, ...c], [...a, ...c, ...d]];
@@ -134,6 +134,18 @@ const checks = {
     assert.deepEqual([shown(0, 2), shown(1, 2), shown(2, 2)], [[[1, 1], [2, 2]], [[1, 1], [2, 2]], [[5, 5], [0, 0]]]);
     for (const flock of flocks) choose(flock, null, true);
     assert.deepEqual([shown(0, 3), shown(2, 3), flocks[1].shown], [trees, stalls, 3]);
+    const way = [[0, 0], [1, 1.5], [4, 4]].map(([x, z]) => ({ x, y: 0, z })), gone = onTheWay(way, 0.7);
+    assert.deepEqual([gone(1, 0.9, 1), gone(1, 5, 1), gone(1.8, 0.9, 1.5), gone(4.4, 0.9, 4.4)], [true, false, false, true]);
+    assert.equal(leaveOut(flocks[0], gone), 1);                                            // the first tree stood on the way
+    choose(flocks[0], null, true);
+    assert.deepEqual([shown(0, 2), shown(1, 2), flocks[0].shown], [[[9, 9], [2, 2]], [[9, 9], [2, 2]], 2]);
+  },
+  'who has left the way is no obstacle any more'() {
+    const near = () => walker.around(7, 0, 0, 1).people, before = walker.as(0.3).spot({ x: 6, y: 0, z: 0 }, 6.9, 0);
+    assert.ok(near() === 1 && Math.hypot(before.x - 6.9, before.z) > 0.2);
+    walker.forget(onTheWay([{ x: 6.8, y: 0, z: 0 }], 0.7));
+    const after = walker.as(0.3).spot({ x: 6, y: 0, z: 0 }, 6.9, 0);
+    assert.ok(near() === 0 && Math.hypot(after.x - 6.9, after.z) < 0.01);
   },
   'a free disc stays, one in the thick of a wall has no room'() {
     assert.deepEqual(pushOut(0, 0, [-1, 0.4, 1, 0.4, 0], 0.3), { x: 0, z: 0 });

@@ -1055,7 +1055,7 @@ function measurePieces(root, groups) {
 const SEE = { wide: 9, turn: 4, step: 1.5, high: 0.03 };        // high: from the air, a step is this share of the distance looked over
 const CULL = q.get('cull') !== '0' && !q.has('folder');            // not inside a house: there one sees everything
 
-const { flocksOf, choose } = await import('./flocks.mjs');
+const { flocksOf, choose, leaveOut } = await import('./flocks.mjs');
 const flockOf = new WeakMap();                                // a mesh of a kit piece -> its flock
 
 // The parts of one kit piece stand in the same places: one list for them all (flocks.mjs).
@@ -2715,8 +2715,12 @@ async function setWalking(on) {
   showWalking(on);
 }
 
+let PEOPLE = null;                 // the names of people's pieces
 async function needWalker() {
-  if (!walker) walker = new (await import('./walk.mjs')).Walker(() => tiles.children);
+  if (walker) return;
+  const { Walker, PEOPLE: names } = await import('./walk.mjs');
+  walker = new Walker(() => tiles.children);
+  PEOPLE = names;
 }
 
 function showWalking(on) {
@@ -3084,10 +3088,10 @@ setInterval(listen, 400);
 // One button walks a guest from a gate of the old town through its souks into the court of the Great Mosque and lifts them
 // over the roofs at last, in three minutes. The generator chose the way (tiles/index.json `visit`), visit.mjs walks it.
 // A drag looks aside, a tap (or Escape) stops, an arrow key walks on alone from there.
-const VISIT = { come: 7000, over: 34, look: 6, rise: 15, over_roofs: 17, hint: 9000, back: 1.8, dusk: 25 };   // ms down to the gate and m above
+const VISIT = { come: 7000, over: 34, look: 6, rise: 15, over_roofs: 17, hint: 9000, back: 1.8, dusk: 25, room: 0.7 };   // ms down to the gate and m above
                                               // the straight way; seconds in the court and of the last rise; m/s of a flight over the
                                               // roofs instead; ms the hint stays; seconds until the eyes turn back after a drag;
-                                              // seconds until it is dusk
+                                              // seconds until it is dusk; m that people keep from the way
 let route = null;                             // the index's `visit`
 let overview = null;                          // the camera over the old town, where the visit begins
 let visit = null;                             // { walk, phase, t, yaw, pitch, aside, ... } while a guest is on the way
@@ -3113,14 +3117,28 @@ function hideTitle(guest) {
 let way = null;
 function prepareVisit() {
   way ??= (async () => {
-    const { Visit, rehearse, relaxed } = await import('./visit.mjs');
+    const { Visit, rehearse, relaxed, onTheWay } = await import('./visit.mjs');
     await needWalker();
     const line = route.line.map(([x, y]) => { const p = toThree(x, y, 0); return [p.x, p.z]; });
     const rest = () => new Promise((done) => setTimeout(done, 4)), found = await rehearse(walker, line, rest);
-    return { Visit, line, steps: found && await relaxed(walker, found, rest) };
+    const steps = found && await relaxed(walker, found, rest);
+    return { Visit, line, steps, onWay: steps && onTheWay(steps, VISIT.room) };
   })();
   way.then(() => prepareLight('dusk')).catch((err) => console.error(err));        // the evening lamps of the way's second half
   return way;
+}
+
+// Nobody stands before the guest's eyes: whoever was on the way has gone before the picture comes down to the gate.
+function makeRoom(onWay) {
+  for (const flock of flocksNow()) {
+    const { mesh } = flock.members[0];
+    if (!(PEOPLE.test(mesh.name) || PEOPLE.test(mesh.parent.name))) continue;
+    leaveOut(flock, onWay);
+    for (const piece of flock.members) piece.count = flock.n;
+  }
+  walker.forget(onWay);
+  sight.mode = 'none';                          // look out anew
+  shadowDirty = dirty = true;
 }
 
 async function takeVisit() {
@@ -3140,9 +3158,10 @@ async function takeVisit() {
   glide = { from: camera.position.clone(), to: eyes, look: controls.target.clone(), ahead: gate, over: new THREE.Vector3(0, VISIT.over, 0),
             t0: performance.now(), ms: calm ? 1 : VISIT.come };
   visit = { phase: 'come', aside: { yaw: 0, pitch: 0, until: 0 }, t: 0, paced: 0, dusk: false };
-  const mine = visit, { Visit, steps } = await prepareVisit();
+  const mine = visit, { Visit, steps, onWay } = await prepareVisit();
   if (visit !== mine) return;                 // stopped meanwhile
   if (!steps) return leaveVisit(false);
+  makeRoom(onWay);
   const sights = [{ d: Math.hypot(gateway.x - first.x, gateway.z - first.z) - 11, slow: 9, up: 0.13, reach: 15, rest: true }];
   visit.walk = new Visit(steps, { sights });
   hint(coarse ? 'drag to look round \u00b7 tap to stop' : 'drag to look round \u00b7 click to stop \u00b7 arrow keys: walk on alone');
