@@ -285,7 +285,7 @@ plinth_stone = { color = "#B3A48B", roughness = 0.92, texture = "stone", texture
 # Ground (prompt 20): street ribbons and sidewalks have u along the street, so slab rows follow
 # it; the curb has u along the curb and v down from its top. Terrain UVs are planar meters, and
 # its COLOR_0 tint ([ground_tint]) breaks up the repeat from the air. Road paint stays flat.
-asphalt = { color = "#7A7874", roughness = 0.95, texture = "asphalt", texture_size = [6.0, 6.0] }   # sun-bleached
+asphalt = { color = "#928E86", roughness = 0.95, texture = "asphalt", texture_size = [6.0, 6.0] }   # old and sun-bleached: 18% of the light
 paving = { color = "#BDB09A", texture = "paving", texture_size = [6.4, 6.4] }   # 0.8 m slabs in alleys and souks
 earth = { color = "#C4A87E", roughness = 0.98, texture = "earth", texture_size = [5.0, 5.0] }   # village lanes
 road_paint = { color = "#E4DECD", roughness = 0.85 }  # worn white road paint
