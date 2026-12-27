@@ -1444,7 +1444,8 @@ function applyDayLook(p) {
 
 async function applyLight(mode) {
   if (!LIGHTS.includes(mode)) mode = 'golden';
-  change = null;                     // a change on its way ends here
+  if (change) change.done();         // a change on its way ends here, and who waits for it hears so
+  change = null;
   if (gtaoPass) gtaoPass.blendIntensity = 1;
   if (mode === 'night' || mode === 'dusk') {
     lightMode = mode;
