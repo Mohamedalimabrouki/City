@@ -221,7 +221,7 @@ Entry format:
   A living sky and sea with birds and cool shade (`tools/viewer/sky.mjs`).
 - **Walking** (`walk.mjs`), **the visit** (`city/visit.py` chooses the way, `visit.mjs` walks it), **sound** (`sound.mjs`, made by code). The page opens
   high over the city with its name and one button; "Look round alone" gives the old page.
-- Checks: all fast tests (373) and slow tests (28 and the 2 expected failures) green; quick build 26 s alone, at most 0.8 GB; the visit run to its end
+- Checks: all fast tests (366) and slow tests (28 and the 2 expected failures) green; quick build 26 s alone, at most 0.8 GB; the visit run to its end
   in the real viewer: 2 min 59 s, nothing nearer than 21 cm, eyes turn at most 0.63 rad a second. Blind walks: 240 of 90 m, nobody stuck.
 - Found on the way: the resting picture lost the city (a later step wiped the shared depth), repaired; four fountains and a guide stood in the gates'
   stone, moved; lamps and a tree before the arches, left out.
