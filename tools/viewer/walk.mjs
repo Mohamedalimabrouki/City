@@ -219,7 +219,11 @@ export class Walker {
     this.sorted = new WeakMap();         // a tile that goes takes its lists with it
     this.drawn = null;                   // the lines round the last place they were drawn for
     this.pressed = this.pass = 0;
+    this.radii = [RADIUS, NARROW];
   }
+
+  // Somebody of another width in the same streets (visit.mjs: a guest keeps a distance).
+  as(...radii) { return Object.assign(Object.create(this), { radii, drawn: null, pressed: 0, pass: 0 }); }
 
   tilesNear(x, z, reach) {
     return this.shown().filter(({ userData: { box } }) => box && x >= box.min.x - reach && x <= box.max.x + reach
@@ -264,7 +268,7 @@ export class Walker {
   // What stands round (x, z) between knee and head of somebody whose feet are at y: { walls, things, all }, the lines of
   // the walls, of walls and things, and of these and people.
   linesRound(x, y, z) {
-    const reach = RADIUS + AHEAD + 0.1, tiles = this.tilesNear(x, z, reach), d = this.drawn;
+    const reach = this.radii[0] + AHEAD + 0.1, tiles = this.tilesNear(x, z, reach), d = this.drawn;
     if (d && Math.hypot(x - d.x, z - d.z) < AHEAD && Math.abs(y - d.y) < 0.1
       && tiles.length === d.tiles.length && tiles.every((t, k) => t === d.tiles[k])) return d;
     const walls = [], things = [], people = [], lo = y + LOW, hi = y + HIGH;
@@ -295,11 +299,14 @@ export class Walker {
     return this.drawn;
   }
 
+  // The nearest place to (x, z) with `room` m of air round it, or null.
+  aside(x, y, z, room) { return pushOut(x, z, this.linesRound(x, y, z).all, room); }
+
   // Where somebody at p comes to stand who wants to be at (x, z), or null.
   spot(p, x, z) {
     const { walls, things, all } = this.linesRound(p.x, p.y, p.z), limit = 1.5 * Math.hypot(x - p.x, z - p.z) + 0.03;
     for (const lines of this.pass > 0 ? [walls] : [all, things]) {
-      for (const radius of [RADIUS, NARROW]) {
+      for (const radius of this.radii) {
         const free = pushOut(x, z, lines, radius);
         if (!free || Math.hypot(free.x - p.x, free.z - p.z) > limit) continue;
         const { y, water } = this.ground(free.x, free.z, p.y + RISE);

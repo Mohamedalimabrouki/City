@@ -22,7 +22,7 @@ from .covered import Covers
 
 def visit(world, plan, ground) -> dict | None:
     """The walk for the viewer, or None without a town wall, a great mosque with a court or a way between them:
-    {"gate", "mosque", "length", "line": [[x, y], ...], "roofs": [[from, to], ...] in meters along the line, "look": what
+    {"city", "city_ar", "gate", "mosque", "length", "line": [[x, y], ...], "roofs": [[from, to], ...] in meters along the line, "look": what
     one sees at its end, "above": {"cam", "look"}, the last picture over the roofs}."""
     cfg = world.cfg.get("visit")
     mosque = next((m for m in plan.landmarks if m.kind == "mosque"), None)
@@ -41,7 +41,8 @@ def visit(world, plan, ground) -> dict | None:
     if not found:
         return None
     _, gate, line, look = max(found, key=lambda f: f[:2])
-    return {"gate": gate, "mosque": mosque.name, "length": round(line.length, 1),
+    return {"city": plan.settlement.name, "city_ar": getattr(plan.settlement, "name_ar", "") or "", "gate": gate,
+            "mosque": mosque.name, "length": round(line.length, 1),
             "line": np.round(np.asarray(line.coords), 1).tolist(), "roofs": ways.roofs(line),
             "look": [round(v, 1) for v in look], "above": _above(plan, ground, cfg["above"])}
 

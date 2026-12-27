@@ -981,8 +981,8 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
             placements += dresser.crowd().people(tile, placements, centers, tile_bytes(tc.kit, mb, placements))
         if zone is not None:                                # nothing stands on the tracks (prompt 33)
             placements[:] = keep_off(placements, zone, tc.kit)
-        if ramparts is not None and not ramparts.stone.disjoint(tile):   # nor in the stone of a city gate
-            placements[:] = keep_off(placements, ramparts.stone.intersection(tile), tc.kit)
+        if ramparts is not None:                            # nor in the stone of a city gate, no lamp before its arch
+            placements[:] = ramparts.opened(placements, tc.kit, tile)
         if harbor:                                          # nothing in the sea or on the quay edge (prompt 34)
             placements[:] = keep_off(placements, tc.port_keep[ci], tc.kit)
             placements += quay_placements(tc, port, tile) + armour_placements(tc, port, plan, tile)

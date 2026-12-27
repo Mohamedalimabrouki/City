@@ -97,7 +97,38 @@
   #stick i {
     position: absolute; left: 33px; top: 33px; width: 48px; height: 48px; border-radius: 50%; background: var(--accent); opacity: 0.85;
   }
-  .noui #place, .noui #stick { display: none; }
+  .noui #place, .noui #stick, .noui #title { display: none; }
+  #title {        /* what a guest sees first and last: the city's name and one thing to do */
+    position: fixed; left: 0; right: 0; bottom: 11vh; padding: 0 24px; display: flex; flex-direction: column; align-items: center;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0; transition: opacity 1.2s;
+    text-shadow: 0 1px 4px rgba(12, 22, 34, 0.65), 0 0 26px rgba(12, 22, 34, 0.6), 0 3px 60px rgba(12, 22, 34, 0.7);
+  }
+  #title.on { opacity: 1; }
+  #title-ar { font: 400 clamp(30px, 5.4vw, 62px)/1.45 "Geeza Pro", "SF Arabic", "Noto Naskh Arabic", serif; }
+  #title-name { font: 500 clamp(32px, 6vw, 70px)/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: 0.02em; }
+  #title-line { font-size: 15px; margin-top: 6px; }
+  #title button { pointer-events: none; font: inherit; cursor: pointer; border: 0; color: inherit; background: none; text-shadow: inherit; }
+  #title.on button { pointer-events: auto; }
+  #title #take {
+    margin-top: 22px; padding: 13px 30px 14px; border-radius: 999px; font-size: 18px; font-weight: 600; text-shadow: none;
+    color: #17303f; background: rgba(255, 252, 244, 0.94); box-shadow: 0 3px 26px rgba(12, 22, 34, 0.4); transition: transform 0.2s, opacity 0.4s;
+  }
+  #title #take:hover { transform: scale(1.03); }
+  #title #take:disabled { opacity: 0.55; cursor: default; transform: none; }
+  #title #alone { margin-top: 13px; padding: 7px 12px; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  #leave {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); width: 38px; height: 38px; padding: 0 0 3px;
+    border: 0; border-radius: 50%; font-size: 24px; line-height: 1; cursor: pointer; color: #fff; background: rgba(12, 22, 34, 0.32);
+  }
+  #hint { position: fixed; left: 0; right: 0; bottom: max(26px, env(safe-area-inset-bottom)); text-align: center; color: #fff; font-size: 14px;
+          pointer-events: none; opacity: 0; transition: opacity 0.9s; text-shadow: 0 1px 4px rgba(12, 22, 34, 0.9); }
+  #hint.on { opacity: 0.95; }
+  #mute { position: fixed; top: max(14px, env(safe-area-inset-top)); right: calc(max(16px, env(safe-area-inset-right)) + 48px); width: 38px; height: 38px;
+          padding: 9px; border: 0; border-radius: 50%; cursor: pointer; color: #fff; background: rgba(12, 22, 34, 0.32); }
+  #mute svg { display: block; width: 20px; height: 20px; }
+  #mute[aria-pressed="false"] .waves { display: none; }
+  #sound[aria-pressed="false"] { color: var(--muted); }
+  .guest #hud, .guest #stick, .guest #info, body:not(.guest) #leave, body:not(.guest) #mute, .noui #mute, .noui #leave { display: none; }
   .night { --glass: rgba(16, 26, 46, 0.78); --ink: #e8eef8; --muted: #a9b8cc; --line: rgba(232, 238, 248, 0.16); }
   #help {
     align-self: center; max-width: 100%; text-align: center; color: var(--muted);
@@ -136,6 +167,7 @@
       </select>
       <button id="walk" class="glass pill" type="button" aria-pressed="false">Walk</button>
       <button id="shadows" class="glass pill" type="button" aria-pressed="true">Shadows on</button>
+      <button id="sound" class="glass pill" type="button" aria-pressed="true">Sound on</button>
     </div>
   </div>
   <div id="help" class="glass"></div>
@@ -152,6 +184,17 @@
   <div id="place-kind"></div>
 </div>
 <div id="stick" class="glass" hidden><i></i></div>
+<div id="title">
+  <div id="title-ar" dir="rtl" lang="ar"></div>
+  <div id="title-name"></div>
+  <div id="title-line"></div>
+  <button id="take" type="button" disabled>One moment</button>
+  <button id="alone" type="button">Look round alone</button>
+</div>
+<div id="hint"></div>
+<button id="mute" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
+  stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.6h3l4-3.4v11.6l-4-3.4H3z" fill="currentColor"/><path class="waves" d="M12.8 7.4a3.8 3.8 0 0 1 0 5.2M15 5.2a7 7 0 0 1 0 9.6"/></svg></button>
+<button id="leave" type="button" aria-label="Stop the walk">&times;</button>
 <noscript>This viewer needs JavaScript.</noscript>
 
 <script type="module">
@@ -191,7 +234,7 @@ function fail(message) {
 // tiny=1 (pieces smaller than this many screen dots are not drawn, 0 draws them all);
 // far=1 (a piece turns into its light model where a cell of that model covers this many dots; 0: never);
 // join=0 (draw every material of a kit piece on its own, to compare with the joined pieces);
-// walk=1 (come down into the street nearest to the view and walk there, as key G does; walk.mjs);
+// walk=1 (come down into the street nearest to the view and walk there, as key G does; walk.mjs); sound=0 (silent);
 // sky=0 (the plain sky and sea of before, without sky.mjs), still=1 (the clouds, waves and birds stand still at one
 // fixed moment, as they do for our picture tools; still=0 lets them move even there);
 // pick=x,y shows who lives at that point; folder=interiors/<name> opens that interior folder of the build
@@ -222,6 +265,7 @@ const SKY = 0x93c6f2;
 // (known further down) get a sky that stands still.
 const STILL = q.get('still') === '1' || (q.get('still') !== '0' && (navigator.webdriver === true || q.get('ui') === '0'));
 
+const PICTURES = q.get('ui') === '0' || navigator.webdriver === true;       // tools that take pictures: no title, no flight, no sound
 document.body.classList.toggle('noui', q.get('ui') === '0');
 const HELP = coarse ? {
   fly: 'drag rotate \u00b7 pinch zoom \u00b7 two-finger pan \u00b7 tap a house \u00b7 double-tap focus',
@@ -433,7 +477,7 @@ function environmentFor(p) {
 // house, on the phone page and when it cannot load: then everything below draws the plain sky and sea of before.
 let air = null;
 async function loadAir(index) {
-  if (!SERVER_API || interior || q.get('sky') === '0') return;
+  if (interior || q.get('sky') === '0') return;
   try {
     const { createSky } = await import('./sky.mjs');
     const places = [{ name: 'old town', at: toThree(focus.x, focus.y, focus.z) }];         // where the birds are
@@ -1529,11 +1573,12 @@ function frame(now) {
   if (glide) {
     const k = Math.min((now - glide.t0) / glide.ms, 1), eased = k * k * (3 - 2 * k);
     camera.position.lerpVectors(glide.from, glide.to, eased);
-    controls.target.lerpVectors(glide.look, glide.ahead, eased);
+    if (glide.over) camera.position.addScaledVector(glide.over, 4 * eased * (1 - eased));
+    controls.target.lerpVectors(glide.look, glide.ahead, glide.over ? eased ** 1.5 : eased);
     if (k >= 1) glide = null;
     navTime = now;
     dirty = true;
-  } else if (navigate(now)) dirty = true;
+  } else if (visit ? stepVisit(now) : navigate(now)) dirty = true;
   const moved = controls.update();
   if (loadDone && Number.isFinite(lowest) && camera.position.y < lowest + 1) camera.position.y = lowest + 1;
   if (slots.length && lodMoved()) updateLod();   // swaps to tiles in memory happen before this frame draws
@@ -2266,7 +2311,7 @@ async function setWalking(on) {
   camera.updateMatrixWorld();
   const ahead = levelAhead();
   if (on && !interior) {
-    if (!walker) walker = new (await import('./walk.mjs')).Walker(() => tiles.children);
+    await needWalker();
     const spot = await streetSpot(ahead);
     if (!spot) return namePlace({ title: 'No street here', lines: ['fly over the city, then walk'] });
     feet = spot.feet;
@@ -2282,6 +2327,14 @@ async function setWalking(on) {
     controls.target.y -= 8;
     glide = null;
   }
+  showWalking(on);
+}
+
+async function needWalker() {
+  if (!walker) walker = new (await import('./walk.mjs')).Walker(() => tiles.children);
+}
+
+function showWalking(on) {
   walking = on;
   controls.enableZoom = controls.enablePan = !on;
   controls.enableRotate = !on || interior !== null;
@@ -2290,6 +2343,25 @@ async function setWalking(on) {
   $('help').textContent = on ? HELP.walk : HELP.fly;
   $('stick').hidden = !(on && coarse);
   shadowDirty = dirty = true;
+}
+
+// Walk on from a spot in the way you look now, coming down to it when the camera is somewhere else.
+function walkFrom(spot) {
+  camera.updateMatrixWorld();
+  const ahead = levelAhead(), eyes = new THREE.Vector3(spot.x, spot.y + WALK.eye, spot.z), far = camera.position.distanceTo(eyes);
+  feet = { ...spot };
+  glide = { from: camera.position.clone(), to: eyes, look: controls.target.clone(), ahead: eyes.clone().addScaledVector(ahead, WALK.look),
+            t0: performance.now(), ms: calm ? 1 : far < 1 ? 250 : FLY.glide };
+  showWalking(true);
+}
+
+// Meters under somebody's feet: each step of theirs is heard.
+let paced = 0;
+function pace(far, quick) {
+  paced += far;
+  if (paced < (quick ? 1.05 : 0.74)) return;
+  paced = 0;
+  if (sound) sound.step(underfoot, quick);
 }
 
 // Where you come down: the street nearest to the middle of the picture, or to where you are when you are low already.
@@ -2356,7 +2428,7 @@ function namePlace({ title, ar, lines }) {
 }
 
 async function lookForName() {
-  if (!walking || !walker || glide) return;
+  if (!(walking || visit) || !walker || !feet || glide) return;
   const x = feet.x + focus.x, y = focus.y - feet.z, city = cityAt(x, y);
   const p = city && await loadPlan(city).catch(() => null);
   if (!p) return;
@@ -2397,7 +2469,7 @@ function navigate(now) {
   if (pushed) move.addScaledVector(forward, stick.y).addScaledVector(right, stick.x);
   if (body) {
     const speed = WALK.speed * (held.has('shift') ? WALK.run : 1);
-    if (move.lengthSq() > 0) walker.go(feet, move.x * speed * dt, move.z * speed * dt);
+    if (move.lengthSq() > 0) pace(walker.go(feet, move.x * speed * dt, move.z * speed * dt), held.has('shift'));
     return standUp(dt) || turned;
   }
   if (move.lengthSq() === 0) return turned;
@@ -2457,17 +2529,27 @@ function turnHead(yaw, pitch) {   // swing the target round the camera, radians 
 // Walking: a drag turns the head as if you pulled the picture along; on a phone the round pad walks.
 let looking = null;
 canvas.addEventListener('pointerdown', (e) => {
-  if (walking && walker && !glide && !looking && e.button === 0) looking = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  if ((walking && walker && !glide || visit) && !looking && e.button === 0) {
+    looking = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), far: 0 };
+  }
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (!looking || e.pointerId !== looking.id || !walking) return;
+  if (!looking || e.pointerId !== looking.id || !(walking || visit)) return;
   const turn = TURN.drag * THREE.MathUtils.degToRad(camera.fov) / canvas.clientHeight;      // radians for each dot
-  turnHead((e.clientX - looking.x) * turn, (e.clientY - looking.y) * turn);
+  const yaw = (e.clientX - looking.x) * turn, pitch = (e.clientY - looking.y) * turn;
+  looking.far += Math.abs(e.clientX - looking.x) + Math.abs(e.clientY - looking.y);
+  if (visit) lookAside(yaw, pitch);
+  else turnHead(yaw, pitch);
   Object.assign(looking, { x: e.clientX, y: e.clientY });
   dirty = true;
 });
 for (const end of ['pointerup', 'pointercancel']) {
-  canvas.addEventListener(end, (e) => { if (looking && e.pointerId === looking.id) looking = null; });
+  canvas.addEventListener(end, (e) => {
+    if (!looking || e.pointerId !== looking.id) return;
+    const tap = end === 'pointerup' && looking.far < 9 && performance.now() - looking.since < 350;
+    looking = null;
+    if (visit && tap) pauseVisit();
+  });
 }
 
 function pushStick(e) {
@@ -2538,11 +2620,243 @@ for (const type of ['pointerdown', 'wheel', 'keydown']) {
 
 function openOverTheTown(index) {
   const town = indexView(index, 'old_town');
-  if (!town || interior || !untouched || $('views').value !== 'aerial' || q.get('ui') === '0' || navigator.webdriver) return;
+  if (route) {
+    showTitle('', 'Take the walk', 'Look round alone');
+    prepareVisit().catch((err) => console.error(err));
+  }
+  if (!town || interior || !untouched || $('views').value !== 'aerial') return;
   glide = { from: camera.position.clone(), to: toThree(...town.cam), look: controls.target.clone(), ahead: toThree(...town.look),
             t0: performance.now(), ms: calm ? 1 : FLY.opening };
   $('views').value = 'old_town';
 }
+
+// ---------------------------------------------------------------- sound
+// What you hear (sound.mjs: sea, wind, birds, crickets, talk, your steps) starts with your first click or key, because a
+// browser allows it only then. A button turns it off, and the page remembers that. Tools stay silent.
+let sound = null, underfoot = false;          // is the ground soft where you stand
+let quiet = false;
+try { quiet = localStorage.getItem('citygen-sound') === 'off'; } catch { /* a private window */ }
+
+function showSound() {
+  for (const id of ['sound', 'mute']) $(id).setAttribute('aria-pressed', String(!quiet));
+  $('sound').textContent = quiet ? 'Sound off' : 'Sound on';
+}
+showSound();
+
+let soundAsked = false;
+async function wakeSound() {
+  if (soundAsked || quiet || interior || PICTURES || q.get('sound') === '0' || typeof AudioContext === 'undefined') return;
+  soundAsked = true;
+  const ears = new AudioContext();            // here, while the click still counts
+  const { Sound } = await import('./sound.mjs');
+  sound = new Sound(ears);
+  sound.turn(!quiet, 1.2);
+  await sound.make();
+}
+for (const type of ['pointerup', 'keydown']) {
+  window.addEventListener(type, () => { wakeSound().catch((err) => console.error(err)); }, { capture: true, passive: true });
+}
+for (const id of ['sound', 'mute']) {
+  $(id).addEventListener('click', () => {
+    quiet = !quiet;
+    try { localStorage.setItem('citygen-sound', quiet ? 'off' : 'on'); } catch { /* a private window */ }
+    showSound();
+    if (sound) sound.turn(!quiet, 0.2);
+    else wakeSound().catch((err) => console.error(err));
+    $(id).blur();
+  });
+}
+document.addEventListener('visibilitychange', () => { if (sound) sound.ctx[document.hidden ? 'suspend' : 'resume'](); });
+
+// The edge of the open water, read once off the shore map of the sky: [[x, z], ...]
+let coast = [], coastOf = null;
+function metersToSea(x, z) {
+  const spots = air && air.shores.spots;
+  if (spots && coastOf !== spots) {
+    [coastOf, coast] = [spots, []];
+    for (let j = 0; j < spots.height; j++) {
+      for (let i = 0; i < spots.width; i++) {
+        const s = spots.at(i, j);
+        if (s.wet && s.open > 0.25 && s.land < 40) coast.push([s.x, s.z]);
+      }
+    }
+  }
+  return coast.reduce((near, [a, b]) => Math.min(near, Math.hypot(a - x, b - z)), Infinity);
+}
+
+const ALONE = { people: 0, roof: false, tight: false, water: Infinity, soft: false };
+function listen() {
+  if (!sound || !loadDone || document.hidden) return;
+  const body = feet && (walking || visit), p = body ? feet : camera.position;
+  const ground = body ? feet.y : surfaceBelow(camera.position, 1) ?? lowest, high = Math.max(camera.position.y - ground, 0);
+  const near = walker && high < 45 ? walker.around(p.x, ground, p.z) : ALONE;
+  underfoot = near.soft;
+  sound.hear({ high, sea: metersToSea(p.x, p.z), night: night || lightMode === 'dusk', ...near });
+}
+setInterval(listen, 400);
+
+// ---------------------------------------------------------------- the visit
+// One button walks a guest from a gate of the old town through its souks into the court of the Great Mosque and lifts them
+// over the roofs at last, in three minutes. The generator chose the way (tiles/index.json `visit`), visit.mjs walks it.
+// A drag looks aside, a tap (or Escape) stops, an arrow key walks on alone from there.
+const VISIT = { come: 7000, over: 34, look: 6, rise: 15, hint: 9000, back: 1.8 };   // ms down to the gate and m above the straight way;
+                                              // seconds in the court and of the last rise; ms the hint stays; seconds until the
+                                              // eyes turn back after a drag
+let route = null;                             // the index's `visit`
+let visit = null;                             // { walk, phase, t, yaw, pitch, aside, ... } while a guest is on the way
+
+function showTitle(line, first, second) {
+  $('title-ar').textContent = route.city_ar || '';
+  $('title-name').textContent = route.city || '';
+  $('title-line').textContent = line;
+  $('take').textContent = first;
+  $('take').disabled = false;
+  $('alone').textContent = second;
+  $('title').classList.add('on');
+  document.body.classList.add('guest');
+}
+
+function hideTitle(guest) {
+  $('title').classList.remove('on');
+  document.body.classList.toggle('guest', guest);
+  if (document.activeElement) document.activeElement.blur();
+}
+
+// The steps of the way, found while the title is still on the screen: { Visit, line, steps }, steps null where nobody can go.
+let way = null;
+function prepareVisit() {
+  way ??= (async () => {
+    const { Visit, rehearse, relaxed } = await import('./visit.mjs');
+    await needWalker();
+    const line = route.line.map(([x, y]) => { const p = toThree(x, y, 0); return [p.x, p.z]; });
+    const rest = () => new Promise((done) => setTimeout(done, 4)), found = await rehearse(walker, line, rest);
+    return { Visit, line, steps: found && await relaxed(walker, found, rest) };
+  })();
+  return way;
+}
+
+async function takeVisit() {
+  hideTitle(true);
+  walking = false;
+  controls.enabled = false;
+  if (lightMode !== 'golden') await applyLight('golden');
+  await needWalker();
+  const [first, gateway] = route.line.map(([x, y]) => toThree(x, y, 0)), start = walker.land(first.x, first.z, 5);
+  if (!start) return leaveVisit(false);
+  const gate = new THREE.Vector3(gateway.x, start.y + 6, gateway.z), eyes = new THREE.Vector3(start.x, start.y + 1.62, start.z);
+  glide = { from: camera.position.clone(), to: eyes, look: controls.target.clone(), ahead: gate, over: new THREE.Vector3(0, VISIT.over, 0),
+            t0: performance.now(), ms: calm ? 1 : VISIT.come };
+  visit = { phase: 'come', aside: { yaw: 0, pitch: 0, until: 0 }, t: 0, paced: 0, dusk: false };
+  const mine = visit, { Visit, steps } = await prepareVisit();
+  if (visit !== mine) return;                 // stopped meanwhile
+  if (!steps) return leaveVisit(false);
+  const sights = [{ d: Math.hypot(gateway.x - first.x, gateway.z - first.z) - 11, slow: 9, up: 0.13, reach: 15, rest: true }];
+  visit.walk = new Visit(steps, { sights });
+  hint(coarse ? 'drag to look round \u00b7 tap to stop' : 'drag to look round \u00b7 click to stop \u00b7 arrow keys: walk on alone');
+}
+
+function hint(text) {
+  $('hint').textContent = text;
+  $('hint').classList.add('on');
+  setTimeout(() => $('hint').classList.remove('on'), VISIT.hint);
+}
+
+function lookAside(yaw, pitch) {
+  const { aside } = visit;
+  aside.yaw = THREE.MathUtils.clamp(aside.yaw + yaw, -2.6, 2.6);
+  aside.pitch = THREE.MathUtils.clamp(aside.pitch + pitch, -0.9, 1.1);
+  aside.until = performance.now() + 1000 * VISIT.back;
+}
+
+// One picture of the visit; true while something moves.
+function stepVisit(now) {
+  const dt = Math.min(Math.max((now - navTime) / 1000, 0), 0.1), v = visit;
+  navTime = now;
+  if (!v.walk || v.phase === 'over' || v.phase === 'stop') return false;
+  if (v.phase === 'come') v.phase = 'walk';
+  if (!looking && now > v.aside.until) for (const k of ['yaw', 'pitch']) v.aside[k] *= Math.exp(-1.4 * dt);
+  if (v.phase === 'walk') {
+    const before = v.walk.at, eyes = v.walk.next(dt);
+    Object.assign(v, { x: eyes.x, y: eyes.y, z: eyes.z, yaw: eyes.yaw, pitch: eyes.pitch });
+    feet = { x: v.x, y: v.y - v.walk.eye, z: v.z };
+    pace(v.walk.at - before, false);
+    if (v.walk.done) Object.assign(v, { phase: 'look', t: 0 });
+  } else if (v.phase === 'look') {                  // in the court: the eyes go to the hall's front
+    v.t += dt;
+    const to = toThree(...route.look), goal = Math.atan2(to.x - v.x, to.z - v.z), k = 1 - Math.exp(-0.9 * dt);
+    v.yaw += Math.atan2(Math.sin(goal - v.yaw), Math.cos(goal - v.yaw)) * k;
+    v.pitch += (Math.atan2(to.y - v.y, Math.hypot(to.x - v.x, to.z - v.z)) - v.pitch) * k;
+    if (v.t > VISIT.look) {
+      if (!route.above) return endVisit();
+      const { cam, look } = route.above, from = new THREE.Vector3(v.x, v.y, v.z);
+      Object.assign(v, { phase: 'rise', t: 0, from, to: toThree(...cam), last: toThree(...look),
+                         first: from.clone().add(new THREE.Vector3(Math.sin(v.yaw), Math.tan(v.pitch), Math.cos(v.yaw)).multiplyScalar(30)) });
+      feet = null;
+    }
+  } else if (v.phase === 'rise') {                  // straight up first, then back over the roofs
+    v.t += dt;
+    const k = Math.min(v.t / VISIT.rise, 1), eased = k * k * (3 - 2 * k), up = 1 - (1 - eased) ** 1.8;
+    camera.position.set(v.from.x + (v.to.x - v.from.x) * eased ** 1.4, v.from.y + (v.to.y - v.from.y) * up, v.from.z + (v.to.z - v.from.z) * eased ** 1.4);
+    controls.target.lerpVectors(v.first, v.last, eased);
+    camera.lookAt(controls.target);
+    return k < 1 || endVisit();
+  }
+  const yaw = v.yaw + v.aside.yaw, pitch = THREE.MathUtils.clamp(v.pitch + v.aside.pitch, -1.3, 1.3);
+  camera.position.set(v.x, v.y, v.z);
+  controls.target.set(v.x + 4 * Math.sin(yaw) * Math.cos(pitch), v.y + 4 * Math.sin(pitch), v.z + 4 * Math.cos(yaw) * Math.cos(pitch));
+  camera.lookAt(controls.target);
+  return true;
+}
+
+function endVisit() {
+  visit.phase = 'over';
+  showTitle('', 'Walk on alone', 'Once more');
+  return true;
+}
+
+function pauseVisit() {
+  if (!visit || !visit.walk || !['walk', 'look'].includes(visit.phase)) return;
+  visit.was = visit.phase;
+  visit.phase = 'stop';
+  showTitle('', 'Go on', 'Walk on alone');
+}
+
+function leaveVisit(alone) {                  // back to the page as it was: walking on from here, or flying
+  const at = feet;
+  visit = glide = null;
+  controls.enabled = true;
+  hideTitle(false);
+  if (alone && at) walkFrom(at);
+  else if (alone) setWalking(true).catch((err) => console.error(err));
+  else setWalking(false);
+}
+
+$('take').addEventListener('click', () => {
+  if (visit && visit.phase === 'stop') {
+    hideTitle(true);
+    visit.phase = visit.was;
+  } else if (visit) {                         // at the end: down again into the court
+    const { x, y, z, eye } = { ...visit.walk.steps[visit.walk.steps.length - 1], eye: 0 };
+    feet = { x, y: y + eye, z };
+    leaveVisit(true);
+  } else takeVisit().catch((err) => { console.error(err); leaveVisit(false); });
+});
+$('alone').addEventListener('click', () => {
+  if (visit && visit.phase === 'over') {
+    visit = null;
+    takeVisit().catch((err) => { console.error(err); leaveVisit(false); });
+  } else if (visit) leaveVisit(true);
+  else hideTitle(false);
+});
+$('leave').addEventListener('click', () => { if (visit) leaveVisit(Boolean(feet) && visit.phase !== 'come'); else hideTitle(false); });
+window.addEventListener('keydown', (e) => {
+  if (!visit) {
+    if (e.key === 'Escape' && $('title').classList.contains('on')) hideTitle(false);
+    return;
+  }
+  if (e.key === 'Escape') pauseVisit();
+  else if (NAV_KEYS[e.key.toLowerCase()] && feet && ['walk', 'look', 'stop'].includes(visit.phase)) leaveVisit(true);
+}, { capture: true });
 
 // ---------------------------------------------------------------- boot
 async function boot() {
@@ -2568,6 +2882,7 @@ async function boot() {
   document.title = world + ' - citygen';
 
   cities = Array.isArray(index.cities) ? index.cities : [];
+  route = index.visit && Array.isArray(index.visit.line) && index.visit.line.length > 1 ? index.visit : null;
   const inside = index.interior;
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   const viewGiven = q.has('view') || Boolean(triple('cam')) || Boolean(triple('look'));
@@ -2600,7 +2915,7 @@ async function boot() {
   const pick = (q.get('pick') || '').split(',').map(Number);
   if (pick.length === 2 && pick.every(Number.isFinite)) await showInfo(pick[0], pick[1]);
   if (q.get('walk') === '1') await setWalking(true);
-  else if (!viewGiven) openOverTheTown(index);
+  else if (!viewGiven && !PICTURES) openOverTheTown(index);
   loadDone = true;
   dirty = true;
   updateHud();
@@ -2614,7 +2929,7 @@ async function boot() {
 window.citygen = { THREE, scene, camera, controls, renderer, sun, tiles, slots, toThree, setNight, setLight: applyLight,
                    applyQuality, showInfo, setCut, get focus() { return focus; }, get light() { return lightMode; },
                    get cut() { return cutZ; }, setWalking, get walker() { return walker; }, get feet() { return feet; },
-                   get air() { return air; }, draw: drawPicture,
+                   get air() { return air; }, get sound() { return sound; }, get visit() { return visit; }, draw: drawPicture,
                    get quality() { return quality; }, get composer() { return composer; } };
 setShadows(shadowsOn);
 resize();

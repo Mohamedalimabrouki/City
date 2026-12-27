@@ -1289,6 +1289,17 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
     for (const pass of composer.passes) {        // the later steps must not paint over the kept depth
       if (pass.material) Object.assign(pass.material, { depthTest: false, depthWrite: false });
     }
+    // ... nor wipe it: three.js clears a target with its depth before each picture, and without the depth the far land would
+    // cover the city as soon as the camera rests. The last step draws on the screen, which has a depth of its own.
+    for (const pass of composer.passes.slice(composer.passes.indexOf(livePass) + 1, -1)) {
+      const render = pass.render.bind(pass);
+      pass.render = (...given) => {
+        const clears = renderer.autoClear;
+        renderer.autoClear = false;
+        render(...given);
+        renderer.autoClear = clears;
+      };
+    }
   }
 
   // The shores, from the land drawn from above. `box`: [x0, z0, x1, z1] of all tiles; `land`: their group.

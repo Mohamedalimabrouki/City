@@ -35,4 +35,8 @@ def test_the_viewer_and_the_phone_page_are_sound_scripts(tmp_path):
         path = tmp_path / f"{name}.mjs"
         path.write_text(script, encoding="utf-8")
         assert node("--check", path) == "", name
-        assert ("import('./walk.mjs')" in script, "class Walker {" in script) == (name == "viewer", name == "phone")
+        for module, inside in (("walk", "class Walker {"), ("visit", "class Visit {"), ("sound", "class Sound {"),
+                               ("sky", "function createSky(")):
+            assert (f"import('./{module}.mjs')" in script, inside in script) == (name == "viewer", name == "phone"), module
+    for path in (ROOT / "tools" / "viewer").glob("*.mjs"):
+        assert node("--check", path) == "", path.name

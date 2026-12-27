@@ -33,8 +33,11 @@ CLEAR = 1.0
 
 
 def module(name: str, gives: str) -> str:
-    """A module beside the viewer as one expression: the phone page cannot load it, so it carries its code."""
-    code = (ROOT / "tools" / "viewer" / name).read_text(encoding="utf-8")
+    """A module beside the viewer as one expression: the phone page cannot load it, so it carries its code (which uses
+    the page's own three.js)."""
+    code = (ROOT / "tools" / "viewer" / name).read_text(encoding="utf-8").replace("import * as THREE from 'three';\n", "")
+    if re.search(r"^import ", code, flags=re.M):
+        raise SystemExit(f"{name} loads another file, which the phone page cannot: update make_artifact.py")
     return "(() => {\n" + re.sub(r"^export ", "", code, flags=re.M) + f"return {{ {gives} }};\n}})()"
 
 
@@ -75,6 +78,9 @@ def page(title: str, start: str) -> str:
         # no server behind the phone page: its house cards say where interiors open (prompt 50)
         "const SERVER_API = true;": "const SERVER_API = false;",
         "await import('./walk.mjs')": module("walk.mjs", "Walker"),
+        "await import('./visit.mjs')": module("visit.mjs", "Visit, rehearse, relaxed"),
+        "await import('./sound.mjs')": module("sound.mjs", "Sound"),
+        "await import('./sky.mjs')": module("sky.mjs", "createSky"),
     }
     for old, new in swaps.items():
         if html.count(old) != 1:

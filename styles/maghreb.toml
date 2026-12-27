@@ -749,6 +749,7 @@ over = 1.35                # a tower's deck stands at least this much over the w
 turret = 0.75              # where a street took a gate's tower, the wall's end rises as its twin if this share of it is left
 run = { cell = 2.5, step = 25.0, least = 7.5 }   # the walk's level runs: ground looked at every .. m; a step costs as much as .. m2 of wall; shortest run
 tower = { courses = [0.0, 4.95], head = 0.2 }    # projecting courses, meters under the deck; how far the head of a gate's towers stands out
+axis = [30.0, 0.9]         # meters before an arch, and half the width, that lamps and trees leave free
 view = [40.0, 15.0, 1.7, 4.5]   # the "gate" camera: meters out from the gate, at least; eye over the ground, aim over the street in the gate
 
 [gates.house]              # what the gates share: x along the wall, y out from the wall line, z over the street

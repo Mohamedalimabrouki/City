@@ -4,7 +4,7 @@
 // (0, 5), a stall's cloth hangs 2.4 m over (2, -8), somebody stands at (7, 0), a bench 47 cm high at (-1, -7).
 import assert from 'node:assert/strict';
 import { Walker, pushOut } from '../tools/viewer/walk.mjs';
-import { Visit, rehearse } from '../tools/viewer/visit.mjs';
+import { Visit, rehearse, relaxed } from '../tools/viewer/visit.mjs';
 
 const ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const quad = (a, b, c, d) => [[...a, ...b, ...c], [...a, ...c, ...d]];
@@ -102,7 +102,7 @@ const checks = {
     assert.ok(under.roof === false && walker.around(7, 0, 0, 1).people === 1, 'a cloth of two meters is no roof');
   },
   async 'a guest is led round a car and through the doorway, gently'() {
-    const steps = await rehearse(walker, [[0, 0], [0, 9], [-3, 9], [-3, 0], [6, 0]]);
+    const steps = await relaxed(walker, await rehearse(walker, [[0, 0], [0, 9], [-3, 9], [-3, 0], [6, 0]]));
     assert.ok(steps.every((p) => !walker.inThing(p.x, p.y, p.z)), 'through the car');
     assert.ok(steps[steps.length - 1].x > 5.5 && steps.some((p) => p.z > 8.5), 'not to the end of the line');
     const visit = new Visit(steps, { sights: [{ d: 14, slow: 2, up: 0.1, rest: true }] });
@@ -114,7 +114,7 @@ const checks = {
       stood += way < 0.02 ? 1 / 30 : 0;
       last = at;
     }
-    assert.ok(time < 119 && turn < 0.75 && pace < 1.6 && stood > 2, JSON.stringify({ time, turn, pace, stood }));
+    assert.ok(time < 119 && turn < 0.7 && pace < 1.6 && stood > 2, JSON.stringify({ time, turn, pace, stood }));
   },
   'a free disc stays, one in the thick of a wall has no room'() {
     assert.deepEqual(pushOut(0, 0, [-1, 0.4, 1, 0.4, 0], 0.3), { x: 0, z: 0 });

@@ -7,7 +7,8 @@
 
 const GAP = 0.1;                          // m between two steps that are kept
 const AHEAD = 1.3;                        // m along the line the walker aims at: it cuts corners softly
-const WIDE = 0.7, CALM = 2.2;             // m: how far steps, and the way they lead, are smoothed
+const AIR = 0.55;                         // m kept from walls, things and people where there is room
+const CALM = 2.2;                         // m over which the way the steps lead is smoothed for the eyes
 const LOOK = 5.0;                         // m ahead that the eyes rest on
 const PACE = 1.5, SLOW = 0.75;            // m/s on the way, and past a sight
 const TURN = 0.55;                        // radians a second at most: faster makes people sick
@@ -42,31 +43,30 @@ export function smoothed(list, reach) {
   });
 }
 
-// A way round something that stands in the middle of the street (a fountain, a tree, a cart): steps from `feet` to the first
-// free place of the line beyond it, or null. The nearest places are tried first (A*), on a grid of ROUND m.
-const ROUND = 0.4;
-function detour(walker, feet, way, at) {
-  let goal = null, k = at;
-  for (k = at + Math.round(1.2 / GAP); k < Math.min(at + Math.round(14 / GAP), way.length) && !goal; k += 3) goal = walker.land(way[k][0], way[k][1], 0.3);
-  if (!goal) return null;
-  const left = (p) => Math.hypot(p.x - goal.x, p.z - goal.z), key = (i, j) => i * 1000 + j;
+// A way round what stands in the street (a fountain, a tree, a cart, people): steps from `feet` to the line's point `goal`, or
+// null. A* on a grid of ROUND m; a place with ROOM m of air round it is cheap, one with less costs more.
+const ROUND = 0.4, ROOM = 0.8, TIGHT = 2.2;
+async function detour({ roomy, tight }, feet, goal, rest) {
+  const left = (p) => Math.hypot(p.x - goal.x, p.z - goal.z), key = (i, j) => i * 1000 + j, most = 2.2 * left(feet) + 6;
   const best = new Map([[key(0, 0), 0]]), open = [{ i: 0, j: 0, p: { ...feet }, cost: 0, from: null }];
-  for (let tries = 0; open.length && tries < 1500; tries++) {
+  for (let tries = 1; open.length && tries < 900; tries++) {
+    if (tries % 12 === 0) await rest();
     let n = 0;
-    for (let q = 1; q < open.length; q++) if (open[q].cost + left(open[q].p) < open[n].cost + left(open[n].p)) n = q;
+    for (let q = 1; q < open.length; q++) if (open[q].cost + 1.1 * left(open[q].p) < open[n].cost + 1.1 * left(open[n].p)) n = q;
     const here = open.splice(n, 1)[0];
-    if (left(here.p) < 1.5 * ROUND) {
-      const steps = [];
+    if (left(here.p) < 1.2 * ROUND) {
+      const steps = [goal];
       for (let q = here; q; q = q.from) steps.unshift(q.p);
-      return { steps: [...steps, goal], at: k - 3 };
+      return steps;
     }
     for (let i = -1; i <= 1; i++) {
       for (let j = -1; j <= 1; j++) {
-        const long = Math.hypot(i, j) * ROUND, cost = here.cost + long, id = key(here.i + i, here.j + j);
-        if (!long || cost >= (best.get(id) ?? Infinity) || cost > 30) continue;
-        const p = { ...here.p }, x = feet.x + (here.i + i) * ROUND, z = feet.z + (here.j + j) * ROUND;
-        walker.stroll(p, x - p.x, z - p.z);
-        if (Math.hypot(p.x - x, p.z - z) > 0.3 * ROUND) continue;
+        if (!i && !j) continue;
+        const x = feet.x + (here.i + i) * ROUND, z = feet.z + (here.j + j) * ROUND, long = Math.hypot(i, j) * ROUND, id = key(here.i + i, here.j + j);
+        if (here.cost + long >= (best.get(id) ?? most)) continue;
+        const at = (who) => { const p = who.spot(here.p, x, z); return p && Math.hypot(p.x - x, p.z - z) < 0.3 * ROUND ? p : null; };
+        const wide = at(roomy), p = wide || at(tight), cost = here.cost + long * (wide ? 1 : TIGHT);
+        if (!p || cost >= (best.get(id) ?? most)) continue;
         best.set(id, cost);
         open.push({ i: here.i + i, j: here.j + j, p, cost, from: here });
       }
@@ -76,13 +76,46 @@ function detour(walker, feet, way, at) {
 }
 
 // The steps of somebody who walks the line: [{ x, y, z, d }], d the meters along the line, or null where nobody can stand.
-// `rest` lets pictures through between two pieces of the way.
+// They see what stands in their way SEE m before it and walk round it. `rest` lets pictures through between two pieces.
+const SEE = 4.5;
 export async function rehearse(walker, line, rest = async () => {}) {
   const way = measured(line, GAP), start = walker.land(way[0][0], way[0][1], 5);
   if (!start) return null;
-  const feet = { ...start }, steps = [{ ...feet, d: 0 }], ahead = Math.round(AHEAD / GAP);
+  const who = { roomy: walker.as(ROOM), tight: walker.as(0.3) }, eyes = walker.as(ROOM);
+  const feet = { ...start }, steps = [{ ...feet, d: 0 }], ahead = Math.round(AHEAD / GAP), see = Math.round(SEE / GAP);
+  const free = new Map();                                      // point of the line -> where one stands there, or null
+  const clear = (k) => {
+    if (!free.has(k)) {
+      const { y } = eyes.street(way[k][0], way[k][1]), spot = y === null ? null : who.tight.spot({ x: way[k][0], y, z: way[k][1] }, way[k][0], way[k][1]);
+      free.set(k, spot && Math.hypot(spot.x - way[k][0], spot.z - way[k][1]) < 0.12 && !eyes.inThing(spot.x, y, spot.z) ? spot : null);
+    }
+    return free.get(k);
+  };
   let at = 0, tried = 0;                                       // the point of the line beside the feet; steps without progress
   while (at < way.length - 1) {
+    let round = null;                                          // the first free point beyond what stands in the way
+    for (let k = at + 4; k < Math.min(at + see, way.length - 1) && round === null; k += 2) {
+      if (clear(k)) continue;
+      for (let q = k + 4; q < Math.min(k + 120, way.length) && round === null; q += 4) if (clear(q)) round = q;
+      if (round === null && tried <= 8) break;                 // walled in further on: the feet will find it
+    }
+    if (round === null && tried > 8) {
+      for (let q = at + 6; q < Math.min(at + 140, way.length) && round === null; q += 4) if (clear(q)) round = q;
+      if (round === null) return at * GAP > 60 ? steps : null;                              // the visit ends here
+    }
+    const found = round === null ? null : await detour(who, feet, clear(round), rest);
+    if (found) {
+      const from = at, long = measured(found.map((p) => [p.x, p.z]), GAP);
+      for (const [k, [x, z]] of long.entries()) {
+        const near = found.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a));
+        steps.push({ x, z, y: near.y, d: between(from, round, k / long.length) * GAP });
+      }
+      Object.assign(feet, found[found.length - 1]);
+      [at, tried] = [round, 0];
+      await rest();
+      continue;
+    }
+    if (tried > 8) return at * GAP > 60 ? steps : null;
     const goal = way[Math.min(at + ahead, way.length - 1)], dx = goal[0] - feet.x, dz = goal[1] - feet.z, far = Math.hypot(dx, dz);
     if (far < GAP) break;
     walker.go(feet, dx / far * GAP, dz / far * GAP);
@@ -93,30 +126,32 @@ export async function rehearse(walker, line, rest = async () => {}) {
     tried = next > at ? 0 : tried + 1;
     at = next;
     const last = steps[steps.length - 1];
-    if (tried > 8) {                                           // something stands in the way: round it
-      const found = detour(walker, feet, way, at);
-      if (!found) return at * GAP > 60 ? steps : null;         // the visit ends here
-      const from = at, long = measured(found.steps.map((p) => [p.x, p.z]), GAP);
-      for (const [k, [x, z]] of long.entries()) {
-        const near = found.steps.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a));
-        steps.push({ x, z, y: near.y, d: between(from, found.at, k / long.length) * GAP });
-      }
-      Object.assign(feet, found.steps[found.steps.length - 1]);
-      [at, tried] = [found.at, 0];
-      await rest();
-      continue;
-    }
     if (Math.hypot(feet.x - last.x, feet.z - last.z) > 0.6 * GAP) steps.push({ ...feet, d: at * GAP });
-    if (steps.length % 150 === 0) await rest();
+    if (steps.length % 60 === 0) await rest();
   }
   return steps;
+}
+
+// The steps as a band that keeps AIR from what it passes: smoothed a little and pushed out, a few times over.
+export async function relaxed(walker, steps, rest = async () => {}) {
+  const who = walker.as(AIR), d = steps.map((s) => s.d), y = smoothed(steps.map((s) => s.y), 4);
+  let x = steps.map((s) => s.x), z = steps.map((s) => s.z);
+  for (let turn = 0; turn < 6; turn++) {
+    [x, z] = [smoothed(x, 6), smoothed(z, 6)];
+    if (turn === 5) break;
+    for (let k = 1; k < x.length - 1; k++) {
+      if (k % 80 === 0) await rest();
+      const free = who.aside(x[k], y[k], z[k], AIR) || who.aside(x[k], y[k], z[k], 0.6 * AIR);
+      if (free && Math.hypot(free.x - x[k], free.z - z[k]) < 0.6) [x[k], z[k]] = [free.x, free.z];
+    }
+  }
+  return x.map((_, k) => ({ x: x[k], y: y[k], z: z[k], d: d[k] }));
 }
 
 export class Visit {
   // `sights`: [{ d, slow, up, rest }], meters along the line: pass slowly within `slow` m, look `up` by some radians, stand.
   constructor(steps, { eye = 1.62, sights = [] } = {}) {
-    const wide = Math.round(WIDE / GAP), x = smoothed(steps.map((s) => s.x), wide), z = smoothed(steps.map((s) => s.z), wide);
-    const y = smoothed(steps.map((s) => s.y), Math.round(0.4 / GAP));
+    const x = smoothed(steps.map((s) => s.x), 3), z = smoothed(steps.map((s) => s.z), 3), y = smoothed(steps.map((s) => s.y), 4);
     const s = [0];
     for (let k = 1; k < x.length; k++) s.push(s[k - 1] + Math.hypot(x[k] - x[k - 1], z[k] - z[k - 1]));
     const far = Math.round(LOOK / GAP), n = x.length, yaw = [];
@@ -127,11 +162,11 @@ export class Visit {
     }
     const eyes = smoothed(yaw, Math.round(CALM / GAP));
     const most = s.map((at, k) => {                            // the pace each spot allows: slow where the eyes turn ...
-      const [a, b] = [Math.max(k - 3, 0), Math.min(k + 3, n - 1)];
+      const [a, b] = [Math.max(k - 2, 0), Math.min(k + 2, n - 1)];
       return Math.min(PACE, TURN * (s[b] - s[a]) / Math.max(Math.abs(eyes[b] - eyes[a]), 1e-6));
     });
     for (let k = n - 2; k >= 0; k--) most[k] = Math.min(most[k], Math.sqrt(most[k + 1] ** 2 + 2 * START * (s[k + 1] - s[k])));   // ... and before
-    Object.assign(this, { x, y, z, s, most, d: steps.map((p) => p.d), yaw: eyes, eye, sights: sights.map((v) => ({ ...v })) });
+    Object.assign(this, { steps, x, y, z, s, most, d: steps.map((p) => p.d), yaw: eyes, eye, sights: sights.map((v) => ({ ...v })) });
     this.length = s[n - 1];
     this.at = 0;                                               // meters walked
     this.pace = 0;

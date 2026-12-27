@@ -33,6 +33,7 @@ from ..city.geo import largest, polygons, tangent_angle
 from ..city.ground import STREET_LIFT
 from ..rng import stream
 from .builder import MeshBuilder, add_boxes, add_cap, add_triangles, extrude, round_head, triangulate
+from .station import keep_off
 
 KINDS = frozenset({"wall", "tower"})
 _NEAR = 1e-4                      # meters: a point this close to a line lies on it
@@ -533,9 +534,27 @@ class Ramparts:
         return out
 
     @cached_property
+    def axis(self):
+        """The strip before each arch that lamps and trees leave free, so that one sees through it from afar."""
+        far, half = (float(v) for v in self.cfg["axis"])
+        return unary_union([LineString([(g.x, g.y), (g.x + far * g.n[0], g.y + far * g.n[1])]).buffer(half, cap_style="flat") for g in self.gates])
+
+    @cached_property
     def stone(self):
         """The `piers` as one shape: fountains, people and things keep out of it."""
         return unary_union(self.piers())
+
+    def opened(self, placements: list, kit, tile) -> list:
+        """The placements of a tile without what stands in a gate's stone, and without the lamps and trees before its
+        arch."""
+        if not self.stone.disjoint(tile):
+            placements = keep_off(placements, self.stone.intersection(tile), kit)
+        if self.axis.disjoint(tile):
+            return placements
+        tall = [p for p in placements if p.piece.startswith("street_lamp") or getattr(kit.pieces.get(p.piece), "category", "") == "tree"]
+        free = {id(p) for p in keep_off(tall, self.axis.intersection(tile), kit)}
+        gone = {id(p) for p in tall} - free
+        return [p for p in placements if id(p) not in gone]
 
     def _kerbs(self, at: _Local, c: dict, a: Arch, ya: float, yb: float) -> None:
         """A low stone kerb along both walls of the passage, a little past its two faces: it follows the street and
