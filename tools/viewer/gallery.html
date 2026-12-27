@@ -119,7 +119,7 @@ function card(b, newest) {
     row.append(el('a', { class: 'btn main', href: open }, 'Open in 3D'));
     const views = b.path.endsWith('kit-sheet') || b.interior ? b.views : ['aerial', ...b.views];
     for (const v of views) row.append(el('a', { class: 'btn', href: `${open}?view=${encodeURIComponent(v)}` },
-                                         VIEW_NAMES[v] || v[0].toUpperCase() + v.slice(1)));
+                                         VIEW_NAMES[v] || (v[0].toUpperCase() + v.slice(1)).replace(/_/g, ' ')));
     if (!b.path.endsWith('kit-sheet') && !b.interior) {
       row.append(el('a', { class: 'btn', href: `${open}?light=night` }, 'Night'),
                  el('a', { class: 'btn', href: `${open}?view=street&walk=1` }, 'Walk'));

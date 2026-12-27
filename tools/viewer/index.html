@@ -436,6 +436,7 @@ let focus = { x: 0, y: 0, z: 0 };   // generator coordinates of the focus; it be
 const toThree = (x, y, z) => new THREE.Vector3(x - focus.x, z, -(y - focus.y));
 
 function setView(position, target) {
+  glide = null;
   camera.position.copy(position);
   controls.target.copy(target);
   controls.update();
@@ -2173,7 +2174,8 @@ const TURN = { yaw: 1.2, pitch: 0.9, limit: 1.45, drag: 1.3 };   // radians per 
                                                                  // across the picture turns this much of its width
 const WALK = { eye: 1.7, speed: 2, run: 3, look: 1.0, step: 1.0, inside: 1.4 };   // meters, m/s, times faster, target
                                                                  // ahead, highest step up and m/s inside a house
-const FLY = { faster: 4, low: 12, glide: 1400 };   // Shift; under this height you land where you are; ms down into the street
+const FLY = { faster: 4, low: 12, glide: 1400, opening: 5200 };   // Shift; under this height you land where you are; ms down into
+                                                                 // the street, and from the first view to the old town
 const TAP = 150;                    // ms a quick key tap keeps moving, so a tap is a small step
 const held = new Map();             // nav key -> when it may stop (Infinity while held down)
 const stick = { x: 0, y: 0 };       // the thumb pad of a phone, -1 to 1
@@ -2181,7 +2183,7 @@ const navRay = new THREE.Raycaster();
 let walking = false;
 let walker = null;                  // the body that walls stop (walk.mjs), null inside a house and before the first walk
 let feet = null;                    // where it stands
-let glide = null;                   // the flight down into the street
+let glide = null;                   // a flight: down into the street, or to the old town when the page opens
 let navTime = 0;
 
 function surfaceBelow(p, from) {   // height of the drawn ground under p, from `from` meters above it; null off the tiles
@@ -2468,6 +2470,24 @@ $('quality').addEventListener('change', (e) => {
 });
 window.addEventListener('resize', resize);
 
+// A page that opens without a view of its own starts high over the city and, once that has loaded, comes down to the
+// old town. A hand on the mouse, a key or the menu stops it; pictures made by tools stay where they are.
+let untouched = true;
+for (const type of ['pointerdown', 'wheel', 'keydown']) {
+  window.addEventListener(type, () => {
+    if (untouched && glide && !walking) glide = null;
+    untouched = false;
+  }, { capture: true, passive: true });
+}
+
+function openOverTheTown(index) {
+  const town = indexView(index, 'old_town');
+  if (!town || interior || !untouched || $('views').value !== 'aerial' || q.get('ui') === '0' || navigator.webdriver) return;
+  glide = { from: camera.position.clone(), to: toThree(...town.cam), look: controls.target.clone(), ahead: toThree(...town.look),
+            t0: performance.now(), ms: calm ? 1 : FLY.opening };
+  $('views').value = 'old_town';
+}
+
 // ---------------------------------------------------------------- boot
 async function boot() {
   if (!FOLDER_OK) throw new Error('folder= names an interior folder, like interiors/goumosbane-190');
@@ -2523,6 +2543,7 @@ async function boot() {
   const pick = (q.get('pick') || '').split(',').map(Number);
   if (pick.length === 2 && pick.every(Number.isFinite)) await showInfo(pick[0], pick[1]);
   if (q.get('walk') === '1') await setWalking(true);
+  else if (!viewGiven) openOverTheTown(index);
   loadDone = true;
   dirty = true;
   updateHud();
