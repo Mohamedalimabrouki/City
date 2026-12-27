@@ -125,7 +125,13 @@ export class Visit {
       const way = Math.atan2(x[to] - x[from], z[to] - z[from]);
       yaw.push(k ? yaw[k - 1] + turnTo(yaw[k - 1], way) : way);
     }
-    Object.assign(this, { x, y, z, s, d: steps.map((p) => p.d), yaw: smoothed(yaw, Math.round(CALM / GAP)), eye, sights: sights.map((v) => ({ ...v })) });
+    const eyes = smoothed(yaw, Math.round(CALM / GAP));
+    const most = s.map((at, k) => {                            // the pace each spot allows: slow where the eyes turn ...
+      const [a, b] = [Math.max(k - 3, 0), Math.min(k + 3, n - 1)];
+      return Math.min(PACE, TURN * (s[b] - s[a]) / Math.max(Math.abs(eyes[b] - eyes[a]), 1e-6));
+    });
+    for (let k = n - 2; k >= 0; k--) most[k] = Math.min(most[k], Math.sqrt(most[k + 1] ** 2 + 2 * START * (s[k + 1] - s[k])));   // ... and before
+    Object.assign(this, { x, y, z, s, most, d: steps.map((p) => p.d), yaw: eyes, eye, sights: sights.map((v) => ({ ...v })) });
     this.length = s[n - 1];
     this.at = 0;                                               // meters walked
     this.pace = 0;
@@ -142,8 +148,7 @@ export class Visit {
   next(dt) {
     const { x, y, z, s, yaw } = this;
     const near = this.sights.reduce((most, v) => Math.max(most, v.slow ? soft(1.6 - Math.abs(this.along - v.d) / v.slow) : 0), 0);
-    const bend = Math.abs(yaw[Math.min(this.k + 8, yaw.length - 1)] - yaw[Math.max(this.k - 2, 0)]) / (10 * GAP);
-    let want = Math.min(between(PACE, SLOW, near), TURN / Math.max(bend, 0.01));
+    let want = Math.min(between(PACE, SLOW, near), this.most[this.k]);
     want = Math.min(want, Math.sqrt(2 * START * Math.max(this.length - this.at, 0)) + 0.05);           // it ends softly
     for (const v of this.sights) {
       if (!v.rest || v.rested) continue;

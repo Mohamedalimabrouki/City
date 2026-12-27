@@ -669,6 +669,28 @@ def ground(world, plan):
     return Ground(world, [plan])
 
 
+def test_the_visit_goes_from_a_gate_through_the_souks_into_the_great_mosque(world, plan, ground):
+    """The guided walk of the viewer: starts outside the wall, keeps to the streets, ends in the court, looks out over
+    the roofs at last; the same every time, and none without its settings."""
+    from types import SimpleNamespace
+    from shapely.geometry import LineString, Point, Polygon
+    from citygen.city.visit import visit
+    v = visit(world, plan, ground)
+    line = LineString(v["line"])
+    gate = next(m for m in plan.landmarks if m.name == v["gate"])
+    court = Polygon(max((b.footprint for b in plan.buildings if b.kind == "mosque_court"), key=lambda f: f.area).exterior)
+    assert gate.kind == "gate" and 150.0 < v["length"] < 400.0 and v == visit(world, plan, ground)
+    assert not plan.medina.contains(Point(line.coords[0])) and court.contains(Point(line.coords[-1]))
+    streets = shapely.union_all([s.line for s in plan.streets])
+    before = line.project(Point(gate.x, gate.y))
+    inside = [line.interpolate(float(d)) for d in np.arange(before + 1.0, line.length - 30.0, 2.0)]
+    assert np.mean([streets.distance(q) < 1.5 for q in inside]) > 0.95
+    assert all(0.0 <= a < b <= line.length for a, b in v["roofs"])
+    assert v["above"]["cam"][2] > 40.0 + float(ground.height(gate.x, gate.y)) and Point(v["above"]["cam"][:2]).distance(court) < 80.0
+    cfg = {k: w for k, w in world.cfg.items() if k != "visit"}
+    assert visit(SimpleNamespace(cfg=cfg, style=world.style, seed=world.seed), plan, ground) is None
+
+
 def test_ground_heights_are_the_same_on_both_sides_of_a_tile_edge(ground, plan):
     c = plan.boundary.centroid
     x0 = 512.0 * round(c.x / 512.0)          # a tile edge crossing the city

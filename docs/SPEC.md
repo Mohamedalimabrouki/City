@@ -979,6 +979,29 @@ capital: nobody stuck, no house entered but the cathedral's open porch) and by `
 `tests/walk_check.mjs` in node (left out without node). The phone page cannot load a file beside it:
 `tools/make_artifact.py` writes the module into the page. Inside an interior G keeps its old way: through everything.
 
+**Living sky (`tools/viewer/sky.mjs`, loaded by `index.html`):** sky, sea, birds and the light in the shade, without
+images and without another library. All looks are numbers in `LOOKS` (noon, golden, night) that go into uniforms, so
+a change of light compiles nothing.
+- One function, `airBehind`, says what stands behind everything (clear sky, far sea, haze over the land). The sky
+  draws it, sea, hills and houses fade into it (it replaces three.js's fog), so there is no seam at the horizon. Past
+  the last tile the coast goes on the way it left the map.
+- Clouds are drawn once per light into a round picture of the sky; a small blurred copy of it is what sea, window
+  panes, brass and car paint mirror and what tints the shade.
+- One sheet of water follows the camera. The tiles' own flat sea is set aside by its layer (`ASIDE`), never by
+  `visible`: in some tiles everything else hangs on that mesh. Depth and calm come from two pictures of the land seen
+  from above, made when the tiles are in.
+- By day the shade is cool from the sky and warm from the ground and from sunny walls across, about as bright as
+  before; what the sun lights and the night's shade are unchanged.
+- A second shadow map (122 m wide, 6 cm a dot) goes with a camera near the ground and fades out 60 to 120 m up. It is
+  drawn again after 16 m of walking, the wide one after 40 m (before: every 34 cm). Its light is not in the scene: as
+  a second light of three.js it cost every corner of the city 3 to 4 ms. Phones and the software renderer do without.
+- High: the live layer is drawn after the contact shading (`livePass`) over a kept picture of the city, so a resting
+  camera pays 8 to 10 ms a picture. Fast: no extra pass, and the whole picture is drawn again. Movement: 30 pictures
+  a second at most, off where a picture costs over 25 ms, slowing 48 s after the last input and still after 62 s.
+- Address: `sky=0` gives the plain sky and sea of before; `still=1` freezes the time, as do `ui=0`, a driven browser
+  and the software renderer (`still=0` lets it move there too). Interiors, the phone page of `make_artifact.py` and a
+  page that cannot load the module keep the plain sky.
+
 **Viewer level of detail (prompt 41, `tools/viewer/index.html`):** one slot per index tile holds what is
 shown (`full`, `lod1` or nothing), the parsed versions in memory and the loads in flight. Every camera
 move recomputes each tile's want from `d`, the 3D distance from the camera to the tile's square at the

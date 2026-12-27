@@ -192,6 +192,8 @@ function fail(message) {
 // far=1 (a piece turns into its light model where a cell of that model covers this many dots; 0: never);
 // join=0 (draw every material of a kit piece on its own, to compare with the joined pieces);
 // walk=1 (come down into the street nearest to the view and walk there, as key G does; walk.mjs);
+// sky=0 (the plain sky and sea of before, without sky.mjs), still=1 (the clouds, waves and birds stand still at one
+// fixed moment, as they do for our picture tools; still=0 lets them move even there);
 // pick=x,y shows who lives at that point; folder=interiors/<name> opens that interior folder of the build
 // (prompt 50) and cut=roof|<floor> cuts it open (a floor number, 0 for the ground floor).
 const FOLDER = q.get('folder');
@@ -216,6 +218,9 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SHADOW_MAP = coarse ? 2048 : 4096;   // phones: a lighter shadow map
 const SKY = 0x93c6f2;
+// Pictures made by our tools must repeat: a driven browser, a page without its overlay and the software renderer
+// (known further down) get a sky that stands still.
+const STILL = q.get('still') === '1' || (q.get('still') !== '0' && (navigator.webdriver === true || q.get('ui') === '0'));
 
 document.body.classList.toggle('noui', q.get('ui') === '0');
 const HELP = coarse ? {
@@ -424,6 +429,24 @@ function environmentFor(p) {
   return goldenEnv;
 }
 
+// The living air (sky.mjs): sky, sea, birds and the light in the shade. `boot` loads it; null with sky=0, inside a
+// house, on the phone page and when it cannot load: then everything below draws the plain sky and sea of before.
+let air = null;
+async function loadAir(index) {
+  if (!SERVER_API || interior || q.get('sky') === '0') return;
+  try {
+    const { createSky } = await import('./sky.mjs');
+    const places = [{ name: 'old town', at: toThree(focus.x, focus.y, focus.z) }];         // where the birds are
+    for (const [name, view] of Object.entries(index.views || {})) places.push({ name, at: toThree(...view.look) });
+    air = createSky({ renderer, scene, camera, places, seed: index.seed || 1, still: STILL || SOFTWARE_GL, calm, light: coarse || SOFTWARE_GL });
+    for (const layer of [air.LIVE, air.ASIDE]) raycaster.layers.enable(layer);        // a click on a lake, on the sea
+    sun.shadow.autoUpdate = false;            // the wide and the near shadow box are drawn each at its own time
+  } catch (err) {
+    air = null;
+    console.warn('the living sky is off:', err);
+  }
+}
+
 // ---------------------------------------------------------------- controls
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -544,12 +567,14 @@ const BEHIND_WALL = [1.0, 80.0];   // meters behind the wall's plane: hidden fro
 const JOINED = 'joined_plain';
 
 function patchShader(m, wall, joined) {
-  if (!wall && !joined) return;
+  if (!wall && !joined && !air) return;
+  const glossy = joined || m.roughness < 0.62 || m.metalness > 0.1;       // it mirrors the sky of sky.mjs
   m.onBeforeCompile = (shader) => {
     if (wall) hideBehindWall(shader);
     if (joined) finishFromCorners(shader);
+    if (air) air.patch(shader, glossy);
   };
-  m.customProgramCacheKey = () => `wall ${wall} joined ${joined}`;
+  m.customProgramCacheKey = () => `wall ${wall} joined ${joined} air ${air !== null && (glossy ? 'glossy' : 'rough')}`;
 }
 
 function finishFromCorners(shader) {
@@ -1013,15 +1038,18 @@ function prepareTile(gltf, kind) {
     o.receiveShadow = true;
     // water at sea level; lakes, rivers (`water_lake`, `water_river`, prompt 60) and fountain water (`water_pool`,
     // prompt 26) never start the sea: an instanced piece's box is in its own space, where a basin's water lies near 0.5 m
-    if (o.material.userData.water && !sea && !o.isInstancedMesh && !/^water_/i.test(o.material.name)) {
-      o.geometry.computeBoundingBox();
-      if (Math.abs(o.geometry.boundingBox.max.y) < 0.5) addSea(o.material);
-    }
+    if (o.material.userData.water) {
+      if (!o.isInstancedMesh && !/^water_/i.test(o.material.name)) o.geometry.computeBoundingBox();
+      const level = Boolean(o.geometry.boundingBox) && Math.abs(o.geometry.boundingBox.max.y) < 0.5;
+      if (air) air.takeWater(o, level);
+      else if (level && !sea) addSea(o.material);
+    } else if (air && !o.isInstancedMesh) o.layers.enable(air.GROUND);
     info.tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
     if (o.isInstancedMesh && o.material.userData.glows && !LIT_AT_NIGHT[o.material.name]) info.glows.push(o);
     if (/_pane_lit$/.test(o.name)) info.nightOnly.push(o);
   });
   root.updateMatrixWorld(true);
+  root.traverse((o) => { o.matrixAutoUpdate = false; });   // nothing in a tile moves: three.js need not work it out again each frame
   info.box = new THREE.Box3().setFromObject(root);
   info.pieces = measurePieces(root, new Set(groups));
   Object.assign(root.userData, info);
@@ -1388,7 +1416,7 @@ function applyDayLook(p) {
   hazeScale = p.haze || 1;
   scene.fog.color.setHex(p.fog);
   const dome = ensureSkyDome();
-  dome.visible = Array.isArray(p.skyTop);
+  dome.visible = Array.isArray(p.skyTop) && !air;
   if (dome.visible) {
     skyColors.zenith.setRGB(p.skyTop[0], p.skyTop[1], p.skyTop[2], THREE.LinearSRGBColorSpace);
     skyColors.horizon.setRGB(p.skyHorizon[0], p.skyHorizon[1], p.skyHorizon[2], THREE.LinearSRGBColorSpace);
@@ -1414,6 +1442,7 @@ async function applyLight(mode) {
     await setNight(false);           // day colors from the new preset
     applyDayLook(PRESETS[mode]);
   }
+  if (air) air.setLight(lightMode, SUN_DIR);
   if (quality === 'high' || night) await buildChain();   // night always has its bloom chain
   updatePasses();
   const menu = $('light');
@@ -1431,6 +1460,7 @@ function placeSun() {
     .addScaledVector(LX, Math.round(u / texelU) * texelU - u)
     .addScaledVector(LY, Math.round(v / texelV) * texelV - v);
   if (snapped.distanceToSquared(lastSnap) < 1e-6) return false;
+  if (air && snapped.distanceTo(lastSnap) < 40) return false;    // the wide box may lag: the near one (sky.mjs) is exact
   lastSnap.copy(snapped);
   sun.target.position.copy(snapped);
   sun.position.copy(snapped).addScaledVector(SUN_DIR, SUN_DISTANCE * shadowScale);
@@ -1513,27 +1543,50 @@ function frame(now) {
     shadowLate = false;
     shadowDirty = dirty = true;
   }
-  if (!moved && !dirty) return;
+  const alive = air !== null && air.tick(now, moved || dirty);   // the clouds, the waves and the birds have moved on
+  if (!moved && !dirty) {
+    if (alive) drawPicture(true);
+    return;
+  }
   dirty = false;
   // ready for a screenshot: settled after the first full load, and this frame draws that state
   const complete = loadDone && settled;
+  if (air && complete) air.settle(tiles, tileBox(), slots.filter((s) => s.shown).length);
   updateClipAndFog();
   const sunMoved = placeSun();
+  if (air) air.follow(tiles, tileVersion, shadowsOn, shadowDirty);
   if (shadowsOn) {
-    if (sunMoved || shadowDirty) renderer.shadowMap.needsUpdate = true;
+    if (sunMoved || shadowDirty) renderer.shadowMap.needsUpdate = sun.shadow.needsUpdate = true;
     shadowDirty = false;
   }
   if (night) placeLampLights();
   if (skyDome && skyDome.visible) skyDome.position.copy(camera.position);
   const t0 = perf ? performance.now() : 0;
-  if (composer && (quality === 'high' || night)) {
-    tuneAo();
+  drawPicture(false);
+  if (t0) samplePerf(t0, now);
+  window.citygenReady = complete;
+}
+
+// `again`: the camera rests and only the air has moved on. In High the city's kept picture serves again then.
+function drawPicture(again) {
+  const chain = composer !== null && (quality === 'high' || night);
+  if (air) air.before(again, chain && quality === 'high');
+  if (chain) {
+    const rest = air !== null && air.livePass.enabled && air.livePass.again;
+    renderPass.enabled = !rest;
+    gtaoPass.enabled = !rest && quality === 'high' && !night;
+    if (!rest) tuneAo();
     composer.render();
   } else {
     renderer.render(scene, camera);
   }
-  if (t0) samplePerf(t0, now);
-  window.citygenReady = complete;
+  if (air) air.after();
+}
+
+// [x0, z0, x1, z1] of all tiles of the build, three.js axes
+function tileBox() {
+  const xs = slots.map((s) => s.x0), ys = slots.map((s) => s.y0), size = slots.length ? slots[0].size : 0;
+  return [Math.min(...xs) - focus.x, focus.y - Math.max(...ys) - size, Math.max(...xs) + size - focus.x, focus.y - Math.min(...ys)];
 }
 
 // ---------------------------------------------------------------- night
@@ -1659,7 +1712,7 @@ async function buildChain() {
         import('three/addons/postprocessing/OutputPass.js'),
       ]);
     const size = renderer.getSize(new THREE.Vector2());
-    composer = new EffectComposer(renderer);
+    composer = new EffectComposer(renderer, air ? air.chainTarget() : undefined);
     renderPass = new RenderPass(scene, camera);
     gtaoPass = new GTAOPass(scene, camera, 1, 1);
     // radius, thickness and strength follow the view (see tuneAo); 24 samples plus the Poisson
@@ -1674,9 +1727,11 @@ async function buildChain() {
     // the tone map and the display color space come last, so SMAA cleans display-space edges
     composer.addPass(renderPass);
     composer.addPass(gtaoPass);
+    if (air) composer.addPass(air.livePass);      // sky, sea and birds, over the city's colors and against its depth
     composer.addPass(bloomPass);
     composer.addPass(outputPass);
     composer.addPass(smaaPass);
+    if (air) air.joinChain(composer);
     sizeChain();
     updatePasses();
     return composer;
@@ -1707,6 +1762,7 @@ function updatePasses() {
   gtaoPass.enabled = day;
   smaaPass.enabled = day;
   bloomPass.enabled = night;
+  if (air) air.livePass.kept = false;
   dirty = true;
 }
 
@@ -2522,6 +2578,7 @@ async function boot() {
   const view = initialView(index);
   applyView(view.cam, view.look);
   if (interior) setCut(q.get('cut'), !viewGiven);   // cut=... alone: orbit round that floor
+  await loadAir(index);
   fillViews(index, q.get('view') || 'aerial');
   syncQualityMenu();
   await applyQuality(quality);     // High loads the post chain; Fast skips it in the day
@@ -2557,6 +2614,7 @@ async function boot() {
 window.citygen = { THREE, scene, camera, controls, renderer, sun, tiles, slots, toThree, setNight, setLight: applyLight,
                    applyQuality, showInfo, setCut, get focus() { return focus; }, get light() { return lightMode; },
                    get cut() { return cutZ; }, setWalking, get walker() { return walker; }, get feet() { return feet; },
+                   get air() { return air; }, draw: drawPicture,
                    get quality() { return quality; }, get composer() { return composer; } };
 setShadows(shadowsOn);
 resize();
