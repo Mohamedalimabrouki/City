@@ -976,6 +976,8 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
                 placements[:] = keep_off(placements, ashore, tc.kit)
             placements += dresser.props(tile)
     ground_heights(tc.ground, placements)
+    for dresser in dressers:                                # last: nobody else sees the finer crowns
+        placements[:] = dresser.finer_trees(placements)
     for span in spans:
         if span.kind == "sabat":
             sabat_mesh(mb, span)

@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from .config import ROOT
+from .mesh import avenue_trees as avenue
 from .mesh.entry import ADDITIONS, entry_pieces
 from .mesh.gltf import read_parts
 from .mesh.models import model_pieces
@@ -75,7 +76,7 @@ class Kit:
                  climber: dict | None = None, lit: dict | None = None, arcade: dict | None = None,
                  iron: dict | None = None, hedge: dict | None = None, vehicles: dict | None = None,
                  furniture: dict | None = None, people: dict | None = None, port: dict | None = None,
-                 entry: dict | None = None, models: dict | None = None):
+                 entry: dict | None = None, models: dict | None = None, avenue_trees: dict | None = None):
         self.pieces: dict[str, Piece] = {}
         self.materials: dict = dict(palette or {})
         table = catalog(stream(seed, "props"), seed, trees, climber, arcade, iron, hedge)
@@ -114,6 +115,10 @@ class Kit:
             parts = mb if isinstance(mb, dict) else mb.gltf_parts()
             self.pieces[name].parts = {m: part if self.materials.get(m, {}).get("texture") else {**part, "uv": None}
                                        for m, part in parts.items()}
+        light = {name: pc.parts for name, pc in self.pieces.items() if pc.category == "tree"}
+        for name, (mb, category) in avenue.pieces(seed, avenue_trees, light).items():   # wood and boughs, plain colors
+            parts = {m: {**part, "uv": None} for m, part in mb.gltf_parts().items()}
+            self.pieces[name] = Piece(name, category, "ground", parts, "procedural")
         self.panes: dict = {}   # kit piece -> (x0, x1, y0, y1, z) of its glass, glTF axes (manifest "glass")
         for kit in kits:
             folder = Path(kit) if Path(kit).is_dir() else ROOT / "kits" / kit
@@ -165,4 +170,4 @@ def make_kit(seed: int, cfg: dict, style: dict) -> Kit:
     return Kit(seed, cfg["build"].get("kits", []), style["palette"], dressing.get("trees"), dressing.get("climber"),
                dressing.get("lit"), dressing.get("arcade"), iron, dressing.get("hedge"), dressing.get("vehicles"),
                dressing.get("furniture"), dressing.get("people"), style.get("port"), dressing.get("entry"),
-               dressing.get("models"))
+               dressing.get("models"), dressing.get("avenue_trees"))
