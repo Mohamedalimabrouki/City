@@ -28,6 +28,7 @@ import shapely
 from shapely.geometry import Point
 from shapely.strtree import STRtree
 
+from ..mesh.gates import ramparts_of
 from .geo import polygons
 from .openings import piece_box, piece_boxes, wall_arrays
 from .parking import lying_on, street_frame
@@ -57,6 +58,7 @@ class Squares:
         self._lamps: dict = {}
         self._dressed: dict = {}
         self._crown: dict = {}
+        self._piers = None                       # of the city gates (mesh/gates.py), as one shape (lazy)
 
     def _streets(self, geom, **kw) -> np.ndarray:
         """`surface_tree.query`, or nothing for a settlement without streets."""
@@ -394,6 +396,11 @@ class Squares:
         if len(self._buildings(front, predicate="intersects")):
             return False                                         # the wall bends or another house stands in front
         foot = piece_box(piece, cand.x, cand.y, cand.yaw, 0.0)[0]
+        if self._piers is None:
+            walls = ramparts_of(self.d.world, self.plan, self.d.ground)
+            self._piers = walls.stone if walls is not None else shapely.union_all([])
+        if self._piers.intersects(foot):
+            return False                                         # a city gate's stone would swallow it
         for j in self._streets(foot, predicate="intersects").tolist():
             if self.plan.streets[int(j)].kind not in FOOT:
                 return False                                     # never on a carriageway

@@ -235,6 +235,9 @@ concrete = { color = "#C9C3B8", texture = "concrete", texture_size = [2.4, 2.4] 
 concrete_dark = { color = "#9A958C", texture = "concrete", texture_size = [2.4, 2.4] }
 metal = { color = "#A6ACB1", roughness = 0.5, metallic = 0.3 }
 rampart = { color = "#CFAE7C", texture = "stone", texture_size = [4.8, 3.6] }
+gate_stone = { color = "#E4D7B8", texture = "stone", texture_size = [4.8, 3.6] }   # the pale limestone of the free gate toward the new town
+gate_pale = { color = "#E2D3B0", roughness = 0.88, texture = "plaster", texture_size = [1.6, 1.6] }   # arch stones, frames and kerbs of the city gates ...
+gate_dark = { color = "#7C664F", roughness = 0.88, texture = "plaster", texture_size = [1.6, 1.6] }   # ... and their second tone
 minaret_stone = { color = "#D9C398", texture = "stone", texture_size = [4.8, 3.6] }
 stone_kasbah = { color = "#C4A272", texture = "stone", texture_size = [6.0, 4.4] }   # the kasbah: bigger, warmer ashlar
 stone_cathedral = { color = "#DCCBA6", texture = "stone", texture_size = [5.6, 3.8] }   # the cathedral: pale limestone ashlar (prompt 32)
@@ -730,6 +733,80 @@ courtyard_min_area = 140.0
 dome_chance = 0.02
 courtyard_tree_chance = 0.45
 menzah = 0.04
+
+[gates]                    # the old town's walls, towers and city gates as they are drawn (mesh/gates.py); without this table: plain boxes
+course = 0.45              # meters: a course of the ramparts' stone; the tops of walls and towers are whole courses
+stone = "rampart"
+band = "minaret_stone"     # the projecting courses
+walk = "paving"            # the walk on the wall, the decks of towers and gates
+parapet = [0.9, 0.5]       # height over the walk, thickness
+merlon = [1.2, 1.0, 0.95]  # width, gap, height (city walls and towers: light, 10 triangles each)
+string = [0.1, 0.45]       # a projecting course: how far, how high
+stage = [1.8, 0.8]         # a tall wall's stone picture is shifted by whole blocks (.. m wide) every .. m up
+over = 1.35                # a tower's deck stands at least this much over the walks that meet it
+turret = 0.75              # where a street took a gate's tower, the wall's end rises as its twin if this share of it is left
+run = { cell = 2.5, step = 25.0, least = 7.5 }   # the walk's level runs: ground looked at every .. m; a step costs as much as .. m2 of wall; shortest run
+tower = { courses = [0.0, 4.95], head = 0.2 }    # projecting courses, meters under the deck; how far the head of a gate's towers stands out
+view = [40.0, 15.0, 1.7, 4.5]   # the "gate" camera: meters out from the gate, at least; eye over the ground, aim over the street in the gate
+
+[gates.house]              # what the gates share: x along the wall, y out from the wall line, z over the street
+depth = [0.1, 3.75]        # town face and outer face (houses reach to -0.15, the towers' fronts stand at 4.8)
+clear = 5.2                # between the jambs of the arch
+way = 2.5                  # half the street: a kerb closes the strip between it and the walls ...
+kerb = 0.1                 # ... this high
+ring = 0.42                # length of the arch stones
+stones = 21
+proud = 0.06               # how far they stand out of the face
+hall = 0.16                # the vault behind is this much wider than the arch
+walls = [0.4, 0.55]        # thickness of the inner and the outer arch wall
+leaf = [2.54, 3.6, 0.1]    # an open leaf: length, height, thickness
+nails = [4, 2, 4]          # iron straps on a leaf, rows of nails between two of them, nails in a row
+lantern = 4.65             # foot of the lantern under the vault
+wood = "wood"
+iron = "iron"
+stud = "stud_black"
+glow = "lantern_glow"
+walk = "paving"
+column = "marble"
+trim = "gate_pale"
+tones = ["gate_pale", "gate_dark"]
+merlon = [0.9, 0.5, 0.95]
+crest = "round"
+corbels = [0, 0.3, 0.4]    # count, width, height
+
+[gates.arch]               # one framed arch in the wall
+stone = "minaret_stone"
+arc = [3.2, 20.0, 0.0]     # height of its center, degrees it runs on under it, parting of its two centers (0 = round)
+deck = 8.1
+label = [3.22, 6.55, 0.3, 0.12]   # the frame: inner half width, foot of the lintel, its height, how far it stands out
+star = [2.62, 5.9, 0.34]   # the stars over the arch: x, z, radius
+brow = 0.22                # the parapet stands this far out, over corbels
+corbels = [9, 0.3, 0.4]
+
+[gates.gallery]            # a pointed arch under an open gallery
+stone = "rampart"
+arc = [3.0, 18.0, 0.5]
+deck = 9.9
+label = [3.22, 6.85, 0.25, 0.12]
+star = [2.62, 6.2, 0.34]
+brow = 0.1
+gallery = [5, 0.86, 1.5, 7.75, 0.42]   # openings, their width and height, sill, pier between them
+
+[gates.free]               # toward the new town: an arch of pale stone on its own, before the towers
+reach = 40.0               # for the gate nearest a boulevard, if it is this near
+stone = "gate_stone"
+depth = [4.7, 7.1]
+wide = 4.7                 # half its width
+arc = [3.3, 15.0, 0.0]
+ring = 0.55
+label = [3.36, 6.75, 0.28, 0.12]
+star = [2.85, 6.12, 0.38]
+pier = [0.8, 0.18, 1.0]    # the corner piers: width, how far they stand out, height of their base
+beam = 7.35                # foot of the entablature
+deck = 8.55
+breast = 0.5
+crest = "point"
+merlon = [0.8, 0.45, 0.9]
 
 [kasbah]                   # the citadel on the old town's highest edge (prompt 30, city/kasbah.py)
 side = [0.3, 60.0, 160.0]  # side along the city wall: share of the old town's width, kept within [min, max] m

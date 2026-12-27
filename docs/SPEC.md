@@ -92,6 +92,7 @@ config.load_config()          defaults.toml + worlds/*.toml + CLI overrides
     mesh.water                lakes, salt flats, river ribbons, the fine ground round a channel
     city.covered              which souk stretches are roofed (one rule for mesher and dresser)
     mesh.vaults               the souk vaults, impost bands, arches and light openings
+    mesh.gates                the old town's walls, towers and city gates (level runs, merlons, gatehouses)
     city.dressing             doors, windows, shops, goods, lamps, plants, spans, sabats, trees,
                               placed from kit pieces (kit.Kit) and drawn as instances
   export.maps / export.lore   PNG maps, world.json, plan.json, gazetteer.md
@@ -114,6 +115,7 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/mesh/tile.py` | what goes into one tile |
 | `citygen/mesh/lod.py` | the tile's light twin for distant views (prompt 40): coarse terrain with skirts, ribbons, merged blocks, low-poly landmarks, vertex clustering |
 | `citygen/mesh/vaults.py` | covered souks (prompt 31): barrel vaults, impost bands, transverse arches, light openings, lantern rods |
+| `citygen/mesh/gates.py` | the old town's walls, towers and city gates as drawn (27 December, `[gates]`): level runs with walk, parapet and merlons, tower heads, three gatehouses, their far look and the "gate" camera; `Ramparts.piers` = the ground the gates take |
 | `citygen/mesh/landmarks.py` | the cathedral and the theatre (prompt 32): portals, rose window, towers, gables, crossing dome, apse; rounded corners, parapet, pavilion, crown, canopy, stage tower |
 | `citygen/mesh/port.py` | the harbor (prompt 34): quay paving and the terrain cells a wall crosses drawn in two parts, quay walls with the wet band and kerb, the rubble breakwater (loft, crest road, crown wall, round head), the lighthouse; kit pieces `bollard`, `fender`, `armour_rock_0..2` and their placements |
 | `citygen/mesh/corniche.py` | the corniche's seafront (prompt 36): promenade paving on the walk's own outline points, curb, sea wall (whitewashed coping band over `quay_wall` stone reaching `foot` m under the ground), flights of steps to the beach |
@@ -508,6 +510,33 @@ block on `rng("impasse", block)`: lot line jitter, widths, covered share and len
   sill, frame, material)]: horseshoe-arched gates, doors and windows on a wall face, drawn by
   `building_mesh`; sill 0 stands on the ground at the spot, a window's sill counts from the highest
   ground).
+- **Walls, towers and city gates of the old town** (27 December, `mesh/gates.py`, `[gates]`; towns, cities and the
+  capital). The plan is untouched (`medina.ramparts`: wall pieces, square towers, a `gate_width` opening at each
+  `gate` landmark); `ramparts_of(world, plan, ground)` draws these footprints anew, and without the table
+  `building_mesh` draws the old plain boxes. Heights over 0 m are whole courses (`course` 0.45 m), so the joints of
+  wall, tower and parapet run on.
+  *Walls*: each piece is cut into level runs that follow the ground (looked at every `run.cell` m; a step costs as
+  much as `run.step` m2 of wall, none shorter than `run.least` m), never under `wall_height` over the highest ground
+  of its run; before, a piece had one flat top over its highest ground, up to 25 m over the street on a slope. A walk
+  (`walk`), on its outer side a parapet (`parapet`) with light merlons (`merlon`, 10 triangles) over a projecting
+  course (`string`). Tall faces shift the stone's picture by whole blocks every `stage` m, or its darker stones stand
+  in columns. *Towers*: deck at the plan's height and at least `over` m above the walks beside it, projecting courses
+  `tower.courses` m under the deck, merlons all round, one bent round each sharp corner. The two towers of a gate stand
+  level and carry a head `tower.head` m wider. A street often takes one of the two out of the plan (7 of the capital's
+  12 gates in the two builds): then the wall's own end rises as its twin (a *turret*, on the wall's footprint, so on
+  nobody's ground) where `turret` of it is left, else the wall just runs on.
+  *Gatehouses* (`[gates.house]` shared, one table per design; x along the wall, y out of the town, z over the
+  street's highest point under the arch): `free`, a pale arch on its own before the towers, for the gate nearest a
+  boulevard within `reach` m; the others alternate `arch` (a framed horseshoe arch under a corbelled parapet) and
+  `gallery` (a pointed arch under five small ones) in an order from `stream(seed, "city gates", settlement key)`. An
+  arch on both faces (two-tone stones, imposts, frame, stars), a vaulted hall between them with two studded leaves
+  open against its walls, a kerb closing the strip beside the street, a lantern; feet 0.6 m under the lowest ground.
+  The way through is `clear` 5.2 m between the jambs and stays free for 5.0 x 4.2 m over the street. The tile holding
+  the gate's point draws it. `Ramparts.piers()` gives the ground both sides of the ways take, for the dressing: the
+  dresser does not know it yet (a sabil on the opening's side wall ends up inside the pier at 4 of the 12 gates).
+  Cost: a gate 966 to 1,710 triangles (37 to 69 KB; 1,796 with no tower beside it); the full capital's 2,230 m of
+  wall 14,300, its 49 towers 11,800, 15,900 of these in merlons (1.4 MB with the gates); far look 1,600 in all.
+  `tests/test_gates.py`.
 - **Kasbah** (prompt 30, `[kasbah]`, settlements with `kasbah = true`: capital and cities, never towns
   or villages): after the great mosque and gates, before the alleys, the old town's outline is sampled
   every `step` m and scored by the mean terrain height of the stretch the kasbah would take; highest
@@ -765,7 +794,7 @@ breakwater lines, basins, lighthouses) when it has a harbor, `props` (`kind`, `x
 | `tiles/tile_<i>_<j>.glb` | 3D tile covering x `i*512..(i+1)*512`, y `j*512..(j+1)*512` |
 | `tiles/tile_<i>_<j>_lod1.glb` | the same tile for distant views (prompt 40): merged blocks, low-poly landmarks, 32 m terrain, flat colors |
 | `tiles/textures/*.png` | base-color images shared by the tiles (`[tiles] textures = "shared"`, the default) |
-| `tiles/index.json` | `citygen-tiles/1`: tile list (bytes, unique and drawn triangles, dressing pieces, `lod1`: file, bytes, triangles; `files`: shared textures and the lod1 file), `"parapets": true` when the tiles carry their own roof parapets, `focus` point (a `box:` build's center with its ground height, under the nearest settlement's name; else the focus settlement's center), camera `views` (street, souk, and cathedral, theatre, station, port and corniche when the city has them), `cities` (name, plan file, bounds) |
+| `tiles/index.json` | `citygen-tiles/1`: tile list (bytes, unique and drawn triangles, dressing pieces, `lod1`: file, bytes, triangles; `files`: shared textures and the lod1 file), `"parapets": true` when the tiles carry their own roof parapets, `focus` point (a `box:` build's center with its ground height, under the nearest settlement's name; else the focus settlement's center), camera `views` (street, souk, and cathedral, theatre, station, port, corniche and gate when the city has them), `cities` (name, plan file, bounds) |
 | `summary.json` | counts and timings (read this instead of big files); `settings`: the merged settings of the build (prompt 45), from which `interior` rebuilds world and plans |
 | `interiors/<city>-<k>/` | made on demand by `python -m citygen interior` (SPEC 6c "Output"), never by a build: `tiles/interior.glb`, `tiles/index.json`, `rooms.json`; `tools/fingerprint.py` skips the folder |
 
@@ -889,7 +918,8 @@ its image (so the far look matches the full tile's mipmapped textures). Content:
   court, marabout, rampart wall and tower, kasbah wall, tower, gate and palace) and buildings at least `tall`
   m (20) or `tall_ratio` (1.6) times their block's mean; also buildings in no block. Each mass is a prism
   (hip roof where it has one), domes on 8-sided drums, a minaret's lantern box and dome cap, a corner dome or
-  turret, battlements as a band (breast + half a merlon). The lighthouse is its own lathe with 8 sides.
+  turret, battlements as a band (breast + half a merlon); the old town's walls and towers at the levels of
+  `mesh/gates.py`, a city gate as a block with its arch open. The lighthouse is its own lathe with 8 sides.
 - *Clustered*: the cathedral, theatre, station head and platforms, quay walls and breakwater are drawn
   with their full mesh functions, then simplified by vertex clustering (`cluster` 1.2 m, `cluster_port`
   3 m, world-aligned grid): thin sheets and `cluster_drop` materials (glass, iron, wood) left out,
