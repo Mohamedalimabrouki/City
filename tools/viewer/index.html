@@ -1686,6 +1686,8 @@ async function applyQuality(value) {
 // Keep the AO radius in proportion to what the screen shows: a tight 1.4 m band at eye height in
 // the street, up to 8 m from the aerial view, where that is about 7 pixels and fills narrow
 // alleys. The strength falls with the distance too, so the aerial view keeps its bright roofs.
+// `thickness` is how thick the shading takes every thing to be. In the street that is a person or a
+// shelf, 0.42 m: with 2 m the wall a step behind somebody turned black. From the air it is a house.
 function tuneAo() {
   if (!gtaoPass || !gtaoPass.enabled) return;
   const d = camera.position.distanceTo(controls.target);
@@ -1693,10 +1695,11 @@ function tuneAo() {
   aoDistance = d;
   const radius = THREE.MathUtils.clamp(d * 0.012, 1.4, 8);
   const air = THREE.MathUtils.smoothstep(d, 60, 600);   // 0 in the street, 1 from the air
+  const street = 1 - THREE.MathUtils.smoothstep(d, 25, 120);   // 1 among the people, 0 above the roofs
   const u = gtaoPass.gtaoMaterial.uniforms;
   u.radius.value = radius;
-  u.thickness.value = THREE.MathUtils.clamp(radius * 0.8, 2, 6);
-  u.scale.value = 2.4 - 1 * air;
+  u.thickness.value = THREE.MathUtils.lerp(THREE.MathUtils.clamp(radius * 0.8, 2, 6), 0.42, street);
+  u.scale.value = 2.4 - 1 * air - 0.4 * street;
 }
 
 const raycaster = new THREE.Raycaster();

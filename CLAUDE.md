@@ -23,6 +23,12 @@ The code builds the world; agents only improve the code. Keep every session smal
 - Never open files in `output/` (huge generated data). Use `python -m citygen stats`,
   the PNG maps in `output/*/maps/`, or `python -m citygen snapshot` instead.
 
+## Memory (Ali's wish, 27 December: the work must not use much RAM)
+- Write all the code first, run little, and one heavy job at a time (his Mac has 16 GB and the game's session works on it too).
+- Builds and tests go through the guard: `.venv/bin/python tools/light.py .venv/bin/python -m citygen build --quick --workers 1`.
+  It waits for free memory and for other heavy jobs, stops a job that passes 3 GB, and prints the peak (quick build: 0.6 GB).
+- To see a piece you need no build: `.venv/bin/python tools/look.py OUT.png car_sedan_0 "tounes4/pot*"` (3 s, 0.2 GB).
+
 ## Rules
 - Determinism: all randomness comes from `citygen.rng.stream(seed, *purpose)`. Give each new
   feature its own purpose path. No `random` module, no unseeded numpy, no set iteration order.

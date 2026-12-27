@@ -3006,6 +3006,12 @@ Maghreb-specific values.
   floor plans of interiors in one PNG (storeys and roof side by side, rooms by type, doors red, windows
   blue, stairs hatched), no browser needed; @CITY may name a settlement the build did not plan.
 
+- `python tools/look.py OUT.png PIECE ... [--around 35,145,0,90] [--above 14] [--size 420]` draws pieces of the kit (or .glb
+  files) from several sides in one picture, with their triangles, size and materials: no build, no browser, 0.2 GB, 3 s.
+- `python tools/light.py [--max 3] [--free 35] [--wait 30] COMMAND ...` runs one heavy command without filling the Mac's
+  memory: one at a time (`output/.heavy`; small jobs of at most 0.6 GB may run beside it, three at once; it also waits for the game session's lock), at low priority, stopped when it and
+  all it starts pass `--max` GB or the Mac has less than 12% free. It prints the peak: quick build 0.6 GB with one worker, 1.2 GB with three.
+
 **Checking a change.** `python tools/fingerprint.py save before` records a hash of every part
 of the latest build (world, each plan section, each tile, each kit piece, maps, other files;
 timings and build keys ignored) in `output/checks/fp-before.json`. After the edit and a new

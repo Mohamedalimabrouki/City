@@ -159,7 +159,7 @@ class _Buffer:
 
     Float tiles give every accessor its own bufferView (today's bytes). Quantized tiles pool
     accessors of one kind (same target and stride) into one bufferView: thousands of views cost
-    about 60 bytes of JSON each."""
+    about 60 bytes of JSON each. They also write equal bytes once: the rich doors of four colors are one shape."""
 
     def __init__(self, pooled: bool):
         self.chunks: list[bytes] = []
@@ -167,6 +167,7 @@ class _Buffer:
         self.views: list[dict] = []
         self.accessors: list[dict] = []
         self.pools: dict | None = {} if pooled else None
+        self.equal: dict = {}   # (kind of accessor, its bytes) -> the accessor that holds them, quantized tiles
 
     def add_view(self, data: bytes, target: int = 0, stride: int = 0) -> int:
         pad = (-self.offset) % 4
@@ -191,6 +192,10 @@ class _Buffer:
             acc = {"bufferView": self.add_view(data, target), "componentType": comp,
                    "count": int(arr.shape[0]), "type": kind}
         else:
+            same = (target, stride, comp, kind, normalized, minmax, data)
+            if same in self.equal:
+                return self.equal[same]
+            self.equal[same] = len(self.accessors)
             pool = self.pools.setdefault((target, stride, comp if not target else 0), [[], 0, []])
             pad = (-pool[1]) % 4
             if pad:

@@ -18,6 +18,10 @@ and care as the last one: keep this file up to date when you learn something tha
 - "Just answer, don't build" means: answer only, change nothing.
 - He likes experiments judged fairly (the model duel): declare criteria and weights first, verify every
   claim yourself, compare under identical conditions, then give a clear winner and the trade-offs.
+- 27 December: "that has not to use much RAM". Helpers think in the cloud and cost his Mac nothing; builds, tests, Blender and
+  browsers do. So: all code first, helpers without builds, then one heavy job at a time through `tools/light.py`
+  (CLAUDE.md, "Memory"). The same day: helpers at max effort; until 29 December all of them Opus, and Fable may be asked
+  for ideas and decisions, with an Opus at max beside it.
 - Keep what he says to keep: the three experiment worktrees in `.claude/worktrees/` stay until he says
   otherwise.
 - His weekly limit matters. The app's usage tool (`get_usage`) gives the 5-hour and weekly percentages
@@ -144,6 +148,8 @@ and care as the last one: keep this file up to date when you learn something tha
 ## 4. Gotchas on Ali's Mac
 
 More in the auto-memory note on the Mac environment.
+- Memory, measured on 27 December (`tools/light.py`): quick build 0.6 GB with one worker (19 s), 1.2 GB with three (12 s);
+  a picture of a few pieces with `tools/look.py` 0.2 GB (3 s). Give every helper these two tools and no build.
 - `.venv/bin/python`, never `python`. Tests about 70 s (`-m slow` about 5 minutes), `build --quick` about 13 s, the full capital
   about 60 s.
 - Snapshots, before/after pictures, the gallery and the phone-page preview start local web servers: run

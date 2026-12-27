@@ -1,9 +1,10 @@
 // Small pictures of .glb files, drawn from the files themselves (so a picture also proves that its file opens):
-//   node tools/shared_pictures.mjs LIST.json      LIST: {"size": 240, "files": ["a.glb", ...]}
+//   node tools/shared_pictures.mjs LIST.json      LIST: {"size": 240, "files": ["a.glb", ...], "eyes": [[32, 17], ...]}
+// eyes (optional, one per file): degrees round the piece from its front (-z; 90 = from +x) and degrees above it.
 // To stdout, per file in order: 4 bytes (1 = drawn, 0 = the file could not be read), then size x size x 3 bytes RGB.
 // A plain drawing program of its own: no browser, no graphics card. Colors per vertex and per material, no textures.
 import {readFileSync} from 'node:fs';
-const {size, files} = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const {size, files, eyes = []} = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const KIND = {5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array};
 const FULL = {5120: 127, 5121: 255, 5122: 32767, 5123: 65535}, WIDE = {SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4};
 
@@ -59,8 +60,8 @@ function fill(q, n, w, h, hit, only) {
   }
 }
 
-function draw({P, N, C}) {
-  const n = P.length / 9, W = size * 2, a = 32 * Math.PI / 180, e = 17 * Math.PI / 180;
+function draw({P, N, C}, [around, above] = [32, 17]) {
+  const n = P.length / 9, W = size * 2, a = around * Math.PI / 180, e = above * Math.PI / 180;
   // The front looks to -z: the eye stands before it, a little to one side and above.
   const D = [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)], X = unit(cross([0, 1, 0], D)), Y = cross(D, X);
   const L = unit([0, 1, 2].map(i => .28 * X[i] + 1.0 * [0, 1, 0][i] + .85 * D[i])), LX = unit(cross([0, 1, 0], L)), LY = cross(L, LX);
@@ -124,9 +125,9 @@ function draw({P, N, C}) {
 }
 
 const send = buf => new Promise(ok => process.stdout.write(buf, ok));
-for (const path of files) {
+for (const [i, path] of files.entries()) {
   const flag = Buffer.alloc(4);
   let picture = Buffer.alloc(size * size * 3);
-  try { const model = load(path); if (model.P.length) { picture = draw(model); flag.writeUInt32LE(1) } } catch (e) { console.error(path, String(e.message || e)) }
+  try { const model = load(path); if (model.P.length) { picture = draw(model, eyes[i]); flag.writeUInt32LE(1) } } catch (e) { console.error(path, String(e.message || e)) }
   await send(Buffer.concat([flag, picture]));
 }
