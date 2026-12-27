@@ -33,7 +33,7 @@ LARGE = {"limewash": 1024, "limewash_foot": 1024, "stone": 1024, "paving": 1024}
 # Wall, roof and ground surfaces, in the order the texture sheet shows them.
 NAMES = ("plaster", "limewash", "limewash_foot", "render", "render_cream", "stone", "concrete",
          "roof_tile", "roof_flat", "paving", "asphalt", "earth", "sand", "grass",
-         "rock", "scrub", "ballast", "cedar", "star_tile")
+         "rock", "scrub", "ballast", "cedar", "star_tile", "claustra")
 
 # Fallbacks when the style does not name a value; the style table wins.
 DEFAULTS = {"pixels": 512, "grain": 0.45, "mottle": 0.4, "stain": 0.35, "band": 0.6}
@@ -888,6 +888,7 @@ _MAKERS = {
     "cedar": _cedar, "star_tile": _star_tile,
     "zellige": _zellige,     # interiors only ([interiors.palette], [interiors.textures]), not in NAMES
     "terrazzo": _terrazzo, "tiles": _tiles,   # interiors only (prompt 49)
+    "claustra": _zellige,    # the pierced stucco screens of the mosques: its stars are the holes
 }
 
 
