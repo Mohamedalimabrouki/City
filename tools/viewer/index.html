@@ -125,6 +125,7 @@
     <div id="buttons">
       <select id="light" class="glass pill" aria-label="Light">
         <option value="golden">Golden hour</option>
+        <option value="dusk">Dusk</option>
         <option value="noon">Noon</option>
         <option value="night">Night</option>
       </select>
@@ -186,7 +187,7 @@ function fail(message) {
 // (only full tiles, as before prompt 41, or only light ones; default both), lod_distance (meters from
 // the camera where tiles turn full, default 1500), shadows=0, ui=0 (hide the overlay),
 // view=aerial|street|top or a camera spot named in the index "views", or cam=x,y,z and look=x,y,z
-// in generator coordinates (meters, z up); light=noon|golden|night (time=night is an old alias);
+// in generator coordinates (meters, z up); light=noon|golden|dusk|night (time=night is an old alias);
 // quality=high|fast (ambient occlusion and clean edges), perf=1 (log the average frame time);
 // tiny=1 (pieces smaller than this many screen dots are not drawn, 0 draws them all);
 // far=1 (a piece turns into its light model where a cell of that model covers this many dots; 0: never);
@@ -281,6 +282,12 @@ const PRESETS = {
     env: { zenith: [0.082, 0.160, 0.352], horizon: [1.257, 0.511, 0.244], ground: [0.317, 0.216, 0.148] },
   },
 };
+// Dusk: the sun has just gone down and the lamps are lit. Its last light falls the way the golden light did, with the
+// same shadows and the same tone: so golden hour can turn into it without anything drawn or compiled anew.
+// glow: of lamps and lanterns, lamp: the light they throw, pane and lit: how bright the lit windows are and how many.
+PRESETS.dusk = { ...PRESETS.golden, sky: 0x33406a, fog: 0x4c4a68, skyTop: null, exposure: 1.5,
+                 hemiSky: 0xa3b6e6, hemiGround: 0xa08470, hemi: 0.76, sun: 0xff9a70, sunI: 0.55,
+                 glow: 3.4, lamp: 12, pane: 2.1, lit: 0.72, bloom: 0.55 };
 
 // direction towards the sun in three.js axes (x east, y up, z south); the light menu aims it
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
@@ -417,7 +424,7 @@ function ensureSkyDome() {
 // Sky reflection for the water, per light mode (built on demand; noon keeps its old texture).
 let goldenEnv = null;
 function environmentFor(p) {
-  if (p !== PRESETS.golden) return skyEnv;
+  if (p !== PRESETS.golden && p !== PRESETS.dusk) return skyEnv;
   if (!goldenEnv) {
     try {
       goldenEnv = skyEnvironment(p.env);
@@ -572,9 +579,9 @@ function patchShader(m, wall, joined) {
   m.onBeforeCompile = (shader) => {
     if (wall) hideBehindWall(shader);
     if (joined) finishFromCorners(shader);
-    if (air) air.patch(shader, glossy);
+    if (air) air.patch(shader, glossy, m.name in LIT_AT_NIGHT);
   };
-  m.customProgramCacheKey = () => `wall ${wall} joined ${joined} air ${air !== null && (glossy ? 'glossy' : 'rough')}`;
+  m.customProgramCacheKey = () => `wall ${wall} joined ${joined} air ${air !== null && (glossy ? 'glossy' : 'rough')} ${m.name in LIT_AT_NIGHT}`;
 }
 
 function finishFromCorners(shader) {
@@ -1046,7 +1053,11 @@ function prepareTile(gltf, kind) {
     } else if (air && !o.isInstancedMesh) o.layers.enable(air.GROUND);
     info.tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
     if (o.isInstancedMesh && o.material.userData.glows && !LIT_AT_NIGHT[o.material.name]) info.glows.push(o);
-    if (/_pane_lit$/.test(o.name)) info.nightOnly.push(o);
+    if (/_pane_lit$/.test(o.name)) {
+      info.nightOnly.push(o);
+      const { geometry } = o;                 // for the window lights of sky.mjs: this is a pane, not a window
+      if (!geometry.attributes.pane) geometry.setAttribute('pane', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(1), 1));
+    }
   });
   root.updateMatrixWorld(true);
   root.traverse((o) => { o.matrixAutoUpdate = false; });   // nothing in a tile moves: three.js need not work it out again each frame
@@ -1369,6 +1380,7 @@ function setShadows(on) {
 }
 
 // ---------------------------------------------------------------- light menu
+const LIGHTS = ['golden', 'dusk', 'noon', 'night'];
 // One applied mode at a time; "night" keeps today's night code path, the day presets are above.
 let lightMode = 'golden';
 let dayMode = 'golden';       // the day mode the night returns to
@@ -1431,10 +1443,12 @@ function applyDayLook(p) {
 }
 
 async function applyLight(mode) {
-  if (mode !== 'noon' && mode !== 'golden' && mode !== 'night') mode = 'golden';
-  if (mode === 'night') {
-    lightMode = 'night';
-    applyDayLook(PRESETS.noon);      // night keeps today's sun angle, shadow box and neutral tone
+  if (!LIGHTS.includes(mode)) mode = 'golden';
+  change = null;                     // a change on its way ends here
+  if (gtaoPass) gtaoPass.blendIntensity = 1;
+  if (mode === 'night' || mode === 'dusk') {
+    lightMode = mode;
+    applyDayLook(mode === 'dusk' ? PRESETS.dusk : PRESETS.noon);     // night keeps today's sun angle, shadow box and neutral tone
     await setNight(true);
   } else {
     dayMode = mode;
@@ -1534,6 +1548,7 @@ function frame(now) {
     navTime = now;
     dirty = true;
   } else if (navigate(now)) dirty = true;
+  if (change) stepChange(now);
   const moved = controls.update();
   if (loadDone && Number.isFinite(lowest) && camera.position.y < lowest + 1) camera.position.y = lowest + 1;
   if (slots.length && lodMoved()) updateLod();   // swaps to tiles in memory happen before this frame draws
@@ -1597,12 +1612,14 @@ let lampPoints = null;          // centers of every glowing piece, three.js axes
 const glowMeshes = [];          // instanced meshes of the shown tiles drawn with a glowing material
 const lampLights = [];
 const LAMP_LIGHTS = 12;
-const NIGHT = { sky: 0x0c1a38, hemiSky: 0x3a5288, hemiGround: 0x241b12, hemi: 1.0, sun: 0xa8bfff, sunI: 0.7, glow: 4, lamp: 6 };
+const NIGHT = { sky: 0x0c1a38, hemiSky: 0x3a5288, hemiGround: 0x241b12, hemi: 1.0, sun: 0xa8bfff, sunI: 0.7,
+                glow: 4, lamp: 6, pane: 0.75, lit: 1, bloom: 0.6 };
+let shine = NIGHT;              // what lamps and windows go by now: night's or dusk's numbers, or some on the way there
 
 // lit window glass glows at night: the generator chose which rooms are lit (glass_lit, the same
 // as glass_dark by day) from the household, so some flats look awake and others asleep. A kit
 // window's lit pane (a "..._pane_lit" piece over its glass) is drawn at night only.
-const LIT_AT_NIGHT = { glass_lit: [0xffa64a, 0.75] };
+const LIT_AT_NIGHT = { glass_lit: 0xffa64a };
 const nightOnly = [];           // the lit panes of the shown tiles' kit windows, hidden by day
 // lights seen from afar: at night the fog would mix them toward the dark sky (pale dots from the
 // air), so these stay out of it while the buildings fade; by day they keep the fog as before
@@ -1613,10 +1630,10 @@ function glow(m) {
   if (m.userData.day === undefined) m.userData.day = [m.emissive.getHex(), m.emissiveIntensity];
   const lit = LIT_AT_NIGHT[m.name];
   if (lit) {
-    m.emissive.setHex(night ? lit[0] : m.userData.day[0]);
-    m.emissiveIntensity = night ? lit[1] : m.userData.day[1];
+    m.emissive.setHex(night ? lit : m.userData.day[0]);
+    m.emissiveIntensity = night ? shine.pane : m.userData.day[1];
   } else {
-    m.emissiveIntensity = night ? NIGHT.glow : m.userData.day[1];
+    m.emissiveIntensity = night ? shine.glow : m.userData.day[1];
   }
   const fog = !(night && CLEAR_AT_NIGHT.has(m.name));
   if (m.fog !== fog) {
@@ -1655,10 +1672,40 @@ function placeLampLights() {
   });
 }
 
-async function setNight(on) {
+// unseen until they are lit: three.js counts only the lights one can see
+function makeLamps() {
+  while (lampLights.length < LAMP_LIGHTS) {
+    const light = new THREE.PointLight(0xffb45c, 0, 11, 2);
+    light.visible = false;
+    lampLights.push(light);
+    scene.add(light);
+  }
+}
+
+// lamps, lanterns and lit windows on or off, and all that goes with them
+function switchLamps(on) {
   night = on;
   document.body.classList.toggle('night', on);
-  const v = on ? NIGHT : PRESETS[dayMode];
+  if (on) makeLamps();
+  for (const light of lampLights) light.visible = on;
+  for (const o of nightOnly) o.visible = on;
+  const late = shadowLate;
+  hideTinyEverywhere();
+  shadowLate = late;                 // far lamps come back or go: not worth new shadows
+  updatePasses();
+}
+
+function letShine(v) {
+  shine = v;
+  for (const m of sharedMaterials.values()) glow(m);
+  for (const light of lampLights) light.intensity = night ? v.lamp : 0;
+  if (bloomPass) bloomPass.strength = v.bloom;
+  if (air) air.uniforms.airLit.value = night ? v.lit : 0;
+}
+
+async function setNight(on) {
+  const v = !on ? PRESETS[dayMode] : lightMode === 'dusk' ? PRESETS.dusk : NIGHT;
+  switchLamps(on);
   scene.background.set(v.sky);
   scene.fog.color.set(v.sky);
   hemi.color.set(v.hemiSky);
@@ -1666,23 +1713,139 @@ async function setNight(on) {
   hemi.intensity = v.hemi;
   sun.color.set(v.sun);
   sun.intensity = v.sunI;
+  letShine(on ? v : NIGHT);
   for (const m of sharedMaterials.values()) {
-    glow(m);
     if (m.userData.water) m.envMapIntensity = on ? 0.06 : 0.9;   // no daylight sky in the water at night
   }
-  for (const o of nightOnly) o.visible = on;
-  hideTinyEverywhere();
   if (sea) sea.material.envMapIntensity = on ? 0.06 : 0.9;
-  if (on && !lampLights.length) {
-    for (let k = 0; k < LAMP_LIGHTS; k++) {
-      const light = new THREE.PointLight(0xffb45c, NIGHT.lamp, 11, 2);
-      lampLights.push(light);
-      scene.add(light);
-    }
-  }
-  lampLights.forEach((light) => { light.intensity = on ? NIGHT.lamp : 0; });
-  updatePasses();
   shadowDirty = dirty = true;
+}
+
+// ---------------------------------------------------------------- from golden hour into dusk
+// changeLight(name, seconds): golden hour turns into dusk (or back) while one walks: only numbers move. First the
+// contact shading goes (LEAVE), then the lamps come up and the windows light one after the other. Any other pair of
+// lights changes at once. prepareLight(name) makes everything for it beforehand.
+const LEAVE = 0.06;
+const mixA = new THREE.Color(), mixB = new THREE.Color();
+let change = null;
+
+function mixDusk(k) {
+  const a = PRESETS.golden, b = PRESETS.dusk, on = k > LEAVE, up = Math.max(0, (k - LEAVE) / (1 - LEAVE));
+  const mix = (x, y, t = k) => x + (y - x) * t;
+  const blend = (color, x, y) => color.copy(mixA.set(x).lerp(mixB.set(y), k));
+  if (on !== night) switchLamps(on);
+  blend(scene.background, a.sky, b.sky);
+  blend(scene.fog.color, a.fog, b.sky);
+  blend(hemi.color, a.hemiSky, b.hemiSky);
+  blend(hemi.groundColor, a.hemiGround, b.hemiGround);
+  blend(sun.color, a.sun, b.sun);
+  hemi.intensity = mix(a.hemi, b.hemi);
+  sun.intensity = mix(a.sunI, b.sunI);
+  renderer.toneMappingExposure = mix(a.exposure, b.exposure);
+  if (gtaoPass) gtaoPass.blendIntensity = Math.max(0, 1 - k / LEAVE);
+  letShine({ glow: mix(1, b.glow, up), lamp: b.lamp * up, pane: b.pane, lit: b.lit * up, bloom: b.bloom * up });
+  if (air) air.blend('golden', 'dusk', k);
+  dirty = true;
+}
+
+async function changeLight(name, seconds = 25) {
+  if (name === lightMode && !change) return;
+  if (!['golden,dusk', 'dusk,golden'].includes(`${lightMode},${name}`) || !(seconds > 0)) {
+    await applyLight(name);
+    return;
+  }
+  await prepareLight(name);
+  await new Promise((done) => {
+    change = { name, t0: performance.now(), ms: 1000 * seconds, done };
+    dirty = true;
+  });
+}
+
+function stepChange(now) {
+  const t = THREE.MathUtils.clamp((now - change.t0) / change.ms, 0, 1), { name, done } = change;
+  mixDusk(name === 'dusk' ? t : 1 - t);
+  if (t < 1) return;
+  change = null;
+  lightMode = name;
+  activePreset = PRESETS[name];
+  if (gtaoPass) gtaoPass.blendIntensity = 1;
+  updatePasses();
+  if ($('light')) $('light').value = name;
+  done();
+}
+
+// One piece at a time under the evening's lamps: its look is compiled there, and once the graphics chip has it ready the
+// piece is drawn into a tiny picture, because a first drawing is slow as well. Nothing of it is seen.
+const stage = new THREE.Scene();
+const rehearsed = new Set();
+let tiny = null;
+stage.matrixWorldAutoUpdate = false;
+function onStage(o, act) {
+  const m = o.material, { visible, frustumCulled } = o, seen = camera.layers.mask, due = renderer.shadowMap.needsUpdate;
+  const lamps = lampLights.map((light) => light.visible), clear = !night && m.fog === true && CLEAR_AT_NIGHT.has(m.name);
+  stage.children = [hemi, sun, ...lampLights, o];
+  stage.fog = scene.fog;
+  for (const light of lampLights) light.visible = true;
+  Object.assign(o, { visible: true, frustumCulled: false });
+  if (clear) Object.assign(m, { fog: false, needsUpdate: true });
+  camera.layers.enableAll();
+  renderer.shadowMap.needsUpdate = false;
+  renderer.setRenderTarget(tiny);
+  act();
+  renderer.setRenderTarget(null);
+  renderer.shadowMap.needsUpdate = due;
+  camera.layers.mask = seen;
+  if (clear) Object.assign(m, { fog: true, needsUpdate: true });
+  Object.assign(o, { visible, frustumCulled });
+  lampLights.forEach((light, k) => { light.visible = lamps[k]; });
+  stage.children = [];
+}
+
+const nextPicture = () => new Promise((done) => { requestAnimationFrame(done); setTimeout(done, 120); });
+
+async function prepareLight(name) {
+  if ((name !== 'dusk' && name !== 'night') || night) return;
+  await buildChain();
+  if (!composer) return;
+  makeLamps();
+  tiny ??= new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(16, 16) });
+  const todo = [];
+  scene.traverse((o) => {
+    if (!(o.isMesh || o.isPoints) || o === skyDome || (air && o.layers.mask === 1 << air.ASIDE)) return;
+    const look = `${o.material.uuid} ${o.isInstancedMesh === true} ${Boolean(o.instanceColor)}`;
+    const key = /_pane_lit$/.test(o.name) ? o.uuid : look;         // the lit panes are new to the graphics chip, every one
+    if (!rehearsed.has(key)) { rehearsed.add(key); todo.push(o); }
+  });
+  const programs = [];
+  for (const o of todo) {                      // the graphics driver works on several at once, beside the pictures
+    onStage(o, () => {
+      renderer.compile(stage, camera);
+      programs.push(renderer.properties.get(o.material).currentProgram);
+    });
+    await nextPicture();
+  }
+  const until = performance.now() + 15000;     // a program three.js has thrown away never gets ready: no endless wait
+  const waits = (p) => p && p.program && !p.isReady() && performance.now() < until;
+  for (const [k, o] of todo.entries()) {
+    while (waits(programs[k])) await new Promise((done) => setTimeout(done, 15));
+    if (night) return;                         // the evening has come another way
+    onStage(o, () => renderer.render(stage, camera));
+    await nextPicture();
+  }
+  if (!lampPoints || lampPoints.built !== tileVersion) {
+    lampPoints = lampCenters();
+    lampPoints.built = tileVersion;
+  }
+  // the bloom, the stars and the moon once, at no strength
+  if (night || (!todo.length && rehearsed.has(quality))) return;
+  rehearsed.add(quality);
+  bloomPass.strength = 0;
+  bloomPass.enabled = true;
+  if (air) air.rehearse(true);
+  if (quality !== 'high') composer.render();
+  drawPicture(false);
+  if (air) air.rehearse(false);
+  updatePasses();
 }
 
 // ---------------------------------------------------------------- post-processing
@@ -1760,7 +1923,7 @@ function updatePasses() {
   if (!composer) return;
   const day = quality === 'high' && !night;
   gtaoPass.enabled = day;
-  smaaPass.enabled = day;
+  smaaPass.enabled = quality === 'high' && (!night || lightMode !== 'night');
   bloomPass.enabled = night;
   if (air) air.livePass.kept = false;
   dirty = true;
@@ -2583,7 +2746,7 @@ async function boot() {
   syncQualityMenu();
   await applyQuality(quality);     // High loads the post chain; Fast skips it in the day
   const wanted = q.get('light');
-  await applyLight(['noon', 'golden', 'night'].includes(wanted) ? wanted
+  await applyLight(LIGHTS.includes(wanted) ? wanted
     : q.get('time') === 'night' ? 'night' : 'golden');
 
   makeSlots(index);
@@ -2611,7 +2774,7 @@ async function boot() {
 }
 
 // handle for the browser console and for tests
-window.citygen = { THREE, scene, camera, controls, renderer, sun, tiles, slots, toThree, setNight, setLight: applyLight,
+window.citygen = { THREE, scene, camera, controls, renderer, sun, tiles, slots, toThree, setNight, setLight: applyLight, prepareLight, changeLight,
                    applyQuality, showInfo, setCut, get focus() { return focus; }, get light() { return lightMode; },
                    get cut() { return cutZ; }, setWalking, get walker() { return walker; }, get feet() { return feet; },
                    get air() { return air; }, draw: drawPicture,
