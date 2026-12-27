@@ -227,7 +227,11 @@ Entry format:
   stone, moved; lamps and a tree before the arches, left out.
 - **Dusk** (`sky.mjs`, `changeLight`): falls while the guest walks under the last roof. **Speed:** a picture on a full Retina screen 59 to 82 ms -> 27 to 31
   (SPEC "Speed on a full screen"); Fable had asked whether anybody had ever measured that, and nobody had.
-- Not checked: a real phone, the full capital, Blender, the sound by ear, the pace keeper on a visible screen.
+- **Light in the mosques** (`mesh/mosque_lamp.py`): the court was dark in the evening, now a glass lamp hangs in every second arch, a large one in the great
+  arch, and one behind each side of a minaret's gallery. The page's 12 real lamps fade in and out with their distance instead of jumping.
+- **The walk in the full capital:** 555 m would take eight minutes, so it ends behind its last roof (189 m) and a flight round the minaret goes on.
+- Every button tried in the page: start, stop, go on, look aside, walk on alone by key and by button, once more; phone size too.
+- Not checked: a real phone, the sound by ear, the pace keeper on a visible screen.
 
 ## 2026-12-27 - Better cars, people at windows and balconies, little memory (Ali: "bot are you able to create code before so that we dnot use much ram"; "please use max effort helpers")
 - Commits: 1a068c0 (guard, viewer, tiles) and "Better cars, and people at home ..." (see `git log`) | Model: Opus 5.6; two helpers (Opus, max effort) wrote the code, the lead reviewed, built and tested

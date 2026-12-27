@@ -691,6 +691,26 @@ def test_the_visit_goes_from_a_gate_through_the_souks_into_the_great_mosque(worl
     assert visit(SimpleNamespace(cfg=cfg, style=world.style, seed=world.seed), plan, ground) is None
 
 
+def test_a_long_way_to_the_mosque_ends_early_and_goes_on_over_the_roofs(world, plan, ground):
+    """In a big old town the guided walk ends behind its last roof within three minutes; from there the eyes go straight up
+    out of the lane and round the minaret to the last picture, well over every roof."""
+    from citygen.city.visit import _early, flight, visit
+    cfg, v = world.cfg["visit"], visit(world, plan, ground)
+    assert v["flight"] is None and _early(300.0, [[50.0, 80.0]], cfg) is None
+    assert _early(600.0, [[50.0, 80.0], [150.0, 180.0], [300.0, 340.0]], cfg) == 189.0
+    assert _early(600.0, [[150.0, 180.0], [184.0, 300.0]], cfg) == 182.0 and _early(600.0, [], cfg) == cfg["worth"]["walk"]
+    start, cam = v["line"][4], v["above"]["cam"]
+    way = flight(plan, ground, start, cam, cfg)
+    path, look = np.array(way), np.array(v["tower"])
+    assert way == flight(plan, ground, start, cam, cfg) and np.allclose(path[0, :2], start) and np.allclose(path[-1], cam, atol=0.2)
+    assert np.hypot(*(path[:, :2] - look[:2]).T).min() > 30.0 and np.linalg.norm(np.diff(path, axis=0), axis=1).max() < 8.0
+    tree = STRtree([b.footprint for b in plan.buildings])
+    on = path[np.hypot(*(path[:, :2] - start).T) > 0.2]
+    for (x, y, z), k in zip(on[(near := tree.query(shapely.points(on[:, :2]), predicate="dwithin", distance=4.0))[0]], near[1]):
+        b = plan.buildings[int(k)]
+        assert z > float(np.max(ground.height(*np.asarray(b.footprint.exterior.coords).T))) + b.height + 6.0
+
+
 def test_ground_heights_are_the_same_on_both_sides_of_a_tile_edge(ground, plan):
     c = plan.boundary.centroid
     x0 = 512.0 * round(c.x / 512.0)          # a tile edge crossing the city

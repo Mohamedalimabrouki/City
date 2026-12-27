@@ -118,6 +118,7 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/mesh/gates.py` | the old town's walls, towers and city gates as drawn (27 December, `[gates]`): level runs with walk, parapet and merlons, tower heads, three gatehouses, their far look and the "gate" camera; `Ramparts.piers` = the ground the gates take |
 | `citygen/mesh/landmarks.py` | the cathedral and the theatre (prompt 32): portals, rose window, towers, gables, crossing dome, apse; rounded corners, parapet, pavilion, crown, canopy, stage tower |
 | `citygen/mesh/mosque.py` | the mosques: open portals with steps, arcades on old columns, studded gates under two-tone arch stones, buttresses, merlons, ribbed domes, the minaret's tiers; their shapes from afar (lod1) and the "mosque" camera |
+| `citygen/mesh/mosque_lamp.py` | the glass lamp of the mosques (27 December, `[mosque.lamp]`): in every second arch round a court, in the great arch before the hall, in the galleries of the minarets (`mosque.mosque_lamps`); placed after the crowd, so nobody moves |
 | `citygen/mesh/port.py` | the harbor (prompt 34): quay paving and the terrain cells a wall crosses drawn in two parts, quay walls with the wet band and kerb, the rubble breakwater (loft, crest road, crown wall, round head), the lighthouse; kit pieces `bollard`, `fender`, `armour_rock_0..2` and their placements |
 | `citygen/mesh/corniche.py` | the corniche's seafront (prompt 36): promenade paving on the walk's own outline points, curb, sea wall (whitewashed coping band over `quay_wall` stone reaching `foot` m under the ground), flights of steps to the beach |
 | `citygen/mesh/boats.py` | boats (prompt 35): a lofted hull with painted bands; fishing boats `boat_lateen`, `boat_cabin`, `boat_rowing` sharing one hull, the `boat_trawler`; shared helpers `surface`, `prisms`, `flat`, `boxes`, `heap`, `light` |
@@ -1000,6 +1001,10 @@ depends on it. The page (no `view`, `cam` or `walk` in the address) shows the ci
 round it (A*, 0.8 m of air where there is room), `relaxed` makes a band of the steps that keeps 0.55 m from walls, things and people. `Visit.next`
 gives the eyes: 1.5 m/s, slower past a sight and before a bend, at most 0.55 rad a second, one rest before the gate. A drag looks aside and the eyes
 come back, a tap or Escape stops, an arrow key walks on alone. In the court the eyes go to the hall's front, then the picture rises (`above`).
+**In a big old town** (the full capital: 477 m from its nearest gate to the mosque) the walk ends after three minutes, 9 m behind the last roof
+that ends within 260 m (`_early`, `whole` and `out` in `[visit]`), and `flight` draws the way of the eyes from there: 13 m straight up out of the lane,
+toward the minaret and round it on its side away from the sunset, to the same last picture; tested to stay over every roof. "Guided walk" in the
+page's menu starts it again. Dusk falls under the last roof of 30 m or more. During the last picture the page's real lamps are those of the court.
 Tools that take pictures (`ui=0`, a driven browser) get none of it. `mesh/gates.py` keeps lamps and trees out of the strip before each arch.
 
 **Sound (`tools/viewer/sound.mjs`):** everything is made from noise and waves in the browser, no file, no music, no instrument: the sea (louder near

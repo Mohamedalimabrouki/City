@@ -38,6 +38,7 @@ KINDS = frozenset({"mosque_hall", "mosque_court", "minaret"})
 TILT = math.radians(22.0)     # a horseshoe arch goes on this far below its center on each side
 SWELL = 0.06                  # meters a minaret stands proud of its footprint: never in one plane with a wall beside it
 LOW = 1.9                     # meters from a court's floor to the springing of its arches, at least
+CORE = 4.4                    # a minaret wider than this has the core of its stair in the middle of its gallery
 OPEN = (None, None)           # a stretch of a wall from corner to corner
 
 
@@ -115,6 +116,43 @@ def mosque_view(plan, height_fn, cfg: dict) -> dict | None:
     eye, look = site.fr.xy(-0.3 * site.w, site.gallery + 1.0), site.fr.xy(0.05 * site.w, site.front)
     return {name: [round(float(p[0]), 1), round(float(p[1]), 1), round(site.floor + up, 1)]
             for name, p, up in (("cam", eye, 1.7), ("look", look, 4.8))}
+
+
+def mosque_lamps(b, group: tuple, height_fn, cfg: dict, seed: int = 0, kept=()) -> list:
+    """[(x, y, z, yaw, scale)] of the hooks of the glass lamps in building b of a mosque's `group`: the court's and those in
+    the gallery of a minaret."""
+    lamps = {"mosque_court": _court_lamps, "minaret": _gallery_lamps}.get(b.kind)
+    if lamps is None or not cfg.get("lamp"):
+        return []
+    return [(float(x), float(y), float(z), math.atan2(-fr.n[1], -fr.n[0]), float(k))
+            for fr, s, d, z, k in lamps(Site(group, height_fn, cfg, seed, kept)) for x, y in fr.xy(np.atleast_1d(s), d)]
+
+
+def _court_lamps(site: Site) -> list:
+    """[(frame, s, d, z, scale)]: in the crown of every `every`th arch of the arcades, counted from the middle of each
+    side, and of the great arch before the hall's door, a large one."""
+    lamp, out = site.cfg["lamp"], []
+    sides, spring, impost = _arcades(site)
+    rise, (wide, most) = (1.0 + math.sin(TILT)) / (2.0 * math.cos(TILT)), (float(v) for v in lamp["scale"])
+    for fr, _half, _gap, runs in sides:
+        s, w = np.concatenate([run[2] for run in runs]), runs[0][3]
+        nth = np.round((np.abs(s) - np.abs(s).min()) / (w + impost)).astype(int)
+        out.append((fr, s[nth % int(lamp["every"]) == 0], site.arcade / 2, spring + rise * w, min(max(w / wide, 1.0), most)))
+    front = _frame(site.fr.xy(0.0, site.front - site.gallery), -site.fr.n)
+    middle = 0.5 * (site.arcade - float(site.cfg["hall"]["porch_proud"]))
+    return out + [(front, 0.0, middle, site.floor + _great_arch(site)[1], lamp["great"])]
+
+
+def _gallery_lamps(site: Site) -> list:
+    """The same for a minaret: behind an arch of each side of its gallery, or in the middle of a small one."""
+    top, m = site.tower_top, site.cfg["minaret"]
+    walls = _walls(_ring(site.tower.footprint.buffer(SWELL, join_style="mitre")))
+    middles, w, sill, crown = _arches(walls[0].half, top - float(m["tiers"][2]) * site.tower.height, top, m)
+    k = min(w / 0.9, (crown - sill) / 1.5, float(site.cfg["lamp"]["great"]))
+    z, side = min(crown - 0.25 * (crown - sill) + 0.85 * k, top - 0.4), 2 * walls[0].half
+    if side <= CORE:
+        return [(walls[0].fr, 0.0, side / 2, z, k)]
+    return [(wall.fr, middles[len(middles) // 2], 0.22 * side, z, k) for wall in walls]
 
 
 def ways_in(plan, height_fn, cfg: dict) -> list:
@@ -966,6 +1004,13 @@ def _front(mb: MeshBuilder, site: Site, wall: Wall, top: float, roof: float) -> 
     _crown(mb, wall, top, roof, thick, b.wall, cfg["stone"], [(None, -site.porch), (site.porch, None)])
 
 
+def _great_arch(site: Site) -> tuple:
+    """(width, height above the floor) of the great arch before the hall's door."""
+    h = site.cfg["hall"]
+    w = float(h["porch_arch"][0]) * 2 * site.porch
+    return w, min(float(h["porch_arch"][1]) * w, site.hall_top + float(h["porch_rise"]) - site.floor - 0.35 * w)
+
+
 def _porch(mb: MeshBuilder, site: Site, roof: float) -> float:
     """The great arch in the middle of the hall's front: a bay of the gallery raised over the hall's roof, with the
     court's dome on it. Returns the depth where it ends."""
@@ -974,8 +1019,7 @@ def _porch(mb: MeshBuilder, site: Site, roof: float) -> float:
     half, t, g = site.porch, site.arcade, site.gallery
     fr = _frame(site.fr.xy(0.0, site.front - g), -site.fr.n)
     proud, top = float(h["porch_proud"]), site.hall_top + float(h["porch_rise"])
-    w = float(h["porch_arch"][0]) * 2 * half
-    crown = min(float(h["porch_arch"][1]) * w, top - site.floor - 0.35 * w)
+    w, crown = _great_arch(site)
     segs = int(h["porch_stones"])
     head, zc, r = _head(w, crown, segs)
     head, c = head + [0.0, site.floor], np.array([0.0, site.floor + zc])
@@ -1260,19 +1304,23 @@ def _blind(mb: MeshBuilder, site: Site, wall: Wall, z0: float, z1: float, m: dic
     _faces(mb, wall.fr, 0.0, box(-wall.half, z0, wall.half, z1).difference(shapely.union_all(cuts)), b.wall)
 
 
+def _arches(half: float, z0: float, z1: float, m: dict) -> tuple:
+    """(middles, width, sill, crown) of the gallery's arches on a side of a minaret that is 2 * `half` m wide."""
+    side = 2 * half
+    n = 3 if side > 5.6 else 2 if side > CORE else 1
+    post, room = 0.075 * side, side * (1.0 - 2.0 * float(m["margin"]))
+    sill, crown = z0 + 0.22 * (z1 - z0), z1 - 0.2 * (z1 - z0)
+    w = min((room - (n - 1) * post) / n, 0.5 * side, 0.8 * (crown - sill))            # never a squat arch
+    return [(i - (n - 1) / 2) * (w + post) for i in range(n)], w, sill, crown
+
+
 def _loggia(mb: MeshBuilder, site: Site, wall: Wall, z0: float, z1: float, m: dict) -> None:
     """One side of the gallery at the top of the shaft: open horseshoe arches over a breast wall."""
-    b, side = site.tower, 2 * wall.half
-    n = 3 if side > 5.6 else 2 if side > 4.4 else 1
-    t = 0.11 * side
-    half = wall.half * (1.0 - 2.0 * float(m["margin"]))
-    post = 0.075 * side
-    sill, crown = z0 + 0.22 * (z1 - z0), z1 - 0.2 * (z1 - z0)
-    w = min((2 * half - (n - 1) * post) / n, 0.5 * side, 0.8 * (crown - sill))        # never a squat arch
-    head = _head(w, crown, int(m["segments"]) - (n == 1))[0]
+    b, t = site.tower, 0.22 * wall.half
+    middles, w, sill, crown = _arches(wall.half, z0, z1, m)
+    head = _head(w, crown, int(m["segments"]) - (len(middles) == 1))[0]
     cuts = []
-    for i in range(n):
-        s = (i - (n - 1) / 2) * (w + post)
+    for s in middles:
         line = np.vstack([[s + w / 2, sill], head + [s, 0.0], [s - w / 2, sill], [s + w / 2, sill]])
         _reveal(mb, wall.fr, line, 0.0, t, b.wall)
         cuts.append(Polygon(line))
@@ -1288,7 +1336,10 @@ def _loggia_inside(mb: MeshBuilder, site: Site, ring: np.ndarray, z0: float, z1:
     room = Polygon(ring).buffer(-0.11 * side, join_style="mitre")
     _cap(mb, room, z0 + 0.1, site.cfg["gallery_floor"])
     _cap(mb, room, z1 - 0.4, b.wall, up=False)
-    if side > 4.4:
+    for fr, s, d, z, _ in _gallery_lamps(site) if site.cfg.get("lamp") else ():      # what its lamps hang from
+        if z1 - 0.4 - z > 0.05:
+            _box(mb, fr, s - 0.012, s + 0.012, d - 0.012, d + 0.012, z, z1 - 0.4, "iron")
+    if side > CORE:
         core = orient(Polygon(ring).buffer(-0.33 * side, join_style="mitre"), sign=1.0)
         add_walls(mb, core.exterior.coords, z0 + 0.1, z1 - 0.4, b.wall, z0)
 

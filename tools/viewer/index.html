@@ -166,6 +166,7 @@
         <option value="high">High</option>
         <option value="fast">Fast</option>
       </select>
+      <button id="tour" class="glass pill" type="button" hidden>Guided walk</button>
       <button id="walk" class="glass pill" type="button" aria-pressed="false">Walk</button>
       <button id="shadows" class="glass pill" type="button" aria-pressed="true">Shadows on</button>
       <button id="sound" class="glass pill" type="button" aria-pressed="true">Sound on</button>
@@ -1832,18 +1833,32 @@ function lampCenters() {
   return pts;
 }
 
-// the lamps closest to what the camera looks at get real lights; the rest only glow
+// The lamps closest to what the camera looks at get real lights; the rest only glow. The farthest of them is dark and the next
+// ones are dim, so that no light jumps on or off while one walks.
+let lampsRound = null;          // the place they are near to instead (the visit's last picture)
 function placeLampLights() {
   if (!lampLights.length) return;
   if (!lampPoints || lampPoints.built !== tileVersion) {
     lampPoints = lampCenters();
     lampPoints.built = tileVersion;
   }
-  const t = controls.target;
-  const near = lampPoints.map((p) => [p.distanceToSquared(t), p]).sort((a, b) => a[0] - b[0]).slice(0, LAMP_LIGHTS);
+  const t = lampsRound || controls.target, near = [];           // the nearest first
+  if (lampPoints.round && lampPoints.round.distanceToSquared(t) < 0.02) return;
+  lampPoints.round = t.clone();
+  for (const p of lampPoints) {
+    const d = p.distanceTo(t);
+    if (near.length === LAMP_LIGHTS && d >= near[LAMP_LIGHTS - 1].d) continue;
+    let k = near.length;
+    while (k > 0 && near[k - 1].d > d) k--;
+    near.splice(k, 0, { d, p });
+    if (near.length > LAMP_LIGHTS) near.pop();
+  }
+  const far = near.length < LAMP_LIGHTS ? Infinity : near[LAMP_LIGHTS - 1].d;
   lampLights.forEach((light, k) => {
     light.visible = k < near.length;
-    if (light.visible) light.position.copy(near[k][1]);
+    light.userData.share = far === Infinity ? 1 : light.visible ? THREE.MathUtils.smoothstep((far - near[k].d) / far, 0, 0.3) : 0;
+    light.intensity = shine.lamp * light.userData.share;
+    if (light.visible) light.position.copy(near[k].p);
   });
 }
 
@@ -1863,6 +1878,7 @@ function switchLamps(on) {
   document.body.classList.toggle('night', on);
   if (on) makeLamps();
   for (const light of lampLights) light.visible = on;
+  if (lampPoints) lampPoints.round = null;
   for (const o of nightOnly) o.visible = on;
   const late = shadowLate;
   hideTinyEverywhere();
@@ -1873,7 +1889,7 @@ function switchLamps(on) {
 function letShine(v) {
   shine = v;
   for (const m of sharedMaterials.values()) glow(m);
-  for (const light of lampLights) light.intensity = night ? v.lamp : 0;
+  for (const light of lampLights) light.intensity = night ? v.lamp * (light.userData.share ?? 1) : 0;
   if (bloomPass) bloomPass.strength = v.bloom;
   if (air) air.uniforms.airLit.value = night ? v.lit : 0;
 }
@@ -3019,8 +3035,8 @@ for (const type of ['pointerdown', 'wheel', 'keydown']) {
   }, { capture: true, passive: true });
 }
 
-function openOverTheTown(index) {
-  const town = indexView(index, 'old_town');
+function openOverTheTown() {
+  const town = overview;
   if (route) {
     showTitle('', 'Take the walk', 'Look round alone');
     prepareVisit().catch((err) => console.error(err));
@@ -3100,10 +3116,12 @@ setInterval(listen, 400);
 // One button walks a guest from a gate of the old town through its souks into the court of the Great Mosque and lifts them
 // over the roofs at last, in three minutes. The generator chose the way (tiles/index.json `visit`), visit.mjs walks it.
 // A drag looks aside, a tap (or Escape) stops, an arrow key walks on alone from there.
-const VISIT = { come: 7000, over: 34, look: 6, rise: 15, hint: 9000, back: 1.8, dusk: 25 };   // ms down to the gate and m above the straight way;
-                                              // seconds in the court and of the last rise; ms the hint stays; seconds until the
-                                              // eyes turn back after a drag; seconds until it is dusk
+const VISIT = { come: 7000, over: 34, look: 6, rise: 15, over_roofs: 17, hint: 9000, back: 1.8, dusk: 25 };   // ms down to the gate and m above
+                                              // the straight way; seconds in the court and of the last rise; m/s of a flight over the
+                                              // roofs instead; ms the hint stays; seconds until the eyes turn back after a drag;
+                                              // seconds until it is dusk
 let route = null;                             // the index's `visit`
+let overview = null;                          // the camera over the old town, where the visit begins
 let visit = null;                             // { walk, phase, t, yaw, pitch, aside, ... } while a guest is on the way
 
 function showTitle(line, first, second) {
@@ -3140,12 +3158,17 @@ function prepareVisit() {
 async function takeVisit() {
   hideTitle(true);
   walking = false;
+  lampsRound = null;
   controls.enabled = false;
   if (lightMode !== 'golden') await applyLight('golden');
   await needWalker();
   const [first, gateway] = route.line.map(([x, y]) => toThree(x, y, 0)), start = walker.land(first.x, first.z, 5);
   if (!start) return leaveVisit(false);
   const gate = new THREE.Vector3(gateway.x, start.y + 6, gateway.z), eyes = new THREE.Vector3(start.x, start.y + 1.62, start.z);
+  if (overview && camera.position.y < start.y + 25) {          // from down in a lane: a cut, not a way through walls and roofs
+    camera.position.copy(toThree(...overview.cam));
+    controls.target.copy(toThree(...overview.look));
+  }
   glide = { from: camera.position.clone(), to: eyes, look: controls.target.clone(), ahead: gate, over: new THREE.Vector3(0, VISIT.over, 0),
             t0: performance.now(), ms: calm ? 1 : VISIT.come };
   visit = { phase: 'come', aside: { yaw: 0, pitch: 0, until: 0 }, t: 0, paced: 0, dusk: false };
@@ -3182,37 +3205,59 @@ function stepVisit(now) {
     Object.assign(v, { x: eyes.x, y: eyes.y, z: eyes.z, yaw: eyes.yaw, pitch: eyes.pitch });
     feet = { x: v.x, y: v.y - v.walk.eye, z: v.z };
     pace(v.walk.at - before, false);
-    const roof = (route.roofs || []).at(-1);          // under the last roof, where nobody sees the sky, the evening begins
+    const roofs = route.roofs || [], roof = roofs.filter(([a, b]) => b - a >= 30).at(-1) || roofs.at(-1);
+    // under the last long roof, where nobody sees the sky, the evening begins
     if (roof && !v.dusk && v.walk.along > roof[0] + 2) {
       v.dusk = true;
       changeLight('dusk', VISIT.dusk).catch((err) => console.error(err));
     }
+    if (v.walk.done && route.flight) return startRise(v);
     if (v.walk.done) Object.assign(v, { phase: 'look', t: 0 });
   } else if (v.phase === 'look') {                  // in the court: the eyes go to the hall's front
     v.t += dt;
     const to = toThree(...route.look), goal = Math.atan2(to.x - v.x, to.z - v.z), k = 1 - Math.exp(-0.9 * dt);
     v.yaw += Math.atan2(Math.sin(goal - v.yaw), Math.cos(goal - v.yaw)) * k;
     v.pitch += (Math.atan2(to.y - v.y, Math.hypot(to.x - v.x, to.z - v.z)) - v.pitch) * k;
-    if (v.t > VISIT.look) {
-      if (!route.above) return endVisit();
-      const { cam, look } = route.above, from = new THREE.Vector3(v.x, v.y, v.z);
-      Object.assign(v, { phase: 'rise', t: 0, from, to: toThree(...cam), last: toThree(...look),
-                         first: from.clone().add(new THREE.Vector3(Math.sin(v.yaw), Math.tan(v.pitch), Math.cos(v.yaw)).multiplyScalar(30)) });
-      feet = null;
-    }
-  } else if (v.phase === 'rise') {                  // straight up first, then back over the roofs
-    v.t += dt;
-    const k = Math.min(v.t / VISIT.rise, 1), eased = k * k * (3 - 2 * k), up = 1 - (1 - eased) ** 1.8;
-    camera.position.set(v.from.x + (v.to.x - v.from.x) * eased ** 1.4, v.from.y + (v.to.y - v.from.y) * up, v.from.z + (v.to.z - v.from.z) * eased ** 1.4);
-    controls.target.lerpVectors(v.first, v.last, eased);
-    camera.lookAt(controls.target);
-    return k < 1 || endVisit();
-  }
+    if (v.t > VISIT.look) return startRise(v);
+  } else if (v.phase === 'rise') return stepRise(v, dt);
   const yaw = v.yaw + v.aside.yaw, pitch = THREE.MathUtils.clamp(v.pitch + v.aside.pitch, -1.3, 1.3);
   camera.position.set(v.x, v.y, v.z);
   controls.target.set(v.x + 4 * Math.sin(yaw) * Math.cos(pitch), v.y + 4 * Math.sin(pitch), v.z + 4 * Math.cos(yaw) * Math.cos(pitch));
   camera.lookAt(controls.target);
   return true;
+}
+
+// The last picture: out of the court, or out of a lane of a big old town, up over the evening roofs to the minaret and the sea.
+function startRise(v) {
+  if (!route.above) return endVisit();
+  const { cam, look } = route.above, from = new THREE.Vector3(v.x, v.y, v.z);
+  const yaw = v.yaw + v.aside.yaw, pitch = THREE.MathUtils.clamp(v.pitch + v.aside.pitch, -1.3, 1.3);
+  Object.assign(v, { phase: 'rise', t: 0, from, to: toThree(...cam), last: toThree(...look),
+                     first: from.clone().add(new THREE.Vector3(Math.sin(yaw), Math.tan(pitch), Math.cos(yaw)).multiplyScalar(30)) });
+  v.tower = toThree(...route.tower);
+  lampsRound = toThree(...route.court, from.y).lerp(v.tower, 0.5);               // the lamps of the court and of the minaret's gallery
+  if (route.flight) {
+    v.path = new THREE.CatmullRomCurve3([from, ...route.flight.slice(1).map((p) => toThree(...p))]);
+    v.path.arcLengthDivisions = 600;
+  }
+  feet = null;
+  return true;
+}
+
+function stepRise(v, dt) {
+  const { from, to, path } = v;
+  v.t += dt;
+  const k = Math.min(v.t / (path ? path.getLength() / VISIT.over_roofs : VISIT.rise), 1), eased = k * k * (3 - 2 * k);
+  if (path) {                                       // out of the lane, to the minaret and round it, the eyes on its top
+    path.getPointAt(eased, camera.position);
+    controls.target.lerpVectors(v.first, v.tower, THREE.MathUtils.smootherstep(k, 0.04, 0.42)).lerp(v.last, THREE.MathUtils.smootherstep(k, 0.6, 1));
+  } else {                                          // straight up first, then back over the roofs
+    const up = 1 - (1 - eased) ** 1.8, on = eased ** 1.4;
+    camera.position.set(from.x + (to.x - from.x) * on, from.y + (to.y - from.y) * up, from.z + (to.z - from.z) * on);
+    controls.target.lerpVectors(v.first, v.last, eased);
+  }
+  camera.lookAt(controls.target);
+  return k < 1 || endVisit();
 }
 
 function endVisit() {
@@ -3230,7 +3275,7 @@ function pauseVisit() {
 
 function leaveVisit(alone) {                  // back to the page as it was: walking on from here, or flying
   const at = feet;
-  visit = glide = null;
+  visit = glide = lampsRound = null;
   controls.enabled = true;
   hideTitle(false);
   if (alone && at) walkFrom(at);
@@ -3243,15 +3288,17 @@ $('take').addEventListener('click', () => {
     hideTitle(true);
     visit.phase = visit.was;
   } else if (visit) {                         // at the end: down again into the court
-    const { x, y, z, eye } = { ...visit.walk.steps[visit.walk.steps.length - 1], eye: 0 };
-    feet = { x, y: y + eye, z };
+    const court = route.flight && toThree(...route.court, 0), last = visit.walk.steps[visit.walk.steps.length - 1];
+    feet = (court && walker.land(court.x, court.z, 6)) || { x: last.x, y: last.y, z: last.z };
     leaveVisit(true);
-  } else takeVisit().catch((err) => { console.error(err); leaveVisit(false); });
+  } else beginVisit();
 });
+const beginVisit = () => takeVisit().catch((err) => { console.error(err); leaveVisit(false); });
+$('tour').addEventListener('click', () => { $('tour').blur(); beginVisit(); });
 $('alone').addEventListener('click', () => {
   if (visit && visit.phase === 'over') {
     visit = null;
-    takeVisit().catch((err) => { console.error(err); leaveVisit(false); });
+    beginVisit();
   } else if (visit) leaveVisit(true);
   else hideTitle(false);
 });
@@ -3297,6 +3344,8 @@ async function boot() {
     interior = inside;
     setupInterior(index, viewGiven);
   }
+  $('tour').hidden = !route || Boolean(interior);
+  overview = indexView(index, 'old_town');
   const view = initialView(index);
   applyView(view.cam, view.look);
   if (interior) setCut(q.get('cut'), !viewGiven);   // cut=... alone: orbit round that floor
@@ -3322,7 +3371,7 @@ async function boot() {
   const pick = (q.get('pick') || '').split(',').map(Number);
   if (pick.length === 2 && pick.every(Number.isFinite)) await showInfo(pick[0], pick[1]);
   if (q.get('walk') === '1') await setWalking(true);
-  else if (!viewGiven && !PICTURES) openOverTheTown(index);
+  else if (!viewGiven && !PICTURES) openOverTheTown();
   loadDone = true;
   dirty = true;
   updateHud();

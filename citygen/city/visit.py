@@ -3,7 +3,9 @@
 The viewer walks a guest along it (tools/viewer/visit.mjs). It is read off the finished plan: along the street graph
 (export/streets.py), from every gate in the town wall, the way where a meter costs least, and a meter of souk costs less
 than a meter of lane, one under a souk's roof less still (`[visit]` in defaults.toml). Of these ways the one that shows
-most is taken: souks, roofs, the gate that faces the new town. Nothing in the plan or in a tile depends on it.
+most is taken: souks, roofs, the gate that faces the new town. In a big old town, where every gate is far from the
+mosque, one walks for three minutes and is lifted over the roofs for the rest. Nothing in the plan or in a tile
+depends on it.
 """
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ import heapq
 import math
 
 import numpy as np
+import shapely
 from shapely.geometry import LineString, Point
 from shapely.ops import substring
 
@@ -22,8 +25,9 @@ from .covered import Covers
 
 def visit(world, plan, ground) -> dict | None:
     """The walk for the viewer, or None without a town wall, a great mosque with a court or a way between them:
-    {"city", "city_ar", "gate", "mosque", "length", "line": [[x, y], ...], "roofs": [[from, to], ...] in meters along the line, "look": what
-    one sees at its end, "above": {"cam", "look"}, the last picture over the roofs}."""
+    {"city", "city_ar", "gate", "mosque", "length", "line": [[x, y], ...], "roofs": [[from, to], ...] in meters along the line, "court":
+    [x, y] in the mosque's court, "look": what one sees there, "above": {"cam", "look"}, the last picture over the roofs, "tower":
+    [x, y, z] near the top of its minaret, "flight": None, or where the line ends before the mosque `flight`}."""
     cfg = world.cfg.get("visit")
     mosque = next((m for m in plan.landmarks if m.kind == "mosque"), None)
     if cfg is None or mosque is None or plan.medina is None or not plan.medina.contains(Point(mosque.x, mosque.y)):
@@ -41,15 +45,67 @@ def visit(world, plan, ground) -> dict | None:
     if not found:
         return None
     _, gate, line, look = max(found, key=lambda f: f[:2])
+    court, end = line.coords[-1], _early(line.length, ways.roofs(line), cfg)
+    line, above = line if end is None else substring(line, 0.0, end), _above(plan, ground, cfg["above"])
     return {"city": plan.settlement.name, "city_ar": getattr(plan.settlement, "name_ar", "") or "", "gate": gate,
             "mosque": mosque.name, "length": round(line.length, 1),
             "line": np.round(np.asarray(line.coords), 1).tolist(), "roofs": ways.roofs(line),
-            "look": [round(v, 1) for v in look], "above": _above(plan, ground, cfg["above"])}
+            "court": [round(float(v), 1) for v in court], "look": [round(v, 1) for v in look], "above": above,
+            "tower": _tower(plan, ground, cfg["flight"]) if above else None,
+            "flight": flight(plan, ground, line.coords[-1], above["cam"], cfg) if end is not None and above else None}
+
+
+def _early(length: float, roofs: list, cfg: dict) -> float | None:
+    """Meters along a long way where the walk ends: `out` m behind the last roof that ends before `walk` m, and before
+    the next one; at `walk` m without such a roof. None for a way that is short enough to walk all of it."""
+    walk = float(cfg["worth"]["walk"])
+    if length <= float(cfg["whole"]):
+        return None
+    ends = [b for _, b in roofs if b + float(cfg["out"]) <= walk]
+    if not ends:
+        return walk
+    after = min((a for a, _ in roofs if a >= ends[-1]), default=math.inf)
+    return min(ends[-1] + float(cfg["out"]), (ends[-1] + after) / 2)
+
+
+def _minaret(plan):
+    """The highest minaret of a city, or None."""
+    return max((b for b in plan.buildings if b.kind == "minaret"), key=lambda b: b.height, default=None)
+
+
+def _tower(plan, ground, cfg: dict) -> list:
+    """[x, y, z] in that minaret, at the share `top` of its height."""
+    b = _minaret(plan)
+    x, y = b.footprint.centroid.coords[0]
+    return [round(float(v), 1) for v in (x, y, float(ground.height(x, y)) + float(cfg["top"]) * b.height)]
+
+
+def flight(plan, ground, start, cam, cfg: dict) -> list:
+    """The way of the eyes from the end of a walk, out of the lane and over the roofs to the last picture at `cam`: [[x, y, z], ...],
+    while they look at the minaret. It goes straight up between the walls, then toward the minaret and round it, on the side
+    where it stands before the evening sky if that is not much longer."""
+    c, m = cfg["flight"], np.array(_minaret(plan).footprint.centroid.coords[0])
+    (ra, a), (rb, b) = ((math.hypot(*v), math.atan2(v[1], v[0])) for v in (np.asarray(start) - m, np.asarray(cam[:2]) - m))
+    turn = (b - a + math.pi) % (2 * math.pi) - math.pi
+    shade = math.radians(270.0 - float(cfg["above"]["sunset"]))             # from the minaret, away from the evening sun
+    if abs(turn) > math.radians(float(c["either"])) and math.cos(a + turn / 2 - shade) < 0.0:
+        turn -= math.copysign(2 * math.pi, turn)
+    u = np.linspace(0.0, 1.0, 400)
+    r, t = rb + (ra - rb) * (1.0 - u) ** 1.6, a + turn * (u * u * (3.0 - 2.0 * u)) ** 1.2
+    way = LineString(np.column_stack([m[0] + r * np.cos(t), m[1] + r * np.sin(t)]))
+    foot = float(ground.height(*start)) + float(c["eye"])
+    clear, high = foot + float(c["clear"]), max(float(cam[2]), foot + float(c["clear"]))
+    s = np.linspace(0.0, way.length, max(int(round(way.length / float(c["step"]))), 2) + 1)
+    xy = shapely.get_coordinates(shapely.line_interpolate_point(way, s))
+    z = clear + (high - clear) * (1.0 - np.exp(-s / float(c["climb"]))) / (1.0 - math.exp(-way.length / float(c["climb"])))
+    up = np.arange(foot, clear, float(c["step"]))
+    path = np.vstack([np.column_stack([np.tile(xy[0], (len(up), 1)), up]), np.column_stack([xy, z])])
+    return np.round(path, 1).tolist()
 
 
 def _above(plan, ground, cfg: dict) -> dict | None:
     """The last picture: over the roofs, past the minaret and out to sea; without a sea, to where the sun goes down."""
-    tower = max((b for b in plan.buildings if b.kind == "minaret"), key=lambda b: b.height, default=None)
+    tower = _minaret(plan)
     if tower is None:
         return None
     x, y = tower.footprint.centroid.x, tower.footprint.centroid.y

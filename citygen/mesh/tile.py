@@ -40,7 +40,7 @@ from .builder import (Foot, MeshBuilder, add_arch, add_battlement, add_cap, add_
 from .gates import KINDS as RAMPART_KINDS, ramparts_of
 from .gltf import write_glb
 from .landmarks import landmark_mesh
-from .mosque import KINDS as MOSQUE_KINDS, kept_spots, mosque_group, mosque_mesh, mosque_table
+from .mosque import KINDS as MOSQUE_KINDS, kept_spots, mosque_group, mosque_lamps, mosque_mesh, mosque_table
 from .station import forecourt_skirt, keep_off, rail_meshes, rail_zone, station_mesh
 from .corniche import front_meshes
 from .port import (armour_placements, breakwater_meshes, ground_masks, keep_zone, quay_placements, split_cells,
@@ -902,6 +902,7 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
         plain = [int(k) for k in owned if plan.buildings[int(k)].kind not in PAVED_KINDS | STATION_KINDS | LANDMARK_KINDS]
         under = dict(zip(plain, ring_heights(tc.ground, [plan.buildings[k] for k in plain])))
         feet = tc.bases[ci].feet(plain)
+        hung: list = []                                         # lamps in the mosques' arches and galleries
         for k in owned:
             b = plan.buildings[int(k)]
             if b.kind in PAVED_KINDS:
@@ -927,8 +928,11 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
             if ramparts is not None and b.kind in RAMPART_KINDS:    # walls and towers with battlements (mesh/gates.py)
                 ramparts.building(mb, int(k))
             elif group[0] is not None:                          # portals, arcades and relief (mesh/mosque.py)
-                mosque_mesh(mb, b, group, tc.height, tc.mosques, tc.world.seed,
-                            kept_spots(dresser, street_tree, group), street_tree)
+                kept = kept_spots(dresser, street_tree, group)
+                mosque_mesh(mb, b, group, tc.height, tc.mosques, tc.world.seed, kept, street_tree)
+                if dresser is not None:
+                    hung += [Placement("mosque_lamp", x, y, z, yaw, on_ground=False, scale=k)
+                             for x, y, z, yaw, k in mosque_lamps(b, group, tc.height, tc.mosques, tc.world.seed, kept)]
             else:
                 building_mesh(mb, b, tc.height, plinth=plinth, frontage=frontage, roofs=roofs, ground_z=under[int(k)])
             if dresser is not None:
@@ -979,6 +983,7 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
             placements[:] = dresser.under_roofs(placements)   # nothing pierces a souk roof (prompt 31)
         if dresser is not None and dresser.world.style.get("people"):     # people in the streets (prompt 29)
             placements += dresser.crowd().people(tile, placements, centers, tile_bytes(tc.kit, mb, placements))
+        placements += hung                                  # after the crowd, which makes room for what a tile weighs
         if zone is not None:                                # nothing stands on the tracks (prompt 33)
             placements[:] = keep_off(placements, zone, tc.kit)
         if ramparts is not None:                            # nor in the stone of a city gate, no lamp before its arch

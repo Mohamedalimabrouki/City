@@ -60,7 +60,7 @@ CITY_GROUPS = {"door": "doors", "window": "windows", "balcony": "windows", "arca
 CITY_BUILDINGS = {"medina-house": (("house",), "medina", 8), "medina-domed-house": (("domed",), "medina", 3),
                   "colonial-block": (("apartments",), "colonial", 6), "modern-block": (("apartments",), "modern", 4),
                   "port-shed": (("shed",), "port", 2), "marabout": (("marabout",), "cemetery", 2),
-                  "minaret": (("minaret",), None, 4), "mosque-hall": (("mosque_hall",), None, 4),
+                  "minaret": (("minaret",), None, 4),
                   "medina-tower": (("tower",), "medina", 2), "kasbah-gate": (("kasbah_gate",), "medina", 1),
                   "kasbah-palace": (("kasbah_palace",), "medina", 1), "cathedral": (("cathedral",), "colonial", 1),
                   "theatre": (("theatre",), "colonial", 1), "station": (("station",), "port", 1)}
@@ -226,12 +226,26 @@ def turned(q: np.ndarray, v: np.ndarray) -> np.ndarray:
     return v + q[3] * u + np.cross(q[:3], u)
 
 
+def stood(pos: np.ndarray, nrm: np.ndarray, nx: float, ny: float) -> tuple:
+    """A building turned so that its front, which looks to (nx, ny) on the map, looks to -Z, without the buried foot of its walls."""
+    turn = np.arctan2(nx, ny)
+    q = np.array([0.0, np.sin(turn / 2), 0.0, np.cos(turn / 2)])
+    pos, nrm = turned(q, pos), turned(q, nrm)
+    low = float(np.median(pos[pos[:, 1] < pos[:, 1].min() + 0.9][:, 1])) if len(pos) else 0.0
+    pos[:, 1] = np.maximum(pos[:, 1], min(low, pos[:, 1].min() + 0.6))
+    return pos, nrm
+
+
 def city_buildings(paint_of) -> list:
-    """Some whole buildings of the small city (`build --quick`), each with its doors, windows and shops, front to -Z."""
+    """Some whole buildings of the small city (`build --quick`), each with its doors, windows and shops, front to -Z; its
+    gates, and its mosques with their lamps."""
+    from citygen.city.dressing import Placement
     from citygen.city.massing import outline
     from citygen.interior.context import city_plan, load_build
     from citygen.interior.outside import Outside
     from citygen.mesh.builder import MeshBuilder
+    from citygen.mesh.gates import ramparts_of
+    from citygen.mesh.mosque import KINDS, mosque_group, mosque_lamps, mosque_mesh, mosque_table
     from citygen.mesh.tile import building_mesh, instance_groups
 
     class Bare:
@@ -240,8 +254,43 @@ def city_buildings(paint_of) -> list:
 
     ctx = load_build(ROOT / "output" / "bodjantouna-42")
     plan, style = city_plan(ctx), ctx.world.style
-    paint = paint_of(ctx.kit.materials)
+    paint, mosques, ramparts = paint_of(ctx.kit.materials), mosque_table(style), ramparts_of(ctx.world, plan, ctx.ground)
     out = []
+
+    def whole(name: str, draw, placements: list, x: float, y: float, nx: float, ny: float, source: str) -> None:
+        """What `draw` puts into a mesh round (x, y) and the kit pieces of `placements`, as one piece of the folder."""
+        mb = MeshBuilder(origin=(x, y))
+        draw(mb)
+        pos, nrm, col = ([a] for a in painted(mb.gltf_parts(), paint))
+        for g in instance_groups(Bare(ctx.kit), placements, x, y):
+            p, n, c = painted(g["parts"], paint)
+            for t, r, s in zip(g["t"], g["r"], g["s"]):
+                pos.append(turned(r, p * s) + t)
+                nrm.append(turned(r, n / s))
+                col.append(c)
+        pos, nrm = stood(np.concatenate(pos), np.concatenate(nrm), nx, ny)
+        out.append((name, "buildings", pos, nrm, np.concatenate(col), source))
+
+    def lamps(b, group: tuple) -> list:
+        return [Placement("mosque_lamp", x, y, z, yaw, on_ground=False, scale=k)
+                for x, y, z, yaw, k in mosque_lamps(b, group, ctx.ground.height, mosques, ctx.world.seed)]
+
+    def mosque(name: str, k: int) -> None:
+        """A whole mosque, from its hall k; the front is the side one comes in from."""
+        group = mosque_group(plan.buildings, k)
+        parts = [b for b in group if b is not None]
+        (x, y), last = group[0].footprint.centroid.coords[0], parts[-1].footprint.centroid
+        way = np.array([last.x - x, last.y - y]) / max(np.hypot(last.x - x, last.y - y), 1e-9)
+        draw = lambda mb: [mosque_mesh(mb, b, group, ctx.ground.height, mosques, ctx.world.seed) for b in parts]
+        whole(name, draw, [p for b in parts for p in lamps(b, group)], x, y, *way, f"building {k} of {plan.settlement.name}")
+
+    halls = sorted((k for k, b in enumerate(plan.buildings) if b.kind == "mosque_hall"), key=lambda k: -plan.buildings[k].footprint.area)
+    great = [k for k in halls if mosque_group(plan.buildings, k)[1] is not None]
+    for name, ks in (("mosque-great", great), ("mosque-of-a-quarter", [k for k in halls if k not in great][:3])):
+        for m, k in enumerate(ks):
+            mosque(f"{name}-{m + 1}", k)
+    for m, g in enumerate(ramparts.gates if ramparts else ()):
+        whole(f"city-gate-{m + 1}", lambda mb: ramparts.gatehouse(mb, g), [], g.x, g.y, *g.n, f"a gate of {plan.settlement.name}")
     for name, (kinds, district, count) in CITY_BUILDINGS.items():
         ks = [k for k, b in enumerate(plan.buildings) if b.kind in kinds and district in (None, plan.districts[b.district].kind)]
         areas = np.array([plan.buildings[k].footprint.area for k in ks])
@@ -252,30 +301,22 @@ def city_buildings(paint_of) -> list:
             rich = {k: len(Outside(ctx, plan, k).placements) for k in usual[::max(1, len(usual) // 60)]}
             picked = sorted(sorted(rich, key=lambda k: (-rich[k], k))[:count])
         for m, k in enumerate(picked):
-            o, b = Outside(ctx, plan, k), plan.buildings[k]
-            x, y = b.footprint.centroid.coords[0]
-            mb = MeshBuilder(origin=(x, y))
-            building_mesh(mb, b, ctx.ground.height, roofs=o.roofs, landmarks=style.get("landmarks", {}))
-            pos, nrm, col = painted(mb.gltf_parts(), paint)
-            pos, nrm, col = [pos], [nrm], [col]
-            for g in instance_groups(Bare(ctx.kit), o.placements, x, y):
-                p, n, c = painted(g["parts"], paint)
-                for t, r, s in zip(g["t"], g["r"], g["s"]):
-                    pos.append(turned(r, p * s) + t)
-                    nrm.append(turned(r, n / s))
-                    col.append(c)
-            pos, nrm, col = np.concatenate(pos), np.concatenate(nrm), np.concatenate(col)
+            o, b, group = Outside(ctx, plan, k), plan.buildings[k], mosque_group(plan.buildings, k)
+
+            def draw(mb) -> None:
+                if b.kind in KINDS and group[0] is not None:
+                    mosque_mesh(mb, b, group, ctx.ground.height, mosques, ctx.world.seed)
+                elif b.kind == "tower" and ramparts is not None:
+                    ramparts.building(mb, k)
+                else:
+                    building_mesh(mb, b, ctx.ground.height, roofs=o.roofs, landmarks=style.get("landmarks", {}))
+
             # its front: the wall with the main door, else its longest wall (the ring runs counter-clockwise)
             e = np.diff(outline(b)[:, :2], axis=0)
             e = e[np.argmax(np.hypot(*e.T))]
             nx, ny = (o.doors[0].nx, o.doors[0].ny) if o.doors else (e[1], -e[0])
-            turn = np.arctan2(nx, ny)
-            q = np.array([0.0, np.sin(turn / 2), 0.0, np.cos(turn / 2)])
-            pos, nrm = turned(q, pos), turned(q, nrm)
-            low = float(np.median(pos[pos[:, 1] < pos[:, 1].min() + 0.9][:, 1])) if len(pos) else 0.0
-            pos[:, 1] = np.maximum(pos[:, 1], min(low, pos[:, 1].min() + 0.6))   # the buried foot of the walls stays out
-            out.append((f"{name}-{m + 1}" if len(picked) > 1 else name, "buildings", pos, nrm, col,
-                        f"building {k} of {plan.settlement.name}"))
+            whole(f"{name}-{m + 1}" if len(picked) > 1 else name, draw, o.placements + lamps(b, group) if b.kind == "minaret" else o.placements,
+                  *b.footprint.centroid.coords[0], nx, ny, f"building {k} of {plan.settlement.name}")
     return out
 
 

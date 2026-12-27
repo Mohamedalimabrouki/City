@@ -14,7 +14,8 @@ from citygen.city.medina import mosque_complex
 from citygen.city.model import Building
 from citygen.config import load_config, load_style
 from citygen.mesh.builder import MeshBuilder, rectangle
-from citygen.mesh.mosque import Site, _flight, _portals, mosque_far, mosque_group, mosque_mesh, mosque_table
+from citygen.mesh.mosque import Site, _flight, _portals, mosque_far, mosque_group, mosque_lamps, mosque_mesh, mosque_table
+from citygen.mesh.mosque_lamp import pieces
 
 STYLE = load_style("maghreb")
 CFG = mosque_table(STYLE)
@@ -124,6 +125,34 @@ def test_one_walks_through_the_portals_into_the_court(name):
             way = [(-1.5, sill), (0.3, sill), (end + 0.3, site.floor), (site.gallery + 0.8, site.floor)]
             points = [np.array([*site.fr.xy(s, d), z + up]) for d, z in way]
             assert [_hits(tri, a, b) for a, b in zip(points, points[1:])] == [0, 0, 0]
+
+
+@pytest.mark.parametrize("name", ["capital", "village"])
+def test_glass_lamps_hang_in_the_arches_round_a_court(name):
+    group, (lamp,) = mosque_group(MOSQUES[name], 0), pieces(CFG).values()
+    lamps, (tri, _), site = mosque_lamps(group[1], group, _ground, CFG, 42), _faces(_drawn(name)), Site(group, _ground, CFG, 42)
+    assert lamp.triangles < 200 and lamps == mosque_lamps(group[1], group, _ground, CFG, 42) and 9 <= len(lamps) <= 40
+    assert not pieces(None) and not mosque_lamps(group[1], group, _ground, {k: v for k, v in CFG.items() if k != "lamp"}, 42)
+    low = -float(CFG["lamp"]["body"][0][1])
+    side = sorted(round(float((np.array(p[:2]) - site.fr.o) @ site.fr.u), 2) for p in lamps)
+    assert np.allclose(side, [-s for s in reversed(side)])                    # the same left and right
+    for x, y, z, _, scale in lamps:
+        hook = np.array([x, y, z])
+        assert _hits(tri, hook - [0, 0, 0.08], hook + [0.01, 0.01, 0.1]) == 1       # the crown of its arch is right over it
+        assert _hits(tri, hook - [0, 0, low * scale], hook - [0, 0, 0.08]) == 0 and z - low * scale > site.floor + 2.1
+
+
+@pytest.mark.parametrize("name", MOSQUES)
+def test_a_minaret_has_light_in_its_gallery(name):
+    group = mosque_group(MOSQUES[name], 0)
+    lamps, (tri, _), tower = mosque_lamps(group[2], group, _ground, CFG, 42), _faces(_drawn(name)), group[2].footprint
+    assert len(lamps) == (4 if tower.area > 4.4 ** 2 else 1) and not mosque_lamps(group[0], group, _ground, CFG, 42)
+    for x, y, z, yaw, scale in lamps:
+        body = np.array([x, y, z - 0.85 * scale])
+        assert tower.contains(shapely.Point(x, y)) and _hits(tri, body, body + [0, 0, 0.8 * scale]) == 0
+        out = 9.0 * np.array([math.cos(yaw), math.sin(yaw), 0.0])
+        assert _hits(tri, body, body + out) == 0                               # one sees it from outside, level with it ...
+        assert _hits(tri, body, body + out - [0, 0, 3.0]) == 0                      # ... and from below
 
 
 def test_a_gate_makes_room_for_what_hangs_on_its_wall():

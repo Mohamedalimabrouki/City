@@ -895,6 +895,19 @@ tread = 0.3
 basin = 2.3                # radius of the basin in its middle ...
 basin_chance = 0.75        # ... which it has with this chance, else a sundial
 
+[mosque.lamp]              # the glass lamps in the arches round a court and in the minarets' galleries (mesh/mosque_lamp.py)
+every = 2                  # under every nth arch, counted from the middle of each side
+scale = [2.9, 1.45]        # as large as drawn under an arch this wide, larger under a wider one, up to this
+great = 2.0                # the one in the great arch before the hall, and the most in a minaret
+sides = 8
+metal = "entry_brass"
+chains = [3, 0.165, 0.5, 0.007]    # how many, radius of the ring they hold, meters under the hook, half their thickness
+body = [                   # radius, height (the hook is 0), material up to there
+  [0.0, -1.18, "entry_brass"], [0.075, -1.17, "entry_brass"], [0.045, -1.1, "entry_brass"],
+  [0.15, -0.99, "lantern_glow"], [0.175, -0.89, "lantern_glow"], [0.145, -0.79, "lantern_glow"], [0.085, -0.72, "lantern_glow"],
+  [0.1, -0.65, "lantern_glow"], [0.17, -0.52, "lantern_glow"], [0.178, -0.49, "entry_brass"], [0.0, -0.5, "lantern_glow"],
+]
+
 [mosque.hall]
 bay = 7.6                  # from buttress to buttress
 buttress = [1.1, 0.5, 0.62]    # width, meters it stands out, height as a share of the wall's ...

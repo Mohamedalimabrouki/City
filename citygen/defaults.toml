@@ -86,7 +86,9 @@ grid = 0.05               # meters: center lines are noded on this grid; a stree
 
 [visit]                      # the walk from a gate to the Great Mosque that the viewer takes a guest on (city/visit.py)
 before = 34.0                # meters outside the gate where it starts
-most = 520.0                 # meters: a way longer than this is no walk any more
+most = 900.0                 # meters: a way longer than this is no walk any more ...
+whole = 330.0                # ... and one longer than this ends early: in the open after the last roof before `walk` m ...
+out = 9.0                    # ... this far behind that roof; from there it goes over the roofs to the mosque
 
 [visit.above]                # the last picture, over the roofs: in heights of the minaret
 back = 1.25                  # so far behind it ...
@@ -95,6 +97,14 @@ up = 1.05                    # height of the eyes, and of what they look at 60 m
 aim = 0.62
 far = [500.0, 4000.0]        # meters: where the sea is looked for
 sunset = 262.0               # the compass direction it looks to when there is as much sea on every side
+
+[visit.flight]               # where a walk ends early: over the roofs from its end to that last picture
+eye = 1.62
+clear = 13.0                 # meters straight up out of the lane first
+climb = 60.0                 # after so many meters on, two thirds of the rest are climbed
+step = 5.0                   # meters between two points of the path
+either = 110.0               # degrees round the minaret from which on the side with the better light is taken
+top = 0.85                   # what the eyes hold to on the way: this share of the minaret's height
 
 [visit.price]                # what a meter costs when the way is looked for: the cheapest way is taken
 souk = 0.55
