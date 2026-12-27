@@ -158,7 +158,7 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/export/lore.py` | JSON data files and the gazetteer |
 | `citygen/export/streets.py` | the street graph for games, `streets.json` (prompt 70) |
 | `citygen/build.py` | area selection and the full build |
-| `citygen/view.py`, `tools/` | browser viewer, snapshot, Blender import |
+| `citygen/view.py`, `tools/` | browser viewer (`viewer/index.html`; `viewer/walk.mjs` walks in it), snapshot, Blender import |
 
 **Impasses** (prompt 20.2, `city/impasses.py`, `[impasse]`): after the lots and the neighborhood
 mosques' lots, before the buildings. A lot is landlocked when its house (the lot inset 0.15 m)
@@ -904,6 +904,22 @@ an instanced piece on a wall (`ON_WALL`, by name) with a look of its own (`stree
 the piece when the camera stands 1 to 80 m behind the plane of its wall (`BEHIND_WALL`). Further away a balcony may
 peek past the roof and stays. Shadows do not change, nothing changes in a tile, and an interior keeps every piece:
 a room looks out at its rail from behind the wall.
+
+**Walking (key G, the Walk button, `walk=1`; `tools/viewer/walk.mjs`):** you come down (`streetSpot`) on the street
+nearest to the middle of the picture, or to where you are under `FLY.low` m, along that street's line in the plan, turned
+away from a blind end; then a `Walker` moves the feet and the eyes follow at `WALK.eye` (1.7 m). The module reads only what
+the tiles draw (no plan, no new data), so every city built so far can be walked. A tile is sorted once, when somebody
+first comes near it (heart of the medina: 41 ms, 10 MB): merged triangles into two grids of 2 m, steep ones (walls) and
+the others (ground), instanced pieces into one of 8 m. What stands between knee and head (0.45 to 1.65 m over the feet) is
+drawn on the ground as lines, again every 0.7 m, and a disc of 0.3 m (0.18 m where a gap is too narrow) is pushed out of the
+nearest line, which gives the sliding along walls. The feet take the highest ground up to 0.55 m above them and never go
+down more, nor into water deeper than 0.4 m. Pieces lower than 0.55 m do not block; people are round (0.2 m) and give way in
+a shut lane; somebody shut in on every side passes through things until they are out, never through walls. A step costs
+0.07 to 0.16 ms per 10 cm. Every 0.4 s `lookForName` looks up the landmark, souk or quarter at the feet and shows its name
+(Latin and Arabic) once in two minutes. Checked by blind walks against the plan's houses (240 of 90 m in the quick
+capital: nobody stuck, no house entered but the cathedral's open porch) and by `tests/test_walk.py`, which runs
+`tests/walk_check.mjs` in node (left out without node). The phone page cannot load a file beside it:
+`tools/make_artifact.py` writes the module into the page. Inside an interior G keeps its old way: through everything.
 
 **Viewer level of detail (prompt 41, `tools/viewer/index.html`):** one slot per index tile holds what is
 shown (`full`, `lod1` or nothing), the parsed versions in memory and the loads in flight. Every camera

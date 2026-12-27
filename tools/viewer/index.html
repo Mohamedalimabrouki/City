@@ -80,6 +80,24 @@
     position: absolute; top: 6px; right: 8px; border: 0; background: none; font: 18px/1 system-ui, sans-serif;
     color: var(--muted); cursor: pointer; padding: 2px 4px;
   }
+  #place {        /* the name of the place somebody walks into */
+    position: fixed; left: 0; right: 0; bottom: 19vh; padding: 0 20px; text-align: center; pointer-events: none; color: #fff;
+    text-shadow: 0 1px 3px rgba(12, 22, 34, 0.8), 0 0 12px rgba(12, 22, 34, 0.75), 0 2px 34px rgba(12, 22, 34, 0.8);
+    opacity: 0; transition: opacity 0.8s;
+  }
+  #place.on { opacity: 1; }
+  #place-ar { font-size: clamp(22px, 3vw, 36px); line-height: 1.5; font-family: "Geeza Pro", "SF Arabic", "Noto Naskh Arabic", serif; }
+  #place-name { font-size: clamp(21px, 2.7vw, 34px); font-weight: 600; line-height: 1.25; }
+  #place-kind { font-size: 14px; margin-top: 3px; opacity: 0.9; }
+  #stick {        /* the thumb pad of a phone, while walking */
+    position: fixed; left: max(22px, env(safe-area-inset-left)); bottom: max(64px, calc(env(safe-area-inset-bottom) + 52px));
+    width: 116px; height: 116px; border-radius: 50%; touch-action: none; opacity: 0.8;
+  }
+  #stick[hidden] { display: none; }
+  #stick i {
+    position: absolute; left: 33px; top: 33px; width: 48px; height: 48px; border-radius: 50%; background: var(--accent); opacity: 0.85;
+  }
+  .noui #place, .noui #stick { display: none; }
   .night { --glass: rgba(16, 26, 46, 0.78); --ink: #e8eef8; --muted: #a9b8cc; --line: rgba(232, 238, 248, 0.16); }
   #help {
     align-self: center; max-width: 100%; text-align: center; color: var(--muted);
@@ -116,6 +134,7 @@
         <option value="high">High</option>
         <option value="fast">Fast</option>
       </select>
+      <button id="walk" class="glass pill" type="button" aria-pressed="false">Walk</button>
       <button id="shadows" class="glass pill" type="button" aria-pressed="true">Shadows on</button>
     </div>
   </div>
@@ -127,6 +146,12 @@
   <div id="info-lines"></div>
   <div id="info-more"></div>
 </div>
+<div id="place" aria-live="polite">
+  <div id="place-ar" dir="rtl" lang="ar"></div>
+  <div id="place-name"></div>
+  <div id="place-kind"></div>
+</div>
+<div id="stick" class="glass" hidden><i></i></div>
 <noscript>This viewer needs JavaScript.</noscript>
 
 <script type="module">
@@ -166,6 +191,7 @@ function fail(message) {
 // tiny=1 (pieces smaller than this many screen dots are not drawn, 0 draws them all);
 // far=1 (a piece turns into its light model where a cell of that model covers this many dots; 0: never);
 // join=0 (draw every material of a kit piece on its own, to compare with the joined pieces);
+// walk=1 (come down into the street nearest to the view and walk there, as key G does; walk.mjs);
 // pick=x,y shows who lives at that point; folder=interiors/<name> opens that interior folder of the build
 // (prompt 50) and cut=roof|<floor> cuts it open (a floor number, 0 for the ground floor).
 const FOLDER = q.get('folder');
@@ -192,10 +218,16 @@ const SHADOW_MAP = coarse ? 2048 : 4096;   // phones: a lighter shadow map
 const SKY = 0x93c6f2;
 
 document.body.classList.toggle('noui', q.get('ui') === '0');
-$('help').textContent = coarse
-  ? 'drag rotate \u00b7 pinch zoom \u00b7 two-finger pan \u00b7 tap a house \u00b7 double-tap focus'
-  : 'drag rotate \u00b7 right-drag pan \u00b7 wheel zoom \u00b7 \u2191\u2193 or W/S move \u00b7 \u2190\u2192 turn \u00b7 A/D step '
-    + '\u00b7 R/F look up/down \u00b7 Q/E down/up \u00b7 Shift faster \u00b7 G walk \u00b7 click a house \u00b7 N night \u00b7 L shadows';
+const HELP = coarse ? {
+  fly: 'drag rotate \u00b7 pinch zoom \u00b7 two-finger pan \u00b7 tap a house \u00b7 double-tap focus',
+  walk: 'the round pad walks \u00b7 drag to look round \u00b7 tap a house',
+} : {
+  fly: 'drag rotate \u00b7 right-drag pan \u00b7 wheel zoom \u00b7 \u2191\u2193 or W/S move \u00b7 \u2190\u2192 turn \u00b7 A/D step '
+    + '\u00b7 R/F look up/down \u00b7 Q/E down/up \u00b7 Shift faster \u00b7 G walk \u00b7 click a house \u00b7 N night \u00b7 L shadows',
+  walk: '\u2191\u2193 or W/S walk \u00b7 \u2190\u2192 turn \u00b7 A/D step aside \u00b7 drag to look round \u00b7 Shift run \u00b7 click a house \u00b7 G fly '
+    + '\u00b7 N night \u00b7 L shadows',
+};
+$('help').textContent = HELP.fly;
 
 let THREE, GLTFLoader, OrbitControls;
 try {
@@ -1463,7 +1495,14 @@ function frame(now) {
     if (k >= 1) focusAnim = null;
     dirty = true;
   }
-  if (navigate(now)) dirty = true;
+  if (glide) {
+    const k = Math.min((now - glide.t0) / glide.ms, 1), eased = k * k * (3 - 2 * k);
+    camera.position.lerpVectors(glide.from, glide.to, eased);
+    controls.target.lerpVectors(glide.look, glide.ahead, eased);
+    if (k >= 1) glide = null;
+    navTime = now;
+    dirty = true;
+  } else if (navigate(now)) dirty = true;
   const moved = controls.update();
   if (loadDone && Number.isFinite(lowest) && camera.position.y < lowest + 1) camera.position.y = lowest + 1;
   if (slots.length && lodMoved()) updateLod();   // swaps to tiles in memory happen before this frame draws
@@ -2051,7 +2090,7 @@ function fillCard(found) {
 }
 
 async function showInfo(x, y) {
-  const city = cities.find((c) => x >= c.bounds[0] && x <= c.bounds[2] && y >= c.bounds[1] && y <= c.bounds[3]);
+  const city = cityAt(x, y);
   const card = $('info');
   const token = ++infoToken;
   if (!city) { card.hidden = true; return; }
@@ -2124,17 +2163,25 @@ canvas.addEventListener('pointerup', (e) => {
 // ---------------------------------------------------------------- keyboard: fly or walk
 // Like driving: the up and down arrows (or W and S) move forward and back, the left and right
 // arrows turn, A and D step sideways, R and F look up and down, Q and E go down and up, Shift is
-// four times faster; flying speed grows with the height above the ground. G walks: the eyes stay
-// WALK.eye above the drawn surface under them (streets, walks, terrain; props such as cars and
-// people are ignored). Turning swings the target round the camera, so it works walking or flying.
+// faster; flying speed grows with the height above the ground. G or the Walk button: you come down into the
+// nearest street and walk there (`walk.mjs`): eyes WALK.eye above the ground, walls, cars and people stop you,
+// dragging turns your head, and the names of the places you enter show. Inside a house G walks through everything.
+// Turning swings the target round the camera, so it works walking or flying.
 const NAV_KEYS = { arrowup: 'fwd', w: 'fwd', arrowdown: 'back', s: 'back', a: 'left', d: 'right',
                    arrowleft: 'turnLeft', arrowright: 'turnRight', r: 'lookUp', f: 'lookDown', q: 'down', e: 'up' };
-const TURN = { yaw: 1.2, pitch: 0.9, limit: 1.45 };   // radians per second; the highest look up or down
-const WALK = { eye: 1.7, speed: 4.5, look: 1.0, step: 1.0 };   // meters, m/s, target ahead, highest step up
+const TURN = { yaw: 1.2, pitch: 0.9, limit: 1.45, drag: 1.3 };   // radians per second; the highest look up or down; a drag
+                                                                 // across the picture turns this much of its width
+const WALK = { eye: 1.7, speed: 2, run: 3, look: 1.0, step: 1.0, inside: 1.4 };   // meters, m/s, times faster, target
+                                                                 // ahead, highest step up and m/s inside a house
+const FLY = { faster: 4, low: 12, glide: 1400 };   // Shift; under this height you land where you are; ms down into the street
 const TAP = 150;                    // ms a quick key tap keeps moving, so a tap is a small step
 const held = new Map();             // nav key -> when it may stop (Infinity while held down)
+const stick = { x: 0, y: 0 };       // the thumb pad of a phone, -1 to 1
 const navRay = new THREE.Raycaster();
 let walking = false;
+let walker = null;                  // the body that walls stop (walk.mjs), null inside a house and before the first walk
+let feet = null;                    // where it stands
+let glide = null;                   // the flight down into the street
 let navTime = 0;
 
 function surfaceBelow(p, from) {   // height of the drawn ground under p, from `from` meters above it; null off the tiles
@@ -2149,36 +2196,137 @@ function surfaceBelow(p, from) {   // height of the drawn ground under p, from `
   return hit ? hit.point.y : null;
 }
 
-function setWalking(on) {
-  walking = on;
-  controls.enableZoom = controls.enablePan = !on;
+function levelAhead() {             // the way the camera looks, level; looking straight down: north
   const ahead = new THREE.Vector3();
   camera.getWorldDirection(ahead);
   ahead.y = 0;
-  if (ahead.lengthSq() < 1e-6) ahead.set(0, 0, -1);
-  ahead.normalize();
-  if (on) {
+  return ahead.lengthSq() < 1e-6 ? ahead.set(0, 0, -1) : ahead.normalize();
+}
+
+async function setWalking(on) {
+  camera.lookAt(controls.target);      // a camera set by a link or a script turns with the next picture only
+  camera.updateMatrixWorld();
+  const ahead = levelAhead();
+  if (on && !interior) {
+    if (!walker) walker = new (await import('./walk.mjs')).Walker(() => tiles.children);
+    const spot = await streetSpot(ahead);
+    if (!spot) return namePlace({ title: 'No street here', lines: ['fly over the city, then walk'] });
+    feet = spot.feet;
+    const eyes = new THREE.Vector3(feet.x, feet.y + WALK.eye, feet.z);
+    glide = { from: camera.position.clone(), to: eyes, look: controls.target.clone(),
+              ahead: eyes.clone().addScaledVector(spot.ahead, WALK.look), t0: performance.now(), ms: calm ? 1 : FLY.glide };
+  } else if (on) {
     const ground = surfaceBelow(camera.position, 2000);
     if (ground !== null) camera.position.y = ground + WALK.eye;
     controls.target.copy(camera.position).addScaledVector(ahead, WALK.look);
   } else {
     controls.target.copy(camera.position).addScaledVector(ahead, 40);
     controls.target.y -= 8;
+    glide = null;
   }
+  walking = on;
+  controls.enableZoom = controls.enablePan = !on;
+  controls.enableRotate = !on || interior !== null;
+  $('walk').textContent = on ? 'Fly' : 'Walk';
+  $('walk').setAttribute('aria-pressed', String(on));
+  $('help').textContent = on ? HELP.walk : HELP.fly;
+  $('stick').hidden = !(on && coarse);
   shadowDirty = dirty = true;
 }
+
+// Where you come down: the street nearest to the middle of the picture, or to where you are when you are low already.
+// { feet, ahead }: along that street, the way you look now. Null far from every street.
+async function streetSpot(ahead) {
+  let at = camera.position.clone();
+  const under = surfaceBelow(camera.position, 1);
+  if (under === null || camera.position.y - under > FLY.low) {
+    raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const hit = raycaster.intersectObjects(tiles.children, true)[0];
+    if (hit) {                      // on a roof or a wall: the ground behind it, where the middle of the picture points
+      at = hit.point.clone();
+      const { y } = walker.street(at.x, at.z), { origin, direction } = raycaster.ray;
+      if (y !== null && y < at.y && direction.y < -0.1) at = origin.clone().addScaledVector(direction, (y - origin.y) / direction.y);
+    }
+  }
+  const x = at.x + focus.x, y = focus.y - at.z;
+  const street = await nearestStreet(x, y).catch(() => null);      // no plan to read: where you look
+  if (street) {
+    const along = new THREE.Vector3(street.dx, 0, -street.dy).normalize();
+    if (along.dot(ahead) < 0) along.negate();
+    const place = toThree(street.x, street.y, 0);
+    const spot = walker.land(place.x, place.z, 12);
+    if (spot) {                                                   // not with your nose at the end of a blind alley
+      const [on, back] = [1, -1].map((way) => walker.stroll({ ...spot }, 9 * way * along.x, 9 * way * along.z));
+      return { feet: spot, ahead: on < 4 && back > on ? along.negate() : along };
+    }
+  }
+  const spot = walker.land(at.x, at.z, 6, at.y + 0.5);
+  return spot && { feet: spot, ahead };
+}
+
+const cityAt = (x, y) => cities.find((c) => x >= c.bounds[0] && x <= c.bounds[2] && y >= c.bounds[1] && y <= c.bounds[3]);
+
+async function nearestStreet(x, y) {      // { x, y, dx, dy }: the closest point of a street's middle line, and its way
+  const city = cityAt(x, y);
+  if (!city) return null;
+  const p = await loadPlan(city);
+  let best = null;
+  for (const key of cells([x, y, x, y], 2 * CELL)) {
+    for (const [type, k, i] of p.grid.get(key) || []) {
+      if (type !== 's') continue;
+      const [a, b] = p.plan.streets[k].coords.slice(i - 1, i + 1), dx = b[0] - a[0], dy = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      const d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
+      if (!best || d < best.d) best = { d, x: a[0] + t * dx, y: a[1] + t * dy, dx, dy };
+    }
+  }
+  return best;
+}
+
+// The names of the places you walk into: a landmark, a souk or the quarter, each once in a while.
+const NAMES = { every: 400, stay: 4200, again: 120000, near: 32 };   // ms between looks, on screen, until the same again; m
+const named = new Map();            // title -> when it was last on screen
+let nameTimer = 0, nameNext = '';
+
+function namePlace({ title, ar, lines }) {
+  $('place-ar').textContent = ar || '';
+  $('place-name').textContent = title;
+  $('place-kind').textContent = lines.filter(Boolean)[0] || '';
+  $('place').classList.add('on');
+  clearTimeout(nameTimer);
+  nameTimer = setTimeout(() => $('place').classList.remove('on'), NAMES.stay);
+}
+
+async function lookForName() {
+  if (!walking || !walker || glide) return;
+  const x = feet.x + focus.x, y = focus.y - feet.z, city = cityAt(x, y);
+  const p = city && await loadPlan(city).catch(() => null);
+  if (!p) return;
+  const { street, district } = findAt(p, x, y), souk = p.souks.get(street);
+  const mark = p.plan.landmarks.find((m) => Math.hypot(m.x - x, m.y - y) < NAMES.near);
+  const kind = district ? KIND[district.kind] || district.kind : '';
+  const found = mark ? { title: mark.name, ar: mark.name_ar, lines: [district && district.name] }
+    : souk ? { title: souk.name, ar: souk.name_ar, lines: [souk.trade] }
+      : district ? { title: district.name, ar: district.name_ar, lines: [kind] } : null;
+  const steady = found !== null && found.title === nameNext, now = performance.now();   // not at every corner you touch
+  nameNext = found ? found.title : '';
+  if (!steady || now - (named.get(found.title) ?? -Infinity) < NAMES.again) return;
+  if ($('place').classList.contains('on') && !mark) return;                             // one name after the other
+  named.set(found.title, now);
+  namePlace(found);
+}
+setInterval(lookForName, NAMES.every);
 
 function navigate(now) {
   const dt = Math.min((now - navTime) / 1000, 0.1);
   navTime = now;
   for (const [key, until] of held) if (until <= now) held.delete(key);
-  if (!held.size || !(dt > 0)) return false;
+  if (!(dt > 0)) return false;
+  const body = walking && walker !== null;
+  const pushed = stick.x !== 0 || stick.y !== 0;
+  if (!held.size && !pushed) return body && standUp(dt);
   const turned = turnView(dt);
-  const forward = new THREE.Vector3();
-  camera.getWorldDirection(forward);
-  forward.y = 0;
-  if (forward.lengthSq() < 1e-6) forward.set(0, 0, -1);   // looking straight down: north
-  forward.normalize();
+  const forward = levelAhead();
   const right = new THREE.Vector3(-forward.z, 0, forward.x);
   const move = new THREE.Vector3();
   if (held.has('fwd')) move.add(forward);
@@ -2187,14 +2335,21 @@ function navigate(now) {
   if (held.has('left')) move.sub(right);
   if (!walking && held.has('up')) move.y += 1;
   if (!walking && held.has('down')) move.y -= 1;
+  if (move.lengthSq() > 0) move.normalize();
+  if (pushed) move.addScaledVector(forward, stick.y).addScaledVector(right, stick.x);
+  if (body) {
+    const speed = WALK.speed * (held.has('shift') ? WALK.run : 1);
+    if (move.lengthSq() > 0) walker.go(feet, move.x * speed * dt, move.z * speed * dt);
+    return standUp(dt) || turned;
+  }
   if (move.lengthSq() === 0) return turned;
-  let speed = WALK.speed;
+  let speed = WALK.inside;
   if (!walking) {
     const ground = surfaceBelow(camera.position, 1);
     speed = Math.min(Math.max(1.2 * (camera.position.y - (ground ?? lowest)), 8), 1500);
   }
-  if (held.has('shift')) speed *= 4;
-  move.normalize().multiplyScalar(speed * dt);
+  if (held.has('shift')) speed *= walking ? WALK.run : FLY.faster;
+  move.multiplyScalar(speed * dt);
   camera.position.add(move);
   controls.target.add(move);
   if (walking) {
@@ -2208,24 +2363,72 @@ function navigate(now) {
   return true;
 }
 
+// The eyes go where the feet are; up a step they rise softly. True when they moved.
+function standUp(dt) {
+  const goal = feet.y + WALK.eye, off = (camera.position.y - goal) * Math.exp(-11 * dt);
+  const way = new THREE.Vector3(feet.x, Math.abs(off) < 0.002 ? goal : goal + off, feet.z).sub(camera.position);
+  if (way.lengthSq() < 1e-10) return false;
+  camera.position.add(way);
+  controls.target.add(way);
+  return true;
+}
+
 const UP = new THREE.Vector3(0, 1, 0);
-function turnView(dt) {   // the arrow keys turn left and right, R and F look up and down, round the camera
+function turnView(dt) {   // the arrow keys turn left and right, R and F look up and down
   const turn = (held.has('turnRight') ? 1 : 0) - (held.has('turnLeft') ? 1 : 0);
   const look = (held.has('lookUp') ? 1 : 0) - (held.has('lookDown') ? 1 : 0);
   if (!turn && !look) return false;
   const speed = held.has('shift') ? 2 : 1;
+  turnHead(-turn * TURN.yaw * speed * dt, look * TURN.pitch * speed * dt);
+  return true;
+}
+
+function turnHead(yaw, pitch) {   // swing the target round the camera, radians to the left and up
   const offset = controls.target.clone().sub(camera.position);
-  if (turn) offset.applyAxisAngle(UP, -turn * TURN.yaw * speed * dt);
-  if (look) {
+  if (yaw) offset.applyAxisAngle(UP, yaw);
+  if (pitch) {
     const side = new THREE.Vector3().crossVectors(offset, UP);
     if (side.lengthSq() > 1e-9) {
-      const tilted = offset.clone().applyAxisAngle(side.normalize(), look * TURN.pitch * speed * dt);
+      const tilted = offset.clone().applyAxisAngle(side.normalize(), pitch);
       if (Math.abs(Math.asin(tilted.y / tilted.length())) <= TURN.limit) offset.copy(tilted);
     }
   }
   controls.target.copy(camera.position).add(offset);
-  return true;
 }
+
+// Walking: a drag turns the head as if you pulled the picture along; on a phone the round pad walks.
+let looking = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (walking && walker && !glide && !looking && e.button === 0) looking = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!looking || e.pointerId !== looking.id || !walking) return;
+  const turn = TURN.drag * THREE.MathUtils.degToRad(camera.fov) / canvas.clientHeight;      // radians for each dot
+  turnHead((e.clientX - looking.x) * turn, (e.clientY - looking.y) * turn);
+  Object.assign(looking, { x: e.clientX, y: e.clientY });
+  dirty = true;
+});
+for (const end of ['pointerup', 'pointercancel']) {
+  canvas.addEventListener(end, (e) => { if (looking && e.pointerId === looking.id) looking = null; });
+}
+
+function pushStick(e) {
+  const r = $('stick').getBoundingClientRect(), reach = r.width / 2 - 24;
+  const x = (e.clientX - r.left - r.width / 2) / reach, y = (r.top + r.height / 2 - e.clientY) / reach;
+  const far = Math.max(Math.hypot(x, y), 1), dead = Math.hypot(x, y) < 0.12;
+  Object.assign(stick, dead ? { x: 0, y: 0 } : { x: x / far, y: y / far });
+  $('stick').firstElementChild.style.transform = `translate(${stick.x * reach}px, ${-stick.y * reach}px)`;
+}
+$('stick').addEventListener('pointerdown', (e) => { $('stick').setPointerCapture(e.pointerId); pushStick(e); });
+$('stick').addEventListener('pointermove', (e) => { if ($('stick').hasPointerCapture(e.pointerId)) pushStick(e); });
+for (const end of ['pointerup', 'pointercancel']) {
+  $('stick').addEventListener(end, () => {
+    Object.assign(stick, { x: 0, y: 0 });
+    $('stick').firstElementChild.style.transform = '';
+  });
+}
+const toggleWalking = () => setWalking(!walking).catch((err) => console.error(err));
+$('walk').addEventListener('click', () => { $('walk').blur(); toggleWalking(); });
 
 const typing = (e) => e.target && e.target.closest && e.target.closest('select, input, textarea');
 window.addEventListener('keydown', (e) => {
@@ -2237,7 +2440,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
   }
   if (e.key === 'Shift') held.set('shift', Infinity);
-  if (e.key.toLowerCase() === 'g' && !e.repeat) setWalking(!walking);
+  if (e.key.toLowerCase() === 'g' && !e.repeat) toggleWalking();
 });
 window.addEventListener('keyup', (e) => {
   const nav = NAV_KEYS[e.key.toLowerCase()];
@@ -2319,6 +2522,7 @@ async function boot() {
   stats.settledMs = Math.round(performance.now());
   const pick = (q.get('pick') || '').split(',').map(Number);
   if (pick.length === 2 && pick.every(Number.isFinite)) await showInfo(pick[0], pick[1]);
+  if (q.get('walk') === '1') await setWalking(true);
   loadDone = true;
   dirty = true;
   updateHud();
@@ -2331,7 +2535,7 @@ async function boot() {
 // handle for the browser console and for tests
 window.citygen = { THREE, scene, camera, controls, renderer, sun, tiles, slots, toThree, setNight, setLight: applyLight,
                    applyQuality, showInfo, setCut, get focus() { return focus; }, get light() { return lightMode; },
-                   get cut() { return cutZ; },
+                   get cut() { return cutZ; }, setWalking, get walker() { return walker; }, get feet() { return feet; },
                    get quality() { return quality; }, get composer() { return composer; } };
 setShadows(shadowsOn);
 resize();

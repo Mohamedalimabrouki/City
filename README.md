@@ -58,7 +58,7 @@ number. A different seed gives a different country. So:
 **Every city in one page.** Double-click **`Open City Gallery.command`** in this folder (or run
 `python -m citygen gallery`). Your browser shows every city built in `output/`, newest first,
 each with its map and an **Open in 3D** button, plus buttons for its camera spots (Street, Souk,
-Port, Corniche, Night...) and the newest check pictures. The page reads the `output` folder
+Port, Corniche, Night, Walk...) and the newest check pictures. The page reads the `output` folder
 itself and looks again every 30 seconds, so cities you build later appear on their own. Close the
 Terminal window to stop it. To build another city: `python -m citygen list` shows the names, then
 `python -m citygen build --area city:NAME --out output/FOLDER`.
@@ -66,8 +66,12 @@ Terminal window to stop it. To build another city: `python -m citygen list` show
 **Move with the keyboard** in the 3D view, like driving: the up and down arrows (or `W` and `S`)
 go forward and back, the left and right arrows turn, `A` and `D` step sideways, `R` and `F` look
 up and down, `Q` and `E` go down and up, `Shift` is faster (flying speed also grows with height).
-`G` switches walking on or off: your eyes stay 1.7 m above the street and you follow the ground.
-Dragging with the mouse still looks around.
+
+**Walk through the city like a person.** Press `G` or the **Walk** button: you come down into the
+nearest street with your eyes 1.7 m above the ground. Walls, cars and people stop you, curbs and
+stairs lift you, and the name of a quarter, a souk or a monument shows when you walk into it (in
+Arabic too). Drag to look round, `Shift` runs. On a phone, a round pad under your thumb walks.
+`G` again flies. Add `walk=1` to the address to start walking at once.
 
 To save 3D pictures without opening a browser (handy for checks): `pip install playwright`,
 then `python -m citygen snapshot --view aerial` (or `street`, `souk`, `top`).

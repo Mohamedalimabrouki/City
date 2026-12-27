@@ -32,6 +32,12 @@ SPOTS = {
 CLEAR = 1.0
 
 
+def module(name: str, gives: str) -> str:
+    """A module beside the viewer as one expression: the phone page cannot load it, so it carries its code."""
+    code = (ROOT / "tools" / "viewer" / name).read_text(encoding="utf-8")
+    return "(() => {\n" + re.sub(r"^export ", "", code, flags=re.M) + f"return {{ {gives} }};\n}})()"
+
+
 def page(title: str, start: str) -> str:
     html = (ROOT / "tools" / "viewer" / "index.html").read_text(encoding="utf-8")
     # the Artifact host adds the document skeleton, charset and viewport itself
@@ -68,6 +74,7 @@ def page(title: str, start: str) -> str:
         "  fillViews(index, q.get('view') || 'aerial');": f"  fillViews(index, q.get('view') || '{start}');",
         # no server behind the phone page: its house cards say where interiors open (prompt 50)
         "const SERVER_API = true;": "const SERVER_API = false;",
+        "await import('./walk.mjs')": module("walk.mjs", "Walker"),
     }
     for old, new in swaps.items():
         if html.count(old) != 1:
