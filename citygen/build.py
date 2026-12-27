@@ -25,6 +25,7 @@ from .export.lore import gazetteer, plan_json, slug, write_json
 from .export.maps import city_map, country_map
 from .export.streets import streets_json
 from .mesh.bridges import homed
+from .mesh.mosque import mosque_table, mosque_view
 from .mesh.tile import TileContext, export_tile
 from .mesh.textures import style_images, take_images, write_shared_textures
 from .world import generate_world
@@ -73,6 +74,7 @@ def focus_xy(area: str, region, focus) -> tuple:
 def camera_views(plan, ground, reach: float = 600.0, style: dict | None = None) -> dict:
     """Eye-level camera spots near the city center (generator coords): the boulevard, a souk, and one on each
     boulevard landmark the city has, "cathedral" and "theatre" (prompt 32, the style's `[landmarks] camera`),
+    "mosque" in the court of its largest mosque (mesh/mosque.py),
     "station" on the avenue before the railway station (prompt 33), "port" over the harbor (prompt 34) and
     "corniche" on the seafront promenade (prompt 36)."""
     center = Point(plan.settlement.x, plan.settlement.y)
@@ -89,6 +91,9 @@ def camera_views(plan, ground, reach: float = 600.0, style: dict | None = None) 
     for name, ((cx, cy, ch), (lx, ly, lh)) in (landmark_views(plan, camera) if camera else {}).items():
         views[name] = {"cam": [round(cx, 1), round(cy, 1), round(float(ground.surface(cx, cy)) + ch, 1)],
                        "look": [round(lx, 1), round(ly, 1), round(float(ground.surface(lx, ly)) + lh, 1)]}
+    spot = mosque_view(plan, ground.height, mosque_table(style or {}))
+    if spot is not None:
+        views["mosque"] = spot
     spot = station_view(plan, ground)
     if spot is not None:
         views["station"] = spot

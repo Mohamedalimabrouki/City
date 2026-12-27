@@ -45,6 +45,7 @@ from .builder import (MeshBuilder, add_dome, add_hip_roof, add_skirt, extrude, r
                       ribbon_edges, triangulate)
 from .gltf import hex_to_rgb, write_glb
 from .landmarks import landmark_mesh
+from .mosque import KINDS as MOSQUE_KINDS, mosque_far, mosque_group
 from .port import breakwater_meshes, lighthouse_mesh, lighthouse_spots, split_cells, wall_meshes
 from .station import station_mesh
 from .textures import encoded, spec_for
@@ -435,7 +436,10 @@ class Blocks:
         inside = (centers[:, 0] >= x0) & (centers[:, 0] < x1) & (centers[:, 1] >= y0) & (centers[:, 1] < y1)
         for k in np.nonzero(inside)[0]:
             b = self.plan.buildings[int(k)]
-            if self.role[k] == "solo":
+            group = mosque_group(self.plan.buildings, int(k)) if tc.mosques and b.kind in MOSQUE_KINDS else (None,)
+            if group[0] is not None:
+                mosque_far(mb, b, group, tc.height, tc.mosques, tc.world.seed, lod.sink, lod.segments)
+            elif self.role[k] == "solo":
                 solo_mesh(mb, tc, lod, b)
             elif self.role[k] == "cluster":
                 local = MeshBuilder()

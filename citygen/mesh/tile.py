@@ -38,6 +38,7 @@ from .builder import (MeshBuilder, add_arch, add_battlement, add_cap, add_dome, 
                       add_ribbon, add_sheet, add_skirt, add_walls, closed, extrude, rectangle, regular_polygon)
 from .gltf import write_glb
 from .landmarks import landmark_mesh
+from .mosque import KINDS as MOSQUE_KINDS, kept_spots, mosque_group, mosque_mesh, mosque_table
 from .station import forecourt_skirt, keep_off, rail_meshes, rail_zone, station_mesh
 from .corniche import front_meshes
 from .port import (armour_placements, breakwater_meshes, ground_masks, keep_zone, quay_placements, split_cells,
@@ -62,6 +63,7 @@ class TileContext:
         self.roofs = world.style.get("roofs", {})
         self.plinths = world.style.get("plinth", {})
         self.landmarks = world.style.get("landmarks", {})
+        self.mosques = mosque_table(world.style)
         self.station = world.style.get("station", {})
         self.road_lines = [LineString(r.coords) for r in world.roads]
         self.road_tree = STRtree(self.road_lines) if self.road_lines else None
@@ -913,7 +915,12 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
                 building_mesh(mb, b, tc.height, landmarks=tc.landmarks)
                 continue
             roofs = roof_layouts(b, kind, roof_stream(tc.world.seed, plan.settlement.key, int(k)), tc.roofs)
-            building_mesh(mb, b, tc.height, plinth=plinth, frontage=frontage, roofs=roofs, ground_z=under[int(k)])
+            group = mosque_group(plan.buildings, int(k)) if tc.mosques and b.kind in MOSQUE_KINDS else (None,)
+            if group[0] is not None:                            # portals, arcades and relief (mesh/mosque.py)
+                mosque_mesh(mb, b, group, tc.height, tc.mosques, tc.world.seed,
+                            kept_spots(dresser, street_tree, group), street_tree)
+            else:
+                building_mesh(mb, b, tc.height, plinth=plinth, frontage=frontage, roofs=roofs, ground_z=under[int(k)])
             if dresser is not None:
                 dresser.keep_roof(int(k), roofs)
             if b.apron is not None:

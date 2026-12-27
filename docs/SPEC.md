@@ -114,6 +114,7 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/mesh/lod.py` | the tile's light twin for distant views (prompt 40): coarse terrain with skirts, ribbons, merged blocks, low-poly landmarks, vertex clustering |
 | `citygen/mesh/vaults.py` | covered souks (prompt 31): barrel vaults, impost bands, transverse arches, light openings, lantern rods |
 | `citygen/mesh/landmarks.py` | the cathedral and the theatre (prompt 32): portals, rose window, towers, gables, crossing dome, apse; rounded corners, parapet, pavilion, crown, canopy, stage tower |
+| `citygen/mesh/mosque.py` | the mosques: open portals with steps, arcades on old columns, studded gates under two-tone arch stones, buttresses, merlons, ribbed domes, the minaret's tiers; their shapes from afar (lod1) and the "mosque" camera |
 | `citygen/mesh/port.py` | the harbor (prompt 34): quay paving and the terrain cells a wall crosses drawn in two parts, quay walls with the wet band and kerb, the rubble breakwater (loft, crest road, crown wall, round head), the lighthouse; kit pieces `bollard`, `fender`, `armour_rock_0..2` and their placements |
 | `citygen/mesh/corniche.py` | the corniche's seafront (prompt 36): promenade paving on the walk's own outline points, curb, sea wall (whitewashed coping band over `quay_wall` stone reaching `foot` m under the ground), flights of steps to the beach |
 | `citygen/mesh/boats.py` | boats (prompt 35): a lofted hull with painted bands; fishing boats `boat_lateen`, `boat_cabin`, `boat_rowing` sharing one hull, the `boat_trawler`; shared helpers `surface`, `prisms`, `flat`, `boxes`, `heap`, `light` |
@@ -502,6 +503,27 @@ block on `rng("impasse", block)`: lot line jitter, widths, covered share and len
   sill, frame, material)]: horseshoe-arched gates, doors and windows on a wall face, drawn by
   `building_mesh`; sill 0 stands on the ground at the spot, a window's sill counts from the highest
   ground).
+- **Mosques** (`mesh/mosque.py`, `[mosque]`; without that table they stay plain prisms): the plan only gives
+  footprints and heights. `medina.mosque_complex` lays a hall, a ring round a court and a minaret in the middle of
+  the court's entrance side (every city's and village's great mosque, the kasbah's); a quarter's small one is a hall
+  with a minaret in one corner (`buildings.neighborhood_mosques`). Hall, court and minaret follow each other in the
+  plan (`mosque_group`) and may be drawn by different tiles, so `Site` works out their common frame and levels from
+  the whole group each time: the court's floor lies `floor` m over the highest ground under it, walls go down to
+  0.6 m under the lowest, gates keep a level sill with a step, portals get as many steps as the slope asks for.
+  Type: the great mosques of Tunis and Kairouan, none of them copied, nothing written on them. *Court*: two open
+  portals beside the minaret, each before the middle of an arch of the gallery so that one looks through; galleries
+  of horseshoe arches on old columns (each of its own stone, stream `("mosque", x, y, "columns")`) round a paved
+  court with a basin or a sundial; in the middle of the hall's side a raised bay with a wide high arch and a dome.
+  *Hall*: gates of studded leaves under nine arch stones of two `tones`, buttresses (a broad one behind the mihrab),
+  small high windows closed by pierced stucco (texture `claustra`), merlons, vaulted naves, a ribbed dome on a drum
+  before the mihrab. *Minaret*: a calm shaft, a net of diamonds or blind arches in relief, a gallery with open
+  arches, a lantern under a green pyramid or ribbed dome. A small one has one gate (in the wall nearest a street,
+  never the one toward Mecca), one dome, one tier of relief, pointed merlons. Nothing stands more than 0.6 m out of
+  a footprint (people walk 1.5 m from it), and what stands out at head height stands on the ground. `kept_spots`
+  asks the dresser what it puts at the walls (wall fountain, ropes, rooms over an alley): gates slide up to `slide` m
+  or take the next bay, portals the next arch, windows and buttresses there are left out. The great mosque has about
+  9,000 triangles (0.24 MB), a small one at most 1,800. The index gets a "mosque" camera (`mosque_view`: in the
+  court of the largest one, looking at the hall's front).
 - **Kasbah** (prompt 30, `[kasbah]`, settlements with `kasbah = true`: capital and cities, never towns
   or villages): after the great mosque and gates, before the alleys, the old town's outline is sampled
   every `step` m and scored by the mean terrain height of the stretch the kasbah would take; highest
@@ -759,7 +781,7 @@ breakwater lines, basins, lighthouses) when it has a harbor, `props` (`kind`, `x
 | `tiles/tile_<i>_<j>.glb` | 3D tile covering x `i*512..(i+1)*512`, y `j*512..(j+1)*512` |
 | `tiles/tile_<i>_<j>_lod1.glb` | the same tile for distant views (prompt 40): merged blocks, low-poly landmarks, 32 m terrain, flat colors |
 | `tiles/textures/*.png` | base-color images shared by the tiles (`[tiles] textures = "shared"`, the default) |
-| `tiles/index.json` | `citygen-tiles/1`: tile list (bytes, unique and drawn triangles, dressing pieces, `lod1`: file, bytes, triangles; `files`: shared textures and the lod1 file), `"parapets": true` when the tiles carry their own roof parapets, `focus` point (a `box:` build's center with its ground height, under the nearest settlement's name; else the focus settlement's center), camera `views` (street, souk, and cathedral, theatre, station, port and corniche when the city has them), `cities` (name, plan file, bounds) |
+| `tiles/index.json` | `citygen-tiles/1`: tile list (bytes, unique and drawn triangles, dressing pieces, `lod1`: file, bytes, triangles; `files`: shared textures and the lod1 file), `"parapets": true` when the tiles carry their own roof parapets, `focus` point (a `box:` build's center with its ground height, under the nearest settlement's name; else the focus settlement's center), camera `views` (street, souk, and cathedral, theatre, mosque, station, port and corniche when the city has them), `cities` (name, plan file, bounds) |
 | `summary.json` | counts and timings (read this instead of big files); `settings`: the merged settings of the build (prompt 45), from which `interior` rebuilds world and plans |
 | `interiors/<city>-<k>/` | made on demand by `python -m citygen interior` (SPEC 6c "Output"), never by a build: `tiles/interior.glb`, `tiles/index.json`, `rooms.json`; `tools/fingerprint.py` skips the folder |
 
@@ -883,7 +905,9 @@ its image (so the far look matches the full tile's mipmapped textures). Content:
   court, marabout, rampart wall and tower, kasbah wall, tower, gate and palace) and buildings at least `tall`
   m (20) or `tall_ratio` (1.6) times their block's mean; also buildings in no block. Each mass is a prism
   (hip roof where it has one), domes on 8-sided drums, a minaret's lantern box and dome cap, a corner dome or
-  turret, battlements as a band (breast + half a merlon). The lighthouse is its own lathe with 8 sides.
+  turret, battlements as a band (breast + half a merlon). The lighthouse is its own lathe with 8 sides. Mosques
+  keep the outline of their full mesh (`mosque.mosque_far`, under 300 triangles): merlons as a band half as high,
+  smooth domes on their bases, the minaret's tiers with a panel in the color of the relief's ground.
 - *Clustered*: the cathedral, theatre, station head and platforms, quay walls and breakwater are drawn
   with their full mesh functions, then simplified by vertex clustering (`cluster` 1.2 m, `cluster_port`
   3 m, world-aligned grid): thin sheets and `cluster_drop` materials (glass, iron, wood) left out,
@@ -961,7 +985,8 @@ base64 JSON and maps `textures/<name>` to blob URLs with `loader.manager.setURLM
 plaster, render, render_cream, stone, concrete, roof_tile, roof_flat, paving, asphalt, earth,
 sand, grass, rock, scrub, ballast and cedar. Each is 256 or 512 px square, seamless (periodic noise,
 a wrapped stroke canvas, a Fourier blur) and near-neutral grey around white. The palette color
-tints it. The entrance's `star_tile` carries its own glaze colors. Each texture owns
+tints it. The entrance's `star_tile` carries its own glaze colors, and so does `claustra`, the pierced stucco of
+the mosques' windows (a zellige star pattern whose stars are the holes: shade, never black). Each texture owns
 `stream(seed, "texture", name)`. Sizes and noise strengths live in `[textures]` of the style.
 `mineral` controls surface variation on render, stone and paving using a separate
 `stream(seed, "texture", name, "mineral")`. For stone and paving, `blocks` gives the number

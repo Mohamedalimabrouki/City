@@ -238,6 +238,7 @@ verdigris = { color = "#6E9A86", roughness = 0.75 }   # matte green patina of th
 roof_white = { color = "#E4DFD4", texture = "roof_flat", texture_size = [2.5, 2.5] }
 roof_tile = { color = "#B5593B", roughness = 0.8, texture = "roof_tile", texture_size = [2.0, 1.6] }
 dome_white = { color = "#F5F3EE", texture = "plaster", texture_size = [2.0, 2.0] }
+stucco_screen = { color = "#FFFFFF", roughness = 0.9, texture = "claustra", texture_size = [0.5, 0.5] }   # pierced stucco: the image holds the colors
 # the railway station and its tracks (prompt 33): the sleeper bed's texture is one track wide (4 m across,
 # u along the track), four sleepers per repeat; rails are bright worn steel; the canopies painted iron
 ballast = { color = "#9A9086", roughness = 0.95, texture = "ballast", texture_size = [2.6, 4.0] }
@@ -498,6 +499,7 @@ sand = { pixels = 512, grain = 0.4, mottle = 0.35, stain = 0.3, tint = "beach" }
 grass = { pixels = 512, grain = 0.6, mottle = 0.3, stain = 0.25, tint = "grass" }
 rock = { pixels = 512, grain = 0.5, mottle = 0.5, stain = 0.4, tint = "rock" }
 scrub = { pixels = 512, grain = 0.55, mottle = 0.25, stain = 0.2, tint = "steppe" }
+claustra = { pixels = 256, cells = 2, star = 0.33, heart = -1.0, grout_width = 0.03, grain = 0.4, mottle = 0.6, glaze = "#7C8480", glaze_2 = "#8B8172", field = "#F5F2EA", grout = "#BDB5A6", tint = "stucco_screen" }   # stars cut in stucco, a shade behind them
 ballast = { pixels = 256, grain = 0.6, mottle = 0.3, stain = 0.3, tint = "ballast" }
 
 # Large-scale terrain tint (prompt 20), written as COLOR_0 on terrain parts only: a soft
@@ -746,6 +748,101 @@ mosque_depth = [0.62, 0.5]    # its prayer hall and courtyard depth, times the h
 minaret = [0.21, 1.2, 22.0]   # square minaret: side and height times the hall width, lowest height
 paving = "paving"          # the parade ground and the palace courtyard, draped on the terrain ...
 paving_lift = 0.05         # ... this high
+
+[mosque]                   # the mosques: the great ones, the kasbah's and the quarters' small ones (mesh/mosque.py)
+# [share, least, most]: that share of the mosque's width (its prayer hall's), kept within [least, most] meters
+stone = "minaret_stone"    # gate blocks, courses, capitals, the caps of the buttresses: warm ashlar
+tones = ["entry_marble", "entry_slate"]   # the two tones of the arch stones, the first at the feet
+door = "entry_cedar_brown" # door leaves ...
+stud = "stud_black"        # ... and their rows of nails
+screen = "stucco_screen"   # the pierced stucco of the windows: a shade behind small stars, never a black hole
+columns = [["marble", 0.5], ["stone_frame", 0.3], ["plinth_stone", 0.2]]   # old columns: each has its own stone
+court_floor = "promenade"  # paving of the open court ...
+gallery_floor = "paving"   # ... and of the galleries round it
+ceiling = "wood"
+finial = "entry_brass"
+floor = 0.15               # the court's floor above the highest ground under it
+least = 7.0                # a great hall's walls stand at least this above the highest ground beside them
+rim = 0.55                 # the parapet above every roof ...
+thick = 0.42               # ... and its thickness
+plinth = [0.1, 0.8]        # stone course at the foot of the walls: how far it stands out, height above the highest ground
+teeth = [1.4, 2.15, 1.25, 0.7, 0.55]   # merlons: width at the foot, gap, height, width at the top, shoulders (share) ...
+teeth_scale = [0.0161, 0.6, 1.0]            # ... smaller on a smaller mosque: times this share of its width ...
+teeth_small = [1.0, 1.9, 0.85, 0.45]        # ... and the quarters' mosques' pointed ones: width, gap, height, ridge
+slide = 2.5                # meters a gate may move along a wall to clear a fountain or a rope
+
+[mosque.gate]              # studded doors under arch stones of two tones
+width = [0.036, 1.3, 2.2]
+small = 1.6                # the width on the quarters' mosques
+height = 1.72              # of the opening, times its width
+jamb = 0.32                # the stone beside it, times its width
+proud = 0.2                # meters the stone block stands out of the wall ...
+step = 0.36                # ... and the step before it
+depth = 0.45               # the leaves lie this far in the wall
+stones = 9                 # arch stones (an odd number)
+nails = 0.6                # meters between two rows of nails ...
+nail = 0.06                # ... and the size of one
+
+[mosque.court]
+height = [3.6, 0.054]      # the galleries' walls above the floor: this, and more by this share of the width
+depth = [0.085, 2.4, 5.2]  # depth of the galleries
+wall = [0.0145, 0.6, 0.9]  # thickness of the outer walls ...
+arcade = [0.01, 0.45, 0.6] # ... and of the arcades
+bay = [0.071, 2.5, 4.4]    # from column to column
+spring = 3.5               # the arches spring at most this high
+segments = 8               # chords of an arch
+column = [0.0034, 0.15, 0.2]   # radius of a shaft
+portal = [0.045, 1.5, 2.8] # width of the open portals beside the minaret ...
+portal_height = 1.55       # ... their height, times the width ...
+stones = 13                # ... and the stones of their arch
+headroom = 2.9             # ... and at least this above the court's floor
+riser = 0.17
+tread = 0.3
+basin = 2.3                # radius of the basin in its middle ...
+basin_chance = 0.75        # ... which it has with this chance, else a sundial
+
+[mosque.hall]
+bay = 7.6                  # from buttress to buttress
+buttress = [1.1, 0.5, 0.62]    # width, meters it stands out, height as a share of the wall's ...
+mihrab = [2.6, 0.5, 0.5]   # ... and the broader one behind the mihrab
+window = [0.9, 1.7, 0.22, 1.3] # small high windows: width, height, depth of the screen, meters under the wall's top
+porch = [0.123, 4.2, 7.6]  # the raised bay in the middle of the court's side: width ...
+porch_proud = 0.35         # ... how far it stands out, its height above the hall's walls ...
+porch_rise = 0.6
+porch_arch = [0.66, 1.62]  # ... its arch: width as a share of the bay's, height times that width ...
+porch_stones = 13          # ... and its stones
+domes = [0.5, 0.45]        # radius of the mihrab's dome and of the court's, times the plan's ...
+domes_least = [1.8, 1.35]  # ... and at least this
+base = 1.6                 # the mihrab dome's square base above the roof
+vault = [4.3, 0.12, 0.3]   # the naves' low vaults: width, rise times the width; the middle one's rise times half its width
+# the great domes: ribs (and sides of the drum), a window in every nth side (0: none), height of the drum, width of the windows,
+# rise and finial times the radius
+dome = { ribs = 16, every = 2, drum = 0.42, light = 0.17, rings = 4, rise = 1.04, finial = 0.42 }
+
+[mosque.small]             # the quarters' mosques
+bay = 9.0                  # from window to window
+window = [0.8, 1.45, 0.2, 2.9]     # width, height, depth of the screen, sill above the ground
+dome = 0.62                # radius times the plan's
+round = { ribs = 12, every = 0, drum = 0.45, light = 0.26, rings = 4, rise = 1.04, finial = 0.42 }
+
+[mosque.minaret]
+tiers = [0.5, 0.3, 0.2]    # of its height: the calm shaft, the relief, the gallery
+plinth = [0.14, 1.1]
+slit = [0.36, 1.5, 0.3]    # narrow windows in the shaft: width, height, depth ...
+slits = [0.36, 0.7]        # ... at these shares of its height
+net = 0.5                  # chance of a net of diamonds, else blind arches ...
+net_from = 5.0             # ... and always the net from this side on
+margin = 0.12              # plain wall beside the relief, times the side
+mesh = [2.4, 2.0]          # height of a mesh of the net, times its width: on a side of two meshes, of three
+strap = 0.2                # width of the net's straps, as a share of the mesh
+deep = 0.17                # how far a mesh is sunk
+segments = 6
+teeth = [0.135, 0.2, 0.135, 0.105]     # merlons, times the side ...
+teeth_small = [0.18, 0.15, 0.17, 0.08] # ... and pointed ones on a small tower: width, gap, height, ridge
+pyramid = 0.5              # chance of a green pyramid on the lantern, else a ribbed dome
+pyramid_height = 0.78      # times the lantern's side
+ribs = 8
+rings = 3
 
 [landmarks]                # the cathedral and the municipal theatre on the boulevard (prompt 32, city/landmarks.py, mesh/landmarks.py)
 lots = [3, 6]              # adjacent colonial lots of one block merged into one site
