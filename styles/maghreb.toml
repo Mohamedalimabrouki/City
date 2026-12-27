@@ -218,12 +218,18 @@ today.cemetery = ["On Fridays families still come to visit their graves.", "Cypr
 # Textures (prompt 19) are named with the meters one repeat covers: walls are textured in
 # meters, so the same plaster serves a medina wall and an apartment block. The palette color
 # still gives each material its hue.
-lime_white = { color = "#F1EEE6", roughness = 0.92, texture = "plaster", texture_size = [3.0, 3.0] }
-warm_white = { color = "#ECE4D3", texture = "plaster", texture_size = [3.0, 3.0] }
+lime_white = { color = "#F1EEE6", roughness = 0.92, texture = "limewash", texture_size = [6.0, 6.0] }
+warm_white = { color = "#ECE4D3", texture = "limewash", texture_size = [6.0, 6.0] }
 cream = { color = "#E8DCC0", texture = "render_cream", texture_size = [3.0, 3.6] }
 pale_yellow = { color = "#EAD9A6", texture = "render_cream", texture_size = [3.0, 3.6] }
-sand = { color = "#DEC79C", texture = "plaster", texture_size = [3.0, 3.0] }
-ochre = { color = "#D2A46A", texture = "plaster", texture_size = [3.0, 3.0] }
+sand = { color = "#DEC79C", texture = "limewash", texture_size = [6.0, 6.0] }
+ochre = { color = "#D2A46A", texture = "limewash", texture_size = [6.0, 6.0] }
+# The foot of those four walls in old towns and villages ([bases]): the wall's own color under an image with five
+# bands, one above the other, that hold the bases (mesh/textures.py, FEET).
+lime_white_foot = { color = "#F1EEE6", roughness = 0.92, texture = "limewash_foot", texture_size = [6.0, 7.5] }
+warm_white_foot = { color = "#ECE4D3", texture = "limewash_foot", texture_size = [6.0, 7.5] }
+sand_foot = { color = "#DEC79C", texture = "limewash_foot", texture_size = [6.0, 7.5] }
+ochre_foot = { color = "#D2A46A", texture = "limewash_foot", texture_size = [6.0, 7.5] }
 pastel_blue = { color = "#C3D5E0", texture = "render", texture_size = [3.0, 3.0] }
 concrete = { color = "#C9C3B8", texture = "concrete", texture_size = [2.4, 2.4] }
 concrete_dark = { color = "#9A958C", texture = "concrete", texture_size = [2.4, 2.4] }
@@ -237,7 +243,7 @@ stone_dressed = { color = "#C9AF83", texture = "stone", texture_size = [1.8, 1.2
 verdigris = { color = "#6E9A86", roughness = 0.75 }   # matte green patina of the landmarks' copper domes (no metal: the sky would band on it)
 roof_white = { color = "#E4DFD4", texture = "roof_flat", texture_size = [2.5, 2.5] }
 roof_tile = { color = "#B5593B", roughness = 0.8, texture = "roof_tile", texture_size = [2.0, 1.6] }
-dome_white = { color = "#F5F3EE", texture = "plaster", texture_size = [2.0, 2.0] }
+dome_white = { color = "#F5F3EE", texture = "limewash", texture_size = [6.0, 6.0] }
 # the railway station and its tracks (prompt 33): the sleeper bed's texture is one track wide (4 m across,
 # u along the track), four sleepers per repeat; rails are bright worn steel; the canopies painted iron
 ballast = { color = "#9A9086", roughness = 0.95, texture = "ballast", texture_size = [2.6, 4.0] }
@@ -275,7 +281,6 @@ railing_white = { color = "#EEECE6", roughness = 0.45 }
 lighthouse_white = { color = "#F3F1EB", roughness = 0.85, texture = "render", texture_size = [3.0, 3.0] }
 lighthouse_red = { color = "#B3362C", roughness = 0.7 }
 dome_green = { color = "#3E7A57", roughness = 0.4 }
-plinth_blue = { color = "#70899A", roughness = 0.9, texture = "plaster", texture_size = [2.0, 2.0] }
 plinth_stone = { color = "#B3A48B", roughness = 0.92, texture = "stone", texture_size = [2.4, 1.8] }
 # Ground (prompt 20): street ribbons and sidewalks have u along the street, so slab rows follow
 # it; the curb has u along the curb and v down from its top. Terrain UVs are planar meters, and
@@ -481,13 +486,18 @@ car_sage = { color = "#7F8D76", roughness = 0.5 }      # the faded green of an o
 # --- generated textures (prompt 18) ----------------------------------------------
 # One code-made image per surface: near-neutral grey detail around white, seamless. The palette
 # color of the material that names it multiplies the image, so one plaster serves every wall
-# color. `pixels` = image side (256 or 512); `grain`, `mottle`, `stain` = strength of fine,
-# medium and broad detail (0-1); `band` = strength of the colonial string course;
-# `tint` = palette color the texture sheet shows until the palette maps it (prompt 19).
+# color. `pixels` = image side (256 or 512; 1024 for the two images of the outside walls);
+# `grain`, `mottle`, `stain` = strength of fine, medium and broad detail (0-1); `band` = strength
+# of the colonial string course; `tint` = palette color the texture sheet shows until the palette
+# maps it (prompt 19).
 [textures]
 cedar = { pixels = 256, grain = 0.72, mottle = 0.60, tint = "entry_cedar" }
 star_tile = { pixels = 256, ink = "#153F72", sea = "#1599A2", honey = "#EAAB3C", clay = "#BC5240", white = "#FFF2D5", tint = "entry_tile" }
 plaster = { pixels = 512, grain = 0.7, mottle = 0.7, stain = 0.5, tint = "cream" }
+# The outside walls: lime wash, and its foot with the bases painted on it (it takes the numbers of `limewash`). The
+# colors of the bases are the ones seen on a wall of the color `lime`; a sand or ochre wall tints them.
+limewash = { pixels = 1024, grain = 0.7, mottle = 0.7, stain = 0.5, tint = "lime_white" }
+limewash_foot = { lime = "#F1EEE6", blue = "#89A9BF", ochre = "#D9BB8C", green = "#9DB1A6", stone = "#C6BAA3", stone_2 = "#ADA18C", dust = "#C8B594", tint = "lime_white" }
 render = { pixels = 512, grain = 0.7, mottle = 0.45, stain = 0.3, tint = "warm_white" }
 # Strength of mineral variation and the number of blocks across each course.
 render_cream = { pixels = 512, mineral = 0.52, grain = 0.7, mottle = 0.45, stain = 0.3, band = 0.7, tint = "cream" }
@@ -1243,14 +1253,27 @@ menzah_windows = 2
 # The base band of a building wall (prompt 19): everything within `height` meters of the
 # highest ground point under the building is drawn in another material, so a street sees a
 # clean base instead of the buried foot of the wall. Kinds not listed keep the plain wall;
-# ramparts, towers and minarets never get a base.
+# ramparts, towers and minarets never get a base. Old towns and villages: [bases].
 [plinth]
-medina = { material = "plinth_blue", height = 0.8 }
-village = { material = "plinth_stone", height = 0.7 }
 colonial = { material = "plinth_stone", height = 0.9 }
 modern = { material = "concrete_dark", height = 0.6 }
 residential = { material = "plinth_stone", height = 0.7 }
 suburb = { material = "plinth_stone", height = 0.6 }
+
+# The foot of a lime-washed house in the old towns and villages (mesh/bases.py): each house has its own base, and
+# it follows the street instead of the highest ground. plain = the lime wash alone, dusty near the ground; blue,
+# ochre and green are painted by hand; stone is bare. The colors: [textures] limewash_foot.
+[bases]
+height = [0.7, 1.1]         # meters above the street
+again = 0.05                # what is left of a kind's odds when a house beside it has it already
+
+[bases.odds]                # how often each kind comes, by district
+medina = { plain = 0.44, blue = 0.21, ochre = 0.12, green = 0.10, stone = 0.13 }
+village = { plain = 0.44, blue = 0.10, ochre = 0.12, green = 0.10, stone = 0.24 }
+
+[bases.never]               # paints that turn to mud on a colored wall, by wall color
+sand = ["blue"]
+ochre = ["blue", "ochre"]
 
 # --- settlement kinds ---------------------------------------------------------------
 [settlement.capital]

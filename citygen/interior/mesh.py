@@ -1,7 +1,7 @@
 """Interior meshes (SPEC 6c "Walls", prompt 48): the walls of a dwelling as solids with real holes.
 
 Outer faces are the tile's own wall quads (`mesh.tile.building_walls`: the footprint ring and court rings
-from 0.6 m under the lowest ground, the plinth on the tile's frontage, the same meter UVs), with a hole
+from 0.6 m under the lowest ground, the plinth or foot on the tile's frontage, the same meter UVs), with a hole
 wherever a facade piece or a court opening stands. Inner faces are the edges of each room's floor less the
 partitions round it (`free`: the room less every walled neighbour grown by half a partition), so the
 inner faces of exterior walls, court walls and partitions are drawn alike, each seen from its own room,
@@ -26,7 +26,7 @@ from shapely.strtree import STRtree
 
 from ..city.geo import polygons
 from ..city.massing import outline
-from ..mesh.builder import _QUAD, _horseshoe, add_arch, add_cap, add_quads, extrude, triangulate
+from ..mesh.builder import _QUAD, Foot, _horseshoe, add_arch, add_cap, add_quads, extrude, triangulate
 from ..mesh.tile import (PLINTH_KINDS, building_walls, frontage_inputs, ring_heights, street_frontage)
 from ..rng import stream
 from . import rooms as R
@@ -45,7 +45,8 @@ GAP = 0.005          # meters between a leaf and its frame, and the tolerance of
 @dataclass
 class Face:
     """A vertical wall face from a to b, seen from its right (normal (dy, -dx)), z0 to z1; u = u0 + meters
-    from a, v = -(z - z_ref). `floor` -1 for an outer face; `dado` the top of its zellige band."""
+    from a, v = -(z - z_ref). `floor` -1 for an outer face; `dado` the top of its zellige band. A face whose
+    edges follow the street (`mesh/bases.py`) has its corners (s, z) and its v = c + cs * s + cz * z in `slope`."""
     a: np.ndarray
     b: np.ndarray
     z0: float
@@ -56,10 +57,17 @@ class Face:
     floor: int
     dado: float | None = None
     holes: list = field(default_factory=list)    # polygons in (s, z), s meters from a
+    slope: tuple | None = None                   # ((4, 2) corners, (c, cs, cz))
 
     @property
     def length(self) -> float:
         return float(np.hypot(*(self.b - self.a)))
+
+    def v(self, s: np.ndarray, z: np.ndarray) -> np.ndarray:
+        if self.slope is None:
+            return -(z - self.z_ref)
+        c, cs, cz = self.slope[1]
+        return c + cs * s + cz * z
 
 
 @dataclass
@@ -123,10 +131,11 @@ def outer_faces(interior, outside, style: dict) -> list:
     """The tile's outer wall quads of the building, as `Face`s: same rings, ground, plinth and frontage."""
     b, plan = outside.b, outside.plan
     rec = Recorder()
-    plinth = frontage = None
+    frontage, plinth = None, outside.ctx.bases(plan).feet([outside.k]).get(outside.k)
     spec = style.get("plinth", {}).get(outside.district)
-    if b.kind in PLINTH_KINDS and spec is not None:
+    if plinth is None and b.kind in PLINTH_KINDS and spec is not None:
         plinth = (str(spec["material"]), float(spec["height"]))
+    if plinth is not None:
         walk_width, reach = frontage_inputs(plan)
         streets = STRtree([s.line for s in plan.streets]) if plan.streets else None
         frontage = street_frontage(outline(b), plan, walk_width, streets, reach)
@@ -139,7 +148,21 @@ def outer_faces(interior, outside, style: dict) -> list:
             p, t = pos[4 * q:4 * q + 4], uv[4 * q:4 * q + 4]
             out.append(Face(p[0, :2].copy(), p[1, :2].copy(), float(p[0, 2]), float(p[2, 2]), mat,
                             float(t[0, 0]), float(p[0, 2] + t[0, 1]), -1))
+            if isinstance(plinth, Foot):
+                _slope(out[-1], p[:, 2], t[:, 1])
     return out
+
+
+def _slope(face: Face, z: np.ndarray, v: np.ndarray) -> None:
+    """Give a face of a wall that follows the street the corners and the image of its quad (a and b at the bottom, b
+    and a at the top), where they are not those of a level face."""
+    if np.ptp(z[:2]) < 1e-9 and np.ptp(z[2:]) < 1e-9 and np.ptp(z + v) < 1e-9:
+        return
+    length = face.length
+    cz = (v[3] - v[0]) / (z[3] - z[0])
+    face.slope = (np.column_stack([[0.0, length, length, 0.0], z]),
+                  (v[0] - cz * z[0], (v[1] - v[0] - cz * (z[1] - z[0])) / length, cz))
+    face.z0, face.z1 = float(z.min()), float(z.max())
 
 
 def inner_faces(interior, walls_cfg: dict) -> list:
@@ -472,14 +495,15 @@ def draw(mb, f: Face) -> None:
         bands = [(f.z0, f.dado, "zellige"), (f.dado, f.z1, f.mat)]
     d = (f.b - f.a) / max(length, 1e-12)
     nrm = np.array([d[1], -d[0], 0.0])
-    if not f.holes:
+    if not f.holes and f.slope is None:
         for z0, z1, mat in bands:
             pos = np.array([[*f.a, z0], [*f.b, z0], [*f.b, z1], [*f.a, z1]])
             uv = np.array([[f.u0, -(z0 - f.z_ref)], [f.u0 + length, -(z0 - f.z_ref)],
                            [f.u0 + length, -(z1 - f.z_ref)], [f.u0, -(z1 - f.z_ref)]])
             mb.add(mat, pos, np.tile(nrm, (4, 1)), uv, _QUAD)
         return
-    wall = box(0.0, f.z0, length, f.z1).difference(unary_union(f.holes))
+    wall = box(0.0, f.z0, length, f.z1) if f.slope is None else Polygon(f.slope[0])
+    wall = wall.difference(unary_union(f.holes))
     for z0, z1, mat in bands:
         part = wall.intersection(box(-1.0, z0, length + 1.0, z1)) if len(bands) > 1 else wall
         tri = np.concatenate([triangulate(p) for p in polygons(part)] or [np.zeros((0, 3, 2))])
@@ -487,7 +511,7 @@ def draw(mb, f: Face) -> None:
             continue
         sz = tri.reshape(-1, 2)
         pos = np.column_stack([f.a + d * sz[:, :1], sz[:, 1]])
-        uv = np.column_stack([f.u0 + sz[:, 0], -(sz[:, 1] - f.z_ref)])
+        uv = np.column_stack([f.u0 + sz[:, 0], f.v(sz[:, 0], sz[:, 1])])
         mb.add(mat, pos, np.tile(nrm, (len(pos), 1)), uv, np.arange(len(pos)).reshape(-1, 3))
 
 

@@ -32,9 +32,10 @@ from ..city.roofs import RoofLayout, roof_layouts, roof_stream
 from ..kit import make_kit
 from ..noise import Fractal
 from ..terrain import BIOME_MATERIAL, SEA, classify
+from .bases import PLINTH_KINDS, Bases
 from .bridges import bridge_meshes, guests
-from .builder import (MeshBuilder, add_arch, add_battlement, add_cap, add_dome, add_draped_cap, add_draped_caps,
-                      add_hip_roof, add_loft,
+from .builder import (Foot, MeshBuilder, add_arch, add_battlement, add_cap, add_dome, add_draped_cap,
+                      add_draped_caps, add_hip_roof, add_loft,
                       add_ribbon, add_sheet, add_skirt, add_walls, closed, extrude, rectangle, regular_polygon)
 from .gltf import write_glb
 from .landmarks import landmark_mesh
@@ -96,6 +97,7 @@ class TileContext:
         self.cities = []
         self.paint_trees = []
         self.covers = []                         # covered souks (prompt 31): one rule for mesher and dresser
+        self.bases = []                          # the painted feet of old-town and village houses (mesh/bases.py)
         self.rail_zones = [rail_zone(p) for p in plans]   # the station's ground, kept clear (prompt 33)
         self.port_cfg = world.style.get("port", {})       # quays, breakwater, lighthouse (prompt 34)
         self.ports = [p.port for p in plans if getattr(p, "port", None) is not None]
@@ -111,6 +113,7 @@ class TileContext:
             if dresser is not None:
                 dresser._covers = covers
             self.covers.append(covers)
+            self.bases.append(Bases(world, p, self.ground))
             self.cities.append((p, centers, trees, street_tree, dresser))
             paint = [m.polygon for m in getattr(p, "paint", ())]
             self.paint_trees.append(STRtree(paint) if paint else None)
@@ -484,19 +487,19 @@ def street_directions(street_tree, x, y) -> np.ndarray:
     return np.where(n[:, None] > 1e-9, v / np.maximum(n, 1e-9)[:, None], [1.0, 0.0])
 
 
-PLINTH_KINDS = frozenset({"house", "domed", "apartments", "villa", "shed", "mosque_hall", "marabout"})
 LANDMARK_KINDS = frozenset(LANDMARKS)   # drawn by mesh/landmarks.py (prompt 32)
 PAVED_KINDS = frozenset({"kasbah_ground", "station_forecourt"})   # open ground drawn as paving on the terrain
 STATION_KINDS = frozenset({"station", "station_platforms"})   # drawn by mesh/station.py (prompt 33)
 
 
 def building_mesh(mb: MeshBuilder, b, height_fn, roof: RoofLayout | None = None,
-                  plinth: tuple[str, float] | None = None, frontage=None, roofs: list | None = None,
+                  plinth: tuple[str, float] | Foot | None = None, frontage=None, roofs: list | None = None,
                   landmarks: dict | None = None, ground_z: np.ndarray | None = None) -> None:
     """One building. `roofs` ([(Mass, RoofLayout)], roofs.roof_layouts) draws a massed building (prompt
     23); otherwise `roof` is its one flat roof's layout. `frontage` is one bool per segment of
-    `massing.outline(b)` (the footprint ring for a plain building): the walls that get the plinth. A
-    cathedral or theatre (prompt 32) is drawn by `mesh/landmarks.py` with the style's `[landmarks]`.
+    `massing.outline(b)` (the footprint ring for a plain building): the walls that get the plinth, or the
+    painted foot of an old-town house (`mesh/bases.py`). A cathedral or theatre (prompt 32) is drawn by
+    `mesh/landmarks.py` with the style's `[landmarks]`.
     `ground_z`: the ground under its footprint ring, when the caller asked for many at once (`ring_heights`)."""
     if b.kind in LANDMARK_KINDS:
         landmark_mesh(mb, b, height_fn, landmarks or {})
@@ -506,7 +509,7 @@ def building_mesh(mb: MeshBuilder, b, height_fn, roof: RoofLayout | None = None,
 
 
 def building_walls(mb: MeshBuilder, b, height_fn, roof: RoofLayout | None = None,
-                   plinth: tuple[str, float] | None = None, frontage=None, roofs: list | None = None,
+                   plinth: tuple[str, float] | Foot | None = None, frontage=None, roofs: list | None = None,
                    ground_z: np.ndarray | None = None) -> float:
     """The outer walls of `building_mesh` (from 0.6 m under the lowest ground of the footprint ring to the
     roof, or its parapet), as vertical quads; returns `high`, the highest ground of that ring (the
@@ -893,6 +896,7 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
         owned = np.nonzero(inside)[0]
         plain = [int(k) for k in owned if plan.buildings[int(k)].kind not in PAVED_KINDS | STATION_KINDS | LANDMARK_KINDS]
         under = dict(zip(plain, ring_heights(tc.ground, [plan.buildings[k] for k in plain])))
+        feet = tc.bases[ci].feet(plain)
         for k in owned:
             b = plan.buildings[int(k)]
             if b.kind in PAVED_KINDS:
@@ -904,10 +908,11 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
                 station_mesh(mb, b, tc.height, tc.station, tc.world.seed)
                 continue
             kind = plan.districts[b.district].kind
-            plinth = frontage = None
-            if b.kind in PLINTH_KINDS and kind in tc.plinths:
+            frontage, plinth = None, feet.get(int(k))
+            if plinth is None and b.kind in PLINTH_KINDS and kind in tc.plinths:
                 spec = tc.plinths[kind]
                 plinth = (str(spec["material"]), float(spec["height"]))
+            if plinth is not None:
                 frontage = street_frontage(outline(b), plan, walk_width, street_tree, reach)
             if b.kind in LANDMARK_KINDS:                       # the cathedral and the theatre (prompt 32)
                 building_mesh(mb, b, tc.height, landmarks=tc.landmarks)

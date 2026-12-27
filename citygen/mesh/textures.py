@@ -28,14 +28,23 @@ from ..noise import smoothstep
 from ..rng import stream
 
 PIXELS = (256, 512)   # allowed image sides (see the [textures] table)
+LARGE = {"limewash": 1024, "limewash_foot": 1024}   # the outside walls' longest side: 6 mm per dot over 6 m
 
 # Wall, roof and ground surfaces, in the order the texture sheet shows them.
-NAMES = ("plaster", "render", "render_cream", "stone", "concrete",
+NAMES = ("plaster", "limewash", "limewash_foot", "render", "render_cream", "stone", "concrete",
          "roof_tile", "roof_flat", "paving", "asphalt", "earth", "sand", "grass",
          "rock", "scrub", "ballast", "cedar", "star_tile")
 
 # Fallbacks when the style does not name a value; the style table wins.
 DEFAULTS = {"pixels": 512, "grain": 0.45, "mottle": 0.4, "stain": 0.35, "band": 0.6}
+
+OVER = {"limewash_foot": "limewash"}   # an image painted over another, with that one's stream and numbers
+
+# The lime wash covers WASH x WASH meters. Its foot is WASH wide and one band of BAND meters high for each kind in
+# FEET, top to bottom: a band shows the wall from UNDER m below the ground line up, the paint ends EDGE m over the
+# line, and from JOIN m up it is the plain lime wash, where the wall above takes over (`mesh/bases.py`).
+WASH, BAND, UNDER, EDGE, JOIN = 6.0, 1.5, 0.32, 0.85, 1.08
+FEET = ("plain", "blue", "ochre", "green", "stone")
 
 
 @dataclass(frozen=True)
@@ -183,6 +192,217 @@ def _plaster(rng, n: int, s: dict) -> np.ndarray:
     v -= 0.09 * s["stain"] * _stains(rng, n, 3, 3, radius=5 * k)
     v -= 0.05 * s["mottle"] * _stains(rng, n, 7, 2, radius=2 * k)
     return v
+
+
+# --- the outside walls: lime wash and its foot ------------------------------------
+
+def _hills(rng, shape: tuple, radius: float, flat: float = 1.0, finer: tuple = ()) -> np.ndarray:
+    """Random soft hills about `radius` pixels wide, `flat` times wider than high, with smaller ones on them (`finer`:
+    their strength and radius): mean 0, strength (standard deviation) 1, nothing broader than a few of them, so no part
+    of the image is darker than another. Wraps."""
+    h, w = shape
+    f2 = np.fft.fftfreq(h)[:, None] ** 2 + (flat * np.fft.rfftfreq(w)[None, :]) ** 2
+    keep = np.zeros(f2.shape)
+    for much, r in ((1.0, radius), *finer):
+        band = np.exp(-2.0 * (np.pi * r) ** 2 * f2) - np.exp(-2.0 * (np.pi * 2.5 * r) ** 2 * f2)
+        keep += much * band / np.sqrt((band ** 2).sum())
+    a = np.fft.irfft2(np.fft.rfft2(rng.normal(0.0, 1.0, shape)) * keep, s=shape)
+    return a / a.std()
+
+
+def _islands(rng, shape: tuple, radius: float, share: float, soft: float = 0.25) -> np.ndarray:
+    """0-1 islands with ragged shores over `share` of the image, spread evenly."""
+    a = _hills(rng, shape, radius, finer=((0.5, radius / 3.0), (0.2, radius / 9.0)))
+    shore = np.quantile(a, 1.0 - share)
+    return smoothstep(shore, shore + soft, a)
+
+
+def _sweep(coat: np.ndarray, rng, x: float, y: float, angle: float, length: float, width: float,
+           bend: float, tone: float) -> None:
+    """One pull of a wide brush over `coat` (pixels, wraps): an arc covering what was there, with the marks of its
+    bristles, ragged where the brush lifts."""
+    h, w = coat.shape
+    c, s = math.cos(angle), math.sin(angle)
+    half = width / 2.0 + abs(bend) * length ** 2 / 4.0
+    rx, ry = int(abs(c) * length / 2.0 + abs(s) * half) + 2, int(abs(s) * length / 2.0 + abs(c) * half) + 2
+    ix, iy = np.arange(int(x) - rx, int(x) + rx + 1), np.arange(int(y) - ry, int(y) + ry + 1)
+    dx, dy = (ix - x)[None, :], (iy - y)[:, None]
+    along = dx * c + dy * s
+    across = (dy * c - dx * s + bend * along ** 2) / width + 0.5            # 0 to 1 across the brush
+    marks = rng.random(max(4, int(width)))
+    hair = np.interp(across, np.linspace(0.0, 1.0, len(marks)), marks)
+    cover = smoothstep(0.0, 1.6 / width, np.minimum(across, 1.0 - across))
+    cover = cover * smoothstep(0.0, 0.25, 1.0 - np.abs(along) * (0.8 + 0.4 * hair) / (length / 2.0))
+    at = np.ix_(iy % h, ix % w)
+    coat[at] += cover * (0.55 + 0.45 * hair) * (tone + 0.9 * (hair - 0.5) - coat[at])
+
+
+def _brushed(rng, shape: tuple, px: float, step: float, length: tuple, width: tuple, turn) -> np.ndarray:
+    """A coat laid with a wide brush, one pull about every `step` meters each way: how thick it lies, mean 0 and
+    strength 1. `turn(rng)` gives a pull's direction; `px` is pixels per meter."""
+    rows, cols = max(1, round(shape[0] / px / step)), max(1, round(shape[1] / px / step))
+    coat = np.zeros(shape)
+    for k in rng.permutation(rows * cols):                                  # a jittered grid: evenly spread
+        y, x = (np.array(divmod(int(k), cols)) + rng.uniform(0.0, 1.0, 2)) * (shape[0] / rows, shape[1] / cols)
+        _sweep(coat, rng, x, y, turn(rng), rng.uniform(*length) * px, rng.uniform(*width) * px,
+               rng.normal(0.0, 0.3) / px, rng.uniform(-1.0, 1.0))
+    return (coat - coat.mean()) / coat.std()
+
+
+def _relief(height: np.ndarray) -> np.ndarray:
+    """What a small relief does to the light of the sky: its upper slopes lighter, its lower ones darker."""
+    return np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)
+
+
+def _even(a: np.ndarray, radius: float, keep: float) -> np.ndarray:
+    """`a` with its broad shapes weakened to `keep` and none of them lighter or darker than the others, and its detail
+    at one strength everywhere: the eye finds nothing in a repeating image that it could meet again."""
+    broad = _blur(a, radius)
+    fine = a - broad
+    broad = broad - broad.mean()
+    most = 1.2 * broad.std()
+    power = np.sqrt(np.maximum(_blur(fine ** 2, radius), 1e-12))
+    return keep * most * np.tanh(broad / most) + fine * (power.mean() / power)
+
+
+def _limewash(rng, n: int, s: dict) -> np.ndarray:
+    """Lime wash on an old wall: many coats, so the plaster under them is soft and lumpy; the marks of a wide brush
+    pulled criss-cross, the edges of older layers, a few hairline cracks and small whiter repairs."""
+    px, shape = n / WASH, (n, n)
+    coat = _brushed(rng, shape, px, 0.19, (0.5, 1.1), (0.10, 0.17),
+                    lambda r: r.normal(0.5 * np.pi * r.integers(2), 0.4))
+    layers = _islands(rng, shape, 0.055 * px, 0.09)
+    repairs = _islands(rng, shape, 0.07 * px, 0.03, 0.5)
+    cracks = _WrapCanvas(n)
+    _cracks(cracks, rng, n, count=9, steps=(6, 16), value=255)
+    crack = _blur(cracks.mask(), 0.4)
+    rough = 0.45 + 0.55 * _islands(rng, shape, 0.16 * px, 0.5, 1.2)          # the trowel left some of it smooth
+    lumps = rough * (1.7 * _hills(rng, shape, 0.03 * px, 0.7) + 0.6 * _hills(rng, shape, 0.008 * px))
+    height = lumps * (1.0 - 0.6 * repairs) + 0.55 * coat - 1.2 * _blur(layers, 0.5) - 1.5 * crack
+    v = 0.013 * s["mottle"] * coat + 0.010 * s["mottle"] * _hills(rng, shape, 0.30 * px)
+    v += 0.018 * s["grain"] * _relief(height) + 0.012 * s["grain"] * rng.normal(0.0, 1.0, shape)
+    v += s["stain"] * (0.024 * repairs - 0.012 * layers - 0.05 * crack)
+    v = _even(v, 0.16 * px, 0.8)
+    most = 2.4 * v.std()
+    v = most * np.tanh((v - v.mean()) / most)                               # nothing shines or gapes
+    return 0.905 + v - v.mean()
+
+
+def _hand_line(rng, n: int, off: float) -> np.ndarray:
+    """The top of a base painted without a ruler, in meters along the wall: pull after pull of the brush, each up to
+    about `off` higher or lower than the last and a little askew. Wraps."""
+    x = (np.arange(n) + 0.5) / n * WASH
+    top, pulls = np.full(n, -9.0), 13
+    for k in range(pulls):
+        d = (x - (k + rng.uniform(0.2, 0.8)) * WASH / pulls + WASH / 2.0) % WASH - WASH / 2.0
+        half = rng.uniform(0.40, 0.55)
+        line = rng.normal(0.0, off) + d * rng.normal(0.0, 0.012) - 3.0 * off * smoothstep(half - 0.06, half, np.abs(d))
+        top = np.maximum(top, np.where(np.abs(d) < half, line, -9.0))
+    return top + 0.25 * off * _hills(rng, (1, n), 0.012 * n / WASH)[0]
+
+
+def _on_wall(color: str, wall: str) -> np.ndarray:
+    """The image value that shows `color` on a wall of palette color `wall` (glTF multiplies them as light)."""
+    lin = [np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) for c in (_hex(color), _hex(wall))]
+    c = np.clip(lin[0] / lin[1], 0.0, 1.0)
+    return np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1.0 / 2.4) - 0.055)
+
+
+def _paint(rng, h: np.ndarray, wash: np.ndarray, color: np.ndarray, s: dict) -> np.ndarray:
+    """A base painted by hand over the wash, `h` meters up: level pulls of the brush, chalky here and there, thin along
+    its edge, the edge of an older coat a hand higher in places."""
+    n, px = wash.shape[1], wash.shape[1] / WASH
+    shape = (len(h), n)
+    coat = _brushed(rng, shape, px, 0.17, (0.5, 1.0), (0.08, 0.12), lambda r: r.normal(0.0, 0.10))
+    hair = _hills(rng, shape, 0.7, 14.0)
+    tone = 1.0 + 0.040 * s["mottle"] * coat + 0.018 * s["mottle"] * _hills(rng, shape, 0.09 * px, 1.6)
+    chalk = 0.09 * _islands(rng, shape, 0.05 * px, 0.25, 1.0)
+    paint = color * (tone * wash / 0.905)[:, :, None]
+    paint += chalk[:, :, None] * (wash[:, :, None] - paint)
+    deep = EDGE + _hand_line(rng, n, 0.008) - h + 0.004 * hair               # meters of paint above this dot
+    cover = smoothstep(-0.005, 0.004, deep) * (1.0 - smoothstep(0.05, 0.0, deep) * np.clip(0.2 + 0.25 * hair, 0.0, 0.6))
+    older = EDGE + 0.045 + _hand_line(rng, n, 0.016) - h
+    some = smoothstep(0.1, 0.7, _hills(rng, (1, n), 0.5 * px)[0])
+    cover = np.maximum(cover, 0.16 * some * smoothstep(-0.004, 0.004, older))
+    return wash[:, :, None] + cover[:, :, None] * (paint - wash[:, :, None])
+
+
+def _bare_stone(rng, h: np.ndarray, wash: np.ndarray, tones: dict, s: dict) -> np.ndarray:
+    """A base of big bare stones in courses, `h` meters up, bedded in dusty lime, the wash of the wall lapping over."""
+    n, px = wash.shape[1], wash.shape[1] / WASH
+    shape = (len(h), n)
+    x = ((np.arange(n) + 0.5) / px + 0.004 * _hills(rng, shape, 0.05 * px)) % WASH      # hand-cut, not quite straight
+    y = h + 0.004 * _hills(rng, shape, 0.06 * px, 2.0)
+    beds = np.cumsum(rng.uniform(0.21, 0.34, 8)) - UNDER - 0.5
+    row = np.clip(np.searchsorted(beds, y) - 1, 0, len(beds) - 2)
+    gap = np.minimum(y - beds[row], beds[row + 1] - y)
+    face, tone, hue = np.zeros(shape), np.zeros(shape), np.zeros(shape)
+    for k in range(len(beds) - 1):
+        wide = rng.uniform(0.32, 0.95, 10)
+        ends = np.concatenate([[0.0], np.cumsum(wide) / wide.sum() * WASH])
+        along = (x + rng.uniform(0.0, WASH)) % WASH
+        col = np.clip(np.searchsorted(ends, along) - 1, 0, len(wide) - 1)
+        side = np.minimum(along - ends[col], ends[col + 1] - along)
+        here = row == k
+        face[here] = (-0.007 * np.log(np.exp(-side / 0.007) + np.exp(-gap / 0.007)))[here]   # round corners
+        tone[here], hue[here] = rng.normal(0.0, 0.045, 10)[col][here], rng.random(10)[col][here]
+    height = 5.0 * smoothstep(0.0, 0.035, face)
+    height += 0.9 * _hills(rng, shape, 0.022 * px) + 0.7 * _hills(rng, shape, 0.007 * px)
+    shade = 0.030 * _relief(height) + 0.035 * _hills(rng, shape, 0.07 * px)
+    shade -= 0.12 * _islands(rng, shape, 0.006 * px, 0.04)                                   # open pores
+    stone = tones["stone"] + hue[:, :, None] * (tones["stone_2"] - tones["stone"])
+    stone = stone * (1.0 + tone + s["grain"] * shade)[:, :, None]
+    bed = 0.35 * wash[:, :, None] + 0.62 * tones["dust"] * (1.0 + s["grain"] * shade)[:, :, None]
+    out = bed + smoothstep(0.003, 0.008, face)[:, :, None] * (stone - bed)
+    deep = EDGE + _hand_line(rng, n, 0.012) - h + 0.003 * _hills(rng, shape, 0.7, 6.0)
+    film = smoothstep(0.09, 0.0, deep) * _islands(rng, shape, 0.04 * px, 0.6, 1.4)           # wash that ran over them
+    cover = smoothstep(-0.004, 0.005, deep) * (1.0 - 0.6 * film)
+    return wash[:, :, None] + cover[:, :, None] * (out - wash[:, :, None])
+
+
+def _trodden(rng, h: np.ndarray, base: np.ndarray, dust: np.ndarray, share: float) -> np.ndarray:
+    """What the street does to a wall's foot: dust, thickest at the ground and gone at a hip's height, dried splashes a
+    hand or two high, and the ground's damp in the last centimeters."""
+    n, px = base.shape[1], base.shape[1] / WASH
+    shape = (len(h), n)
+    up = np.maximum(h, 0.0) * np.exp(0.25 * _hills(rng, shape, 0.09 * px, 2.0))
+    thick = 0.35 * np.exp(-up / 0.07) + 0.70 * np.maximum(np.exp(-up / 0.28) - 0.12, 0.0)
+    for size, count, much in ((0.55, 900, 1.5), (1.1, 240, 5.0)):           # small drops and bigger ones
+        drops, count = np.zeros(shape), int(count * (n / 1024) ** 2)
+        y = np.searchsorted(-h[:, 0], -rng.exponential(0.14, count)) % len(h)
+        np.add.at(drops, (y, rng.integers(0, n, count)), rng.uniform(0.3, 1.0, count))
+        thick += much * _blur(drops, size * n / 1024)
+    thick = np.clip(share * thick, 0.0, 0.7)
+    damp = 0.05 * smoothstep(0.16, 0.0, h + 0.03 * _hills(rng, (1, n), 0.12 * px))
+    return (base + thick[:, :, None] * (dust - base)) * (1.0 - damp[:, :, None])
+
+
+def _limewash_foot(rng, n: int, s: dict) -> np.ndarray:
+    """The foot of the lime-washed walls, one band for each of FEET (`s["wall"]` is the lime wash itself): the same
+    wash, dusty near the ground, under a base painted by hand or of bare stone. Colors as they show on a wall of the
+    color `lime`: a colored wall tints them. The buried rows go back to the plain wash: no band shows in the next."""
+    down = (np.arange(n) + 0.5) / n * len(FEET) * BAND
+    up = BAND - UNDER - down % BAND
+    y = (-up / WASH * n - 0.5) % n
+    f = (y % 1.0)[:, None]
+    wash = s["wall"][y.astype(int)] * (1.0 - f) + s["wall"][(y.astype(int) + 1) % n] * f
+    wall = str(s.get("lime", "#FFFFFF"))
+    tones = {k: _on_wall(str(s.get(k, "#A0A0A0")), wall)
+             for k in ("blue", "ochre", "green", "stone", "stone_2", "dust")}
+    out = np.repeat(wash[:, :, None], 3, axis=2)
+    deep = len(FEET) * BAND / n - UNDER                                    # a band's last row is the plain wash again
+    for k, name in enumerate(FEET):
+        rows = (down // BAND).astype(int) == k
+        h, plain = up[rows][:, None], wash[rows]
+        if name == "plain":
+            base = plain[:, :, None]
+        elif name == "stone":
+            base = _bare_stone(rng, h, plain, tones, s)
+        else:
+            base = _paint(rng, h, plain, tones[name], s)
+        base = _trodden(rng, h, base, tones["dust"], s["stain"] * (1.0 if name == "plain" else 0.7))
+        out[rows] += smoothstep(deep, deep + 0.03, h)[:, :, None] * (base - out[rows])
+    return out
 
 
 def _render(rng, n: int, s: dict) -> np.ndarray:
@@ -644,7 +864,8 @@ def _tiles(rng, n: int, s: dict) -> np.ndarray:
 
 
 _MAKERS = {
-    "plaster": _plaster, "render": _render, "render_cream": _render_cream,
+    "plaster": _plaster, "limewash": _limewash, "limewash_foot": _limewash_foot,
+    "render": _render, "render_cream": _render_cream,
     "stone": _stone, "concrete": _concrete,
     "roof_tile": _roof_tile, "roof_flat": _roof_flat,
     "paving": _paving, "asphalt": _asphalt, "earth": _earth, "sand": _sand,
@@ -677,6 +898,12 @@ def _mineral(rng, value, strength, courses):
     return value + strength * (surface + warp * 0.18 + fleck * 0.16 - 0.43 * pits)
 
 
+@lru_cache(maxsize=2)
+def _under(name: str, seed: int, size: int, grain: float, mottle: float, stain: float) -> np.ndarray:
+    """The values of an image others are painted over (`OVER`), kept so that a build makes them once."""
+    return _MAKERS[name](stream(seed, "texture", name), size, {"grain": grain, "mottle": mottle, "stain": stain})
+
+
 def texture(name: str, seed: int, spec: dict | None = None) -> Image.Image:
     """The image for texture `name`: the same pixels for the same seed and name.
 
@@ -687,8 +914,12 @@ def texture(name: str, seed: int, spec: dict | None = None) -> Image.Image:
         raise ValueError(f"unknown texture {name!r}; known: {', '.join(NAMES)}")
     values = {**DEFAULTS, **(spec or {})}
     size = int(values["pixels"])
-    rng = stream(seed, "texture", name)
-    value = _MAKERS[name](rng, size, values)
+    if name in OVER:
+        values["wall"] = _under(OVER[name], seed, size, values["grain"], values["mottle"], values["stain"])
+    if name in OVER.values():
+        value = _under(name, seed, size, values["grain"], values["mottle"], values["stain"])
+    else:
+        value = _MAKERS[name](stream(seed, "texture", name), size, values)
     if values.get("mineral"):
         strength, courses = values["mineral"], values.get("blocks", 0)
         value = _mineral(stream(seed, "texture", name, "mineral"), value, strength, courses)
@@ -744,8 +975,10 @@ def take_images(images: dict) -> None:
 
 
 def spec_for(style: dict, name: str) -> dict:
-    """The style's `[textures]` entry for `name`, filled with the defaults."""
-    return {**DEFAULTS, **style.get("textures", {}).get(name, {})}
+    """The style's `[textures]` entry for `name`, filled with the defaults (and first with the numbers of the image
+    it is painted over, `OVER`)."""
+    table = style.get("textures", {})
+    return {**DEFAULTS, **table.get(OVER.get(name), {}), **table.get(name, {})}
 
 
 def texture_names(style: dict) -> list[str]:

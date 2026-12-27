@@ -19,6 +19,7 @@ from ..city.ground import Ground
 from ..city.life import HOUSING
 from ..export.lore import slug
 from ..kit import make_kit
+from ..mesh.bases import Bases
 from ..world import generate_world
 from . import LAYOUTS, InteriorError
 
@@ -39,6 +40,7 @@ class BuildContext:
         self.warnings: list = []
         self._kit = self._ground = None
         self._dressers: dict = {}
+        self._bases: dict = {}
 
     @property
     def kit(self):
@@ -64,6 +66,13 @@ class BuildContext:
                                     "have no doors or windows to match. Build it again with dressing on.")
             self._dressers[i] = Dresser(self.world, plan, self.kit, self.ground)
         return self._dressers[i]
+
+    def bases(self, plan) -> Bases:
+        """The feet of the plan's walls, as the tiles draw them (`mesh/bases.py`)."""
+        i = self.index(plan)
+        if i not in self._bases:
+            self._bases[i] = Bases(self.world, plan, self.ground)
+        return self._bases[i]
 
 
 def load_build(folder, log=print) -> BuildContext:

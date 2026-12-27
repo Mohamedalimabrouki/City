@@ -109,6 +109,7 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/world.py` | `World`, `Settlement`, `Road`; placement and road routing (Dijkstra on a cost grid) |
 | `citygen/city/*.py` | the city planner (see pipeline); `city/river.py` keeps it off a river's corridor (prompt 61) |
 | `citygen/mesh/builder.py` | mesh primitives: extrude, walls, caps, domes, hip roofs, ribbons, trees |
+| `citygen/mesh/bases.py` | the painted bases of old-town and village houses: which one, how high, and the ground line their walls follow |
 | `citygen/mesh/gltf.py` | dependency-free .glb writer and reader |
 | `citygen/mesh/tile.py` | what goes into one tile |
 | `citygen/mesh/lod.py` | the tile's light twin for distant views (prompt 40): coarse terrain with skirts, ribbons, merged blocks, low-poly landmarks, vertex clustering |
@@ -960,10 +961,11 @@ base64 JSON and maps `textures/<name>` to blob URLs with `loader.manager.setURLM
 `fetch()` of blob URLs (prompt 42).
 
 **Generated surfaces (prompt 18):** `citygen/mesh/textures.py` makes the images with code:
-plaster, render, render_cream, stone, concrete, roof_tile, roof_flat, paving, asphalt, earth,
-sand, grass, rock, scrub, ballast and cedar. Each is 256 or 512 px square, seamless (periodic noise,
+plaster, limewash, limewash_foot, render, render_cream, stone, concrete, roof_tile, roof_flat, paving,
+asphalt, earth, sand, grass, rock, scrub, ballast and cedar. Each is 256 or 512 px square (`PIXELS`; the
+two images of the outside walls 1024, `LARGE`), seamless (periodic noise,
 a wrapped stroke canvas, a Fourier blur) and near-neutral grey around white. The palette color
-tints it. The entrance's `star_tile` carries its own glaze colors. Each texture owns
+tints it. The entrance's `star_tile` and the bases of `limewash_foot` carry their own colors. Each texture owns
 `stream(seed, "texture", name)`. Sizes and noise strengths live in `[textures]` of the style.
 `mineral` controls surface variation on render, stone and paving using a separate
 `stream(seed, "texture", name, "mineral")`. For stone and paving, `blocks` gives the number
@@ -975,19 +977,37 @@ texture-sheet` writes `output/checks/texture-sheet.png` with every texture tiled
 by its palette color (or its `tint` sample) and labelled with its name, size and repeat. Files
 are PNG or JPEG, whichever is smaller.
 
-**Textured walls and roofs (prompt 19):** the maghreb palette maps plaster walls
-(`lime_white`, `warm_white`, `sand`, `ochre`, `dome_white`) to `plaster` at 3 m, colonial walls
+**Textured walls and roofs (prompt 19):** the maghreb palette maps lime-washed walls and domes
+(`lime_white`, `warm_white`, `sand`, `ochre`, `dome_white`) to `limewash` at 6 m, colonial walls
 (`cream`, `pale_yellow`) to `render_cream` at 3 x 3.6 m, `pastel_blue` to `render`, modern slabs
 to `concrete` at 2.4 m, ramparts, minarets and stone plinths to `stone` at 2.4 x 1.8 m, flat
 roofs to `roof_flat` at 2.5 m and hip roofs to `roof_tile` at 2 x 1.6 m. Wall UVs put `v = 0` at
 `z_ref` (the highest ground under the building), so bands line up along a street. `add_walls`
 splits the wall at `z_ref + plinth height`; `[plinth]` gives each district kind its material and
-height (a blue-grey band in the medina, stone or concrete elsewhere). Only street-facing exterior
+height (stone or concrete; old towns and villages have painted bases instead, below). Only street-facing exterior
 segments get the plinth (distance to the street center line allows for half the street plus its
 sidewalk), and courtyard holes stay plain: party walls cannot be seen and would cost bytes. Hip
 roofs use planar meter UVs (u along the eave, v up the slope, each end face with its own slope
 length), so tile rows run down every face instead of smearing. The viewer sets anisotropy 8 on a
 computer (2 on phones, which keep the Fast quality) with mipmaps from the shared sampler.
+
+**Lime wash and painted bases (27 December, `mesh/textures.py`, `mesh/bases.py`):** `limewash` covers 6 x 6 m
+at 6 mm per dot: brush sweeps, edges of older layers, a few hairline cracks and pale repairs. It is calm on
+purpose, so that a long wall never shows the same spot twice: no shape is broader than a few hands (`_hills`),
+no tone stands out and the detail has one strength everywhere (`_even`). Its mean is the plaster's: the far
+tiles keep their colors. `limewash_foot` is the same wash near the ground, one band of 1.5 m for each kind of
+`FEET` (plain, blue, ochre, green, stone): dust, splashes and damp at the ground line, paint or bare stone up
+to a hand-drawn edge at `EDGE` 0.85 m, the plain wash again from `JOIN` 1.08 m; the `UNDER` 0.32 m below the
+line are for ground that dips. A material `<wall>_foot` is the wall's own color times this image; the colors
+of the bases stand in `[textures] limewash_foot`, as seen on a `lime_white` wall.
+`Bases(world, plan, ground)` gives each house of a district in `[bases.odds]` a kind, a height (0.7-1.1 m) and
+a place where its image starts, from `stream(seed, "city", settlement, "base", building)`, in the plan's order:
+a kind that a house within 1 m already has keeps 5 % of its weight (about 3 % of next-door pairs match), and
+`[bases.never]` spares colored walls the paints that turn to mud. `Bases.feet` returns a `builder.Foot` per
+house for `add_walls`: the ground line (the ground at each corner plus an alley's lift; long walls stray a few
+centimeters from it), the band stretched to the base's height, and the wall above going on from the row of the
+wash where the band stops, both measured from the ground line round the whole house. A foot also covers the
+walls beside a street wall: houses stand 0.2-0.4 m apart and their corners show.
 
 **Massed buildings (prompt 23, `mesh/tile.building_mesh` with `roofs`):** a building that is more
 than one box is drawn as one solid. The outer walls go once round `massing.outline(b)` (the
@@ -1082,8 +1102,8 @@ shaders (which ignore the image and the tint) and takes their palette color from
   `Dresser.finished_building` adds the gate details to the final layout in tiles and interior views.
   It keeps the anchors and night panes. A cactus and hood on this gate become a prickly pear
   and a glazed canopy. The wall must have space for the bell, jasmine baskets and the trained
-  bougainvillea. The landing checks the street slope. A high stone plinth gets a moulding
-  from the arch up to the next opening. See the style's `[dressing.entry.finish]` and the
+  bougainvillea. The landing checks the street slope. A high stone plinth (`[plinth]`, level) gets a
+  moulding from the arch up to the next opening; a painted base follows the street and needs none. See the style's `[dressing.entry.finish]` and the
   meshes in `prickly_pear.py`, `canopy.py` and `entry_garden.py`.
 - **Kits from Blender** (prompt 38, `tools/blender_kit_export.py FILE --collection C --name KIT`):
   a plain script that starts Blender in the background (refused inside a sandbox, `sandboxed()`
@@ -1636,7 +1656,8 @@ are removed and placed again (`rooms.unclash`). `cut_step` 0.05 m.
 Built (prompt 48, `interior/mesh.py` `walls_mesh(mb, interior, outside, style) -> holes`). Outer faces
 are the tile's own wall quads (`mesh.tile.building_walls`, split out of `building_mesh` with `building_tops`
 for the roofs, the tiles byte-identical): the footprint ring and court rings from 0.6 m under the lowest
-ground of the ring, the plinth on the tile's frontage (`frontage_inputs` + `street_frontage`), the same
+ground of the ring, the plinth or the painted foot (`BuildContext.bases`; its faces rise with the street,
+`Face.slope`) on the tile's frontage (`frontage_inputs` + `street_frontage`), the same
 meter UVs; a quad an opening crosses is triangulated in (along, z) less its holes. Inner faces are the
 edges of each room's free floor: its polygon less every walled neighbour grown by half a partition
 (mitre joins), so exterior, court and partition faces are drawn alike (`plaster_inner`), each seen from
@@ -2983,7 +3004,8 @@ full about 5 s. Pieces per interior at lived-in: dar 91, compact 48, small 24, k
 
 `[names]` sounds and templates (with their `*_ar` twins and the feminine `descriptors_f`), `[lore]` eras and products, `[palette]` materials (color and
 optional `texture` + `texture_size`), `[textures]` generated-surface noise strengths, `[ground_tint]` the terrain `COLOR_0` tint and the green along rivers, `[water]` the colors of the ground by a river or a lake, `[river]` a river in a city (walk, tree row),
-`[plinth]` the base material and height per district kind, `[impasse]` lane rules and, per
+`[plinth]` the base material and height per district kind, `[bases]` the painted bases of old towns and
+villages (heights, odds by district, paints a wall color does not suit), `[impasse]` lane rules and, per
 district kind, width range, surface, `max_length`, `min_lot` and the covered share, `[streets]` curb height, minimum
 carriageway, promenade width, the paint numbers and the outline
 steps of drawn walks and paint (`walk_step`, `paint_step`: long pieces follow the ground),

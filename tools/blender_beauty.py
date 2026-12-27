@@ -651,10 +651,10 @@ def build_materials(mats: dict[str, bpy.types.Material], factors: dict[str, tupl
         kind = STYLE_OF.get(name)
         if kind == "metal":
             shade_metal(mat, b)
-        elif kind and DRESSED:
-            shade_plaster(mat, b)                          # the kit's doors and windows are on the walls
-        elif kind:
+        elif kind and not DRESSED:
             shade_facade(mat, kind, b)
+        elif kind and kind != "old":                       # the kit's doors and windows are on the walls; the old
+            shade_plaster(mat, b)                          # ones keep their lime wash, which goes on into their bases
         elif name in ("roof_white", "dome_white", "roof_tile"):
             shade_plaster(mat, b)
         elif name == "asphalt":

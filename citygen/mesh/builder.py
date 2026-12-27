@@ -10,6 +10,7 @@ meters can be applied in Blender or a game engine without unwrapping.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import numpy as np
 import shapely
@@ -114,8 +115,21 @@ def triangulate(poly: Polygon) -> np.ndarray:
     return tri[np.abs(cross) > 1e-9]
 
 
+@dataclass(frozen=True, eq=False)
+class Foot:
+    """The foot of a wall that follows its street (`mesh/bases.py`), in place of a level plinth: the wall from `top` m
+    above the ground line down in `material`, whose image is `v` m down on the line and runs `stretch` m per meter; the
+    whole wall's images start `u` m along. `line` is the ground line's z at each vertex of the ring (not closed)."""
+    material: str
+    line: np.ndarray
+    top: float
+    stretch: float
+    u: float
+    v: float
+
+
 def add_walls(mb: MeshBuilder, ring, z0: float, z1: float, material: str, z_ref: float,
-              plinth: tuple[str, float] | None = None, frontage=None, only=None) -> None:
+              plinth: tuple[str, float] | Foot | None = None, frontage=None, only=None) -> None:
     """Vertical walls along a ring. Exterior rings must be CCW and holes CW (see shapely orient).
 
     `plinth` = (material, height): the part of the wall from the bottom up to `height` meters
@@ -124,8 +138,12 @@ def add_walls(mb: MeshBuilder, ring, z0: float, z1: float, material: str, z_ref:
     one bool per ring segment: only those segments get the plinth (street-facing walls), which
     keeps party walls and block interiors out of the tile bytes. `only` (one bool per segment) draws
     just those segments, their u still measured along the whole ring (a massed building's walls are
-    drawn in groups of one height, the texture running on across them).
+    drawn in groups of one height, the texture running on across them). A `Foot` instead of a plinth
+    rises and falls with the ground, and the wall's image goes on from it (`_footed_walls`).
     """
+    if isinstance(plinth, Foot):
+        _footed_walls(mb, ring, z0, z1, material, plinth, frontage, only)
+        return
     if only is not None:
         only = np.asarray(only, dtype=bool)
         front = only if frontage is None else only & np.asarray(frontage, dtype=bool)
@@ -186,6 +204,42 @@ def _wall_band(mb: MeshBuilder, ring, z0: float, z1: float, material: str, z_ref
     uv[:, :2, 1], uv[:, 2:, 1] = -(z0 - z_ref), -(z1 - z_ref)
     tris = (np.arange(k) * 4)[:, None, None] + _QUAD[None]
     mb.add(material, pos.reshape(-1, 3), nrm.reshape(-1, 3), uv.reshape(-1, 2), tris)
+
+
+def _footed_walls(mb: MeshBuilder, ring, z0: float, z1: float, material: str, foot: Foot, frontage, only) -> None:
+    """Walls whose image is measured from the ground line, so it runs on round the house, with `foot` on the street
+    side: the wall takes over at its top at the row of the image the foot stops at. The foot turns the corner onto the
+    walls beside the street's: houses stand a hand or two apart, or one a little before the next, and it shows there."""
+    n = len(foot.line)
+    drawn = np.ones(n, dtype=bool) if only is None else np.asarray(only, dtype=bool)
+    faces = np.ones(n, dtype=bool) if frontage is None else np.asarray(frontage, dtype=bool)
+    front = drawn & (faces | np.roll(faces, 1) | np.roll(faces, -1))
+    split = np.minimum(foot.line + foot.top, z1)
+    zero = foot.line + foot.top * (1.0 - foot.stretch)
+    _sloped_band(mb, ring, np.full(n, z0), split, foot.material, foot.line, front, foot.u, foot.v, foot.stretch)
+    _sloped_band(mb, ring, split, np.full(n, z1), material, zero, front, foot.u)
+    _sloped_band(mb, ring, np.full(n, z0), np.full(n, z1), material, zero, drawn & ~front, foot.u)
+
+
+def _sloped_band(mb: MeshBuilder, ring, z0: np.ndarray, z1: np.ndarray, material: str, z_ref: np.ndarray, mask,
+                 u: float = 0.0, v: float = 0.0, stretch: float = 1.0) -> None:
+    """`_wall_band` with z0, z1 and z_ref given at each vertex of the ring: they run straight between two vertices, so
+    the image stays whole over both triangles. `u`, `v`: where the image starts; `stretch`: image meters per meter."""
+    pts = np.asarray(ring, dtype=np.float64)[:len(z0), :2]
+    d = np.roll(pts, -1, axis=0) - pts
+    length = np.hypot(d[:, 0], d[:, 1])
+    s = np.concatenate([[0.0], np.cumsum(length)]) + u
+    i = np.flatnonzero((length > 1e-6) & mask)
+    if not len(i):
+        return
+    j = (i + 1) % len(pts)
+    ends = np.stack([i, j, j, i], axis=1)
+    z = np.concatenate([z0[ends[:, :2]], z1[ends[:, 2:]]], axis=1)
+    pos = np.concatenate([pts[ends], z[:, :, None]], axis=2)
+    nrm = np.stack([d[i, 1], -d[i, 0], np.zeros(len(i))], axis=1) / length[i, None]
+    uv = np.stack([np.stack([s[i], s[i + 1], s[i + 1], s[i]], axis=1), v - (z - z_ref[ends]) * stretch], axis=2)
+    tris = (np.arange(len(i)) * 4)[:, None, None] + _QUAD[None]
+    mb.add(material, pos.reshape(-1, 3), np.repeat(nrm, 4, axis=0), uv.reshape(-1, 2), tris)
 
 
 def add_cap(mb: MeshBuilder, poly: Polygon, z: float, material: str, up: bool = True) -> None:
@@ -321,7 +375,7 @@ def add_loft(mb: MeshBuilder, inner, z_inner: float, outer, z_outer: float, mate
 
 
 def extrude(mb: MeshBuilder, poly: Polygon, z0: float, z1: float, wall: str, roof: str | None,
-            z_ref: float | None = None, plinth: tuple[str, float] | None = None,
+            z_ref: float | None = None, plinth: tuple[str, float] | Foot | None = None,
             frontage=None) -> None:
     """Solid prism: walls for every ring plus a flat roof (skip the roof with roof=None).
 

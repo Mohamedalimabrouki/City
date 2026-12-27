@@ -191,7 +191,7 @@ def test_palette_maps_walls_and_roofs_to_generated_textures():
         w, h = spec["texture_size"]
         assert 0.5 <= w <= 8.0 and 0.5 <= h <= 8.0, (name, w, h)
     for name in ("lime_white", "cream", "concrete", "roof_tile", "roof_white", "rampart",
-                 "plinth_blue", "plinth_stone"):
+                 "lime_white_foot", "plinth_stone"):
         assert style["palette"][name].get("texture"), name
 
 
@@ -291,7 +291,7 @@ def test_tile_is_valid_glb(rebuilt_tile):
     _, path, info = rebuilt_tile
     gltf, binary = read_glb(path)
     assert triangle_count(gltf) == info["triangles"] > 1000
-    assert {"lime_white", "plinth_blue", "asphalt", "paving", "road_paint", "sidewalk", "curb"} <= {m["name"] for m in gltf["materials"]}
+    assert {"lime_white", "lime_white_foot", "asphalt", "paving", "road_paint", "sidewalk", "curb"} <= {m["name"] for m in gltf["materials"]}
     assert gltf["extensionsRequired"] == ["KHR_mesh_quantization"]      # [tiles] quantize (prompt 39)
     own = [n["mesh"] for n in gltf["nodes"] if "mesh" in n and "extensions" not in n]
     assert len(own) == 2 and gltf["nodes"][gltf["nodes"][0]["children"][0]]["extras"] == {"quantized": True}
