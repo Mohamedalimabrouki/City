@@ -36,6 +36,7 @@ from .bridges import bridge_meshes, guests
 from .builder import (MeshBuilder, add_arch, add_battlement, add_cap, add_dome, add_draped_cap, add_draped_caps,
                       add_hip_roof, add_loft,
                       add_ribbon, add_sheet, add_skirt, add_walls, closed, extrude, rectangle, regular_polygon)
+from .gates import KINDS as RAMPART_KINDS, ramparts_of
 from .gltf import write_glb
 from .landmarks import landmark_mesh
 from .station import forecourt_skirt, keep_off, rail_meshes, rail_zone, station_mesh
@@ -101,6 +102,7 @@ class TileContext:
         self.ports = [p.port for p in plans if getattr(p, "port", None) is not None]
         self.port_keep = [keep_zone(p.port) if getattr(p, "port", None) is not None else None for p in plans]
         self.prop_zones = [land_zone(p, self.port_cfg.get("props")) for p in plans]   # cranes, cargo, boats ashore
+        self.ramparts = [ramparts_of(world, p, self.ground) for p in plans]   # old-town walls and gates, or None
         for p in plans:
             fps = [b.footprint for b in p.buildings]
             centers = shapely.get_coordinates(shapely.centroid(fps)) if fps else np.zeros((0, 2))
@@ -891,6 +893,7 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
         walk_width, reach = frontage_inputs(plan)
         inside = (centers[:, 0] >= x0) & (centers[:, 0] < x1) & (centers[:, 1] >= y0) & (centers[:, 1] < y1)
         owned = np.nonzero(inside)[0]
+        ramparts = tc.ramparts[ci]
         plain = [int(k) for k in owned if plan.buildings[int(k)].kind not in PAVED_KINDS | STATION_KINDS | LANDMARK_KINDS]
         under = dict(zip(plain, ring_heights(tc.ground, [plan.buildings[k] for k in plain])))
         for k in owned:
@@ -913,11 +916,16 @@ def build_tile(tc: TileContext, i: int, j: int) -> tuple:
                 building_mesh(mb, b, tc.height, landmarks=tc.landmarks)
                 continue
             roofs = roof_layouts(b, kind, roof_stream(tc.world.seed, plan.settlement.key, int(k)), tc.roofs)
-            building_mesh(mb, b, tc.height, plinth=plinth, frontage=frontage, roofs=roofs, ground_z=under[int(k)])
+            if ramparts is not None and b.kind in RAMPART_KINDS:    # walls and towers with battlements (mesh/gates.py)
+                ramparts.building(mb, int(k))
+            else:
+                building_mesh(mb, b, tc.height, plinth=plinth, frontage=frontage, roofs=roofs, ground_z=under[int(k)])
             if dresser is not None:
                 dresser.keep_roof(int(k), roofs)
             if b.apron is not None:
                 apron_mesh(mb, tc, b, street_tree)
+        if ramparts is not None:
+            ramparts.gatehouses(mb, x0, y0, x1, y1)
         if dresser is not None:
             highs = building_highs(tc.ground, [plan.buildings[int(k)] for k in owned])
             paths: list = []

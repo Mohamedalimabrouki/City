@@ -25,6 +25,7 @@ from .export.lore import gazetteer, plan_json, slug, write_json
 from .export.maps import city_map, country_map
 from .export.streets import streets_json
 from .mesh.bridges import homed
+from .mesh.gates import gate_view
 from .mesh.tile import TileContext, export_tile
 from .mesh.textures import style_images, take_images, write_shared_textures
 from .world import generate_world
@@ -73,8 +74,8 @@ def focus_xy(area: str, region, focus) -> tuple:
 def camera_views(plan, ground, reach: float = 600.0, style: dict | None = None) -> dict:
     """Eye-level camera spots near the city center (generator coords): the boulevard, a souk, and one on each
     boulevard landmark the city has, "cathedral" and "theatre" (prompt 32, the style's `[landmarks] camera`),
-    "station" on the avenue before the railway station (prompt 33), "port" over the harbor (prompt 34) and
-    "corniche" on the seafront promenade (prompt 36)."""
+    "station" on the avenue before the railway station (prompt 33), "port" over the harbor (prompt 34),
+    "corniche" on the seafront promenade (prompt 36) and "gate" outside a gate of the old town (mesh/gates.py)."""
     center = Point(plan.settlement.x, plan.settlement.y)
     views = {}
     for name, kinds in (("street", ("boulevard", "arterial", "street")), ("souk", ("souk",))):
@@ -98,6 +99,9 @@ def camera_views(plan, ground, reach: float = 600.0, style: dict | None = None) 
     spot = corniche_view(plan, ground, style or {})
     if spot is not None:
         views["corniche"] = spot
+    spot = gate_view(plan, ground, style or {})
+    if spot is not None:
+        views["gate"] = spot
     return views
 
 

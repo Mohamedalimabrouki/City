@@ -16,7 +16,8 @@ Written right after its full tile, from the same plan data, with no dressing, pe
             belongs to the tile holding its centroid, so none is drawn twice
   skyline   tall buildings (`tall`, `tall_ratio`) and the monuments stay out of the merge as their own
             low-poly shapes: masses as prisms, minaret lanterns and caps, domes on drums, kasbah and
-            rampart walls and towers with their battlements as a band, the lighthouse with 8 sides. The
+            rampart walls and towers with their battlements as a band (the ramparts at the levels of
+            mesh/gates.py, the city gates as blocks with an open arch), the lighthouse with 8 sides. The
             cathedral, theatre and railway station, the quay walls and breakwater are their full meshes
             simplified by vertex clustering on a world-aligned grid (`cluster`, `cluster_port` m)
 
@@ -43,6 +44,7 @@ from ..city.massing import masses
 from .bridges import bridge_boxes
 from .builder import (MeshBuilder, add_dome, add_hip_roof, add_skirt, extrude, rectangle, regular_polygon,
                       ribbon_edges, triangulate)
+from .gates import KINDS as RAMPART_KINDS
 from .gltf import hex_to_rgb, write_glb
 from .landmarks import landmark_mesh
 from .port import breakwater_meshes, lighthouse_mesh, lighthouse_spots, split_cells, wall_meshes
@@ -94,7 +96,7 @@ class Lod:
         self.drop = frozenset(c.get("cluster_drop", ()))
         self.crease = float(c["crease"])
         self.materials = flat_materials(tc)
-        self.cities = [Blocks(self, plan) for plan in tc.plans]
+        self.cities = [Blocks(self, plan, walls) for plan, walls in zip(tc.plans, tc.ramparts)]
 
 
 # --- flat materials ---------------------------------------------------------------------------------------
@@ -383,8 +385,8 @@ class Blocks:
     """One city's buildings sorted for lod1: each into the block holding it (merged there), or drawn alone (a
     monument, a tall building, one outside every block), or clustered (the long-mesh landmarks)."""
 
-    def __init__(self, lod: Lod, plan):
-        self.plan = plan
+    def __init__(self, lod: Lod, plan, ramparts=None):
+        self.plan, self.ramparts = plan, ramparts
         bs = plan.buildings
         n = len(bs)
         self.top = np.zeros(n)            # roof height above the building's highest ground, area-weighted
@@ -435,7 +437,9 @@ class Blocks:
         inside = (centers[:, 0] >= x0) & (centers[:, 0] < x1) & (centers[:, 1] >= y0) & (centers[:, 1] < y1)
         for k in np.nonzero(inside)[0]:
             b = self.plan.buildings[int(k)]
-            if self.role[k] == "solo":
+            if self.ramparts is not None and b.kind in RAMPART_KINDS:
+                self.ramparts.far_building(mb, int(k), lod.sink)
+            elif self.role[k] == "solo":
                 solo_mesh(mb, tc, lod, b)
             elif self.role[k] == "cluster":
                 local = MeshBuilder()
@@ -444,6 +448,8 @@ class Blocks:
                 else:
                     station_mesh(local, b, tc.height, tc.station, tc.world.seed)
                 cluster(local, mb, lod.cluster, lod.drop, lod.crease)
+        if self.ramparts is not None:
+            self.ramparts.far_gatehouses(mb, x0, y0, x1, y1, lod.sink)
 
 
 def _filled(poly: Polygon, min_hole: float) -> Polygon:
