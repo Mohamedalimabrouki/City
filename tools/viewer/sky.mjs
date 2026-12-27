@@ -1626,10 +1626,25 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
     nearSun.shadow.autoUpdate = false;
     U.airNearBox.value = nearSun.shadow.matrix;
     const maps = renderer.shadowMap, drawMaps = maps.render;
-    maps.render = (lights, ...rest) => {
-      drawMaps.call(maps, nearSun.shadow.needsUpdate ? [...lights, nearSun] : lights, ...rest);
+    maps.render = (lights, land, eyes) => {
+      drawMaps.call(maps, alone ? [nearSun] : lights, land, alone ? camera : eyes);
       if (nearSun.shadow.map) U.airNearMap.value = nearSun.shadow.map.texture;
     };
+  }
+
+  // The near shadows are drawn at their own moment, with only what stands there: in one go with the picture, that would
+  // have to hold all things of the city. A camera that sees nothing makes three.js draw the shadow map and no more.
+  let alone = false;
+  const blind = new THREE.PerspectiveCamera(), speck = light ? null : new THREE.WebGLRenderTarget(1, 1);
+  blind.layers.disableAll();
+  function drawNearSun() {
+    const due = renderer.shadowMap.needsUpdate, before = renderer.getRenderTarget();
+    alone = renderer.shadowMap.needsUpdate = nearSun.shadow.needsUpdate = true;
+    renderer.setRenderTarget(speck);
+    renderer.render(scene, blind);
+    renderer.setRenderTarget(before);
+    alone = false;
+    renderer.shadowMap.needsUpdate = due;
   }
 
   // the ground or the roofs under the camera, the mean of 40 m round it
@@ -1645,11 +1660,12 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
     return count ? sum / count : y - 2;
   }
 
-  // `land`: the group of the tiles, `version`: it changes with them; `shadows`: they are on; `anew`: draw them again
+  // `land`: the group of the tiles, `version`: it changes with them; `shadows`: they are on; `anew`: draw them again; `fades`:
+  // between which heights over the ground both pictures go
   const ahead = new THREE.Vector3(), want = new THREE.Vector3(), across = new THREE.Vector3(), upward = new THREE.Vector3();
-  function follow(land, version, shadows, anew, gather = () => {}) {
+  function follow(land, version, shadows, anew, gather = () => {}, fades = [60, 120]) {
     if (!nearSun) return;
-    const foot = footing(), near = 1 - THREE.MathUtils.smoothstep(camera.position.y - foot, 60, 120);
+    const foot = footing(), near = 1 - THREE.MathUtils.smoothstep(camera.position.y - foot, ...fades);
     U.airNear.value = shadows ? near : 0;
     U.airAbove.value.w = near;
     if (near <= 0) { walker.box.x = walker.land.x = Infinity; return; }
@@ -1694,8 +1710,7 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
     shadow.camera.updateProjectionMatrix();
     nearSun.updateMatrixWorld();
     target.updateMatrixWorld();
-    shadow.needsUpdate = true;
-    renderer.shadowMap.needsUpdate = true;
+    drawNearSun();
   }
 
   // the first picture of a settled view: what needs the land to be there

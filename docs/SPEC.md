@@ -987,7 +987,10 @@ to the front of the group's list (`pick`), a little too many (`SEE`), so that it
 for their own (`lookRound`, or all). Whoever needs every piece reads `flock.all` (lamps, the walker). `cull=0` turns it off. The lists are in
 `tools/viewer/flocks.mjs` (tested in node): parts belong together when their places are equal, bit by bit, never by parent or count. (2) The contact shading takes
 distances from the picture itself and slopes made once from them (`addSlopes`), at 0.38 million dots; `ao=own` is the old way. (3) The glow of the lamps
-is added by the last step (`glowInOutput`): every extra step over the full picture costs a load and a store of all of it. (4) `keepPace`: where pictures
+is added by the last step (`glowInOutput`): every extra step over the full picture costs a load and a store of all of it. (4) `drawCircle`: down in a street the
+light twins of tiles stand in beyond 320 m while the full ones wait in memory, and beyond 700 m in the flight over the roofs (`STREET`): in the full capital
+a picture of a lane went from 57 to 65 ms to 33 to 35 (5,074 draw calls to 1,248), one of the flight from about 90 to 60. (5) The near shadows are drawn on
+their own (`drawNearSun` in sky.mjs) with only what stands there; drawn with the picture they made it hold the whole city every 16 m. (6) `keepPace`: where pictures
 come late while something moves, first the smoothing of edges goes, then dots (`SHARP`); full sharpness returns 0.28 s after the last movement; a step that
 does not help is taken back. Measure with twelve pictures in a row and one `readPixels`; the card's own timer counts steps twice that run side by side, and
 a browser pane in the background is held at 30 pictures a second or less.

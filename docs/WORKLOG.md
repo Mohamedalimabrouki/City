@@ -20,9 +20,9 @@ Entry format:
   first, little RAM, all helpers Opus at max effort until 29 December; "you can also get help from fable ... only check if has better strategic
   things". It had: **the city is for one walk of three minutes that anybody can open** (`docs/wip/2026-12-27-strategy.md`, both views and the
   order from here). That walk stands: title, one button, gate, souks, vault, the court of the Great Mosque, up over the roofs to the sea, with
-  sound. Dusk falls under its last roof, and it is fast enough for a full screen. Nothing is running. **Next, in order:** the full
-  capital and the Blender file once; people near the walker who really walk (needs Ali's yes to the faces); true order of trades in the souks
-  (needs a source); then polish only what stands within 30 m of the walk.
+  sound. Dusk falls under its last roof, and it is fast enough for a full screen. Nothing is running. **Next, in order:** people near
+  the walker who really walk (needs Ali's yes to the faces); true order of trades in the souks (needs a source); light in the courtyards of the old
+  town at dusk, as seen from the flight; then polish only what stands within 30 m of the walk.
   **Waits for Ali:** faces for all 26 street people (sheet `output/checks/faces-samples.png`), his ears on the sound, the phone page (only with
   his permission), old pieces against his ground rules (khamsa bell, khomsa over doors, chicha and piano inside, eyes on boats).
 - TOUNES RUSH KIT 4 AND THE SHARED FOLDER, 27 December (its entry is the first below this note). 34 street people of the game (version 22) stand in the city, 1,409 in the full capital, after everybody else and giving way to all. **`~/Desktop/Shared Assets`** holds the 3D pieces of both projects (1,519, a picture of each, `Catalogue.html` for Ali, `catalogue.json` for Claude): look there first when a piece is missing, and refresh it after new pieces. Ali: "you can also build your own things". Nothing is running. **Next here, if wanted:** the flat pieces of a tile could share corners by place and color (a character 12 KB instead of 31: more people for the same bytes; it changes all tiles); then the list of the bullet of 22 December.
@@ -234,6 +234,8 @@ Entry format:
   use), a pile of mattresses in the arch's axis, a man right before the eyes in a souk (whoever stands on the way leaves the picture).
 - **A fault of the speed-up, found by looking there:** pieces of one material took the places of others with as many copies (fixed in 9dcf60b, HANDOFF).
 - Every button tried in the page: start, stop, go on, look aside, walk on alone by key and by button, once more; phone size too.
+- **Speed in the full capital**, full screen: a lane 57 to 65 ms -> 33 to 35, the flight about 90 -> 60, no more hitch every 16 m (SPEC, points 4 and 5).
+- Everything is in the project folder: both builds, the Blender file, the shared folder (447 pieces of the City, with whole mosques and gates).
 - Not checked: a real phone, the sound by ear, the pace keeper on a visible screen.
 
 ## 2026-12-27 - Better cars, people at windows and balconies, little memory (Ali: "bot are you able to create code before so that we dnot use much ram"; "please use max effort helpers")

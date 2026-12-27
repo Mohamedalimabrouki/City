@@ -1327,7 +1327,8 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
 - 27 December, a speed-up must be compared with the page **without** it, never with another state of itself: the lists of what the camera sees (`cull`) gave
   every piece of one material the places of another one with as many copies (giant windows and mattresses where trees stood). Two pictures of the
   sped-up page agreed perfectly, both wrong. `?cull=0` against the normal page, list by list, found 0 wrong of 7,793 after the fix. It was seen only because
-  somebody looked at the very first picture of the walk in the big city: always look there first.
+  somebody looked at the very first picture of the walk in the big city: always look there first. And measure there: what the small city hides (9 tiles)
+  the full capital shows (44 full tiles, 876,000 things), for example a hitch every 16 m of walking because one shadow map asked for all of them.
 
 ## Known weak spots
 

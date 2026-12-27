@@ -1091,7 +1091,10 @@ function pick(flock, keeps, dots, whole) {
   }
 }
 
-const flocksNow = function* () { for (const s of slots) if (s.shown) yield* s.roots[s.shown].userData.flocks || []; };
+const herds = () => slots.filter((s) => s.shown).map((s) => s.roots[s.shown].userData);       // { box, flocks } of the tiles there are
+const flocksNow = function* () { for (const { flocks } of herds()) yield* flocks || []; };
+const least = () => TINY * (flying ? 3 : 1);                    // dots a thing must have on the screen: who flies misses no pot
+let flying = false;                                             // over the roofs at the end of the visit
 const screenDots = () => renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
 const sight = { at: new THREE.Vector3(), way: new THREE.Vector3(), now: new THREE.Vector3(), eye: new THREE.PerspectiveCamera(), frustum: new THREE.Frustum(),
                 m: new THREE.Matrix4(), version: -1, mode: 'whole', night: false };
@@ -1119,22 +1122,39 @@ function lookOut(whole) {
   eye.updateMatrixWorld();
   frustum.setFromProjectionMatrix(m.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
   const planes = frustum.planes.map(({ normal: v, constant }) => [v.x, v.y, v.z, constant]), { x: ex, y: ey, z: ez } = camera.position;
-  const dots = screenDots();
-  for (const flock of flocksNow()) {
-    const glows = night && flock.members.some(({ mesh }) => mesh.material.userData.glows === true);
-    pick(flock, (x, y, z, reach) => {
-      const wide = reach + step;
-      for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -wide) return -1;
-      const d = Math.max(Math.hypot(x - ex, y - ey, z - ez) - wide, 0);
-      return glows || d * TINY <= 2 * reach * dots ? d : -1;
-    }, dots, false);
+  const dots = screenDots(), tiny = least(), ball = new THREE.Sphere();
+  for (const { box, flocks = [] } of herds()) {
+    if (!box.getBoundingSphere(ball)) continue;
+    ball.radius += step + 10;
+    const beside = !frustum.intersectsSphere(ball);              // a whole tile: nothing of it is in the picture
+    for (const flock of flocks) {
+      if (beside) { hide(flock); continue; }
+      const glows = night && flock.members.some(({ mesh }) => mesh.material.userData.glows === true);
+      pick(flock, (x, y, z, reach) => {
+        const wide = reach + step;
+        for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -wide) return -1;
+        const d = Math.max(Math.hypot(x - ex, y - ey, z - ez) - wide, 0);
+        return glows || d * tiny <= 2 * reach * dots ? d : -1;
+      }, dots, false);
+    }
   }
+}
+
+function hide(flock) {
+  flock.shown = 0;
+  for (const { mesh } of flock.members) { mesh.count = 0; mesh.visible = false; }
 }
 
 // Before the small shadow map near the walker is drawn (sky.mjs): what stands within `reach` m of its middle.
 function lookRound(center, reach) {
   if (!CULL) return;
-  for (const flock of flocksNow()) pick(flock, (x, y, z, r) => (Math.hypot(x - center.x, z - center.z) < reach + r ? 0 : -1), 1, false);
+  for (const { box, flocks = [] } of herds()) {
+    const far = Math.hypot(Math.max(box.min.x - center.x, 0, center.x - box.max.x), Math.max(box.min.z - center.z, 0, center.z - box.max.z)) > reach;
+    for (const flock of flocks) {
+      if (far) hide(flock);
+      else pick(flock, (x, y, z, r) => (Math.hypot(x - center.x, z - center.z) < reach + r ? 0 : -1), 1, false);
+    }
+  }
   sight.mode = 'round';
 }
 
@@ -1147,7 +1167,7 @@ function hideTiny(root) {
   for (const piece of root.userData.pieces) {
     const { mesh, size, ball } = piece;
     const distance = Math.max(camera.position.distanceTo(ball.center) - ball.radius, 0);
-    const seen = distance * TINY <= size * dots || (night && mesh.material.userData.glows === true);
+    const seen = distance * least() <= size * dots || (night && mesh.material.userData.glows === true);
     back = back || (seen && !piece.on);
     piece.on = seen;
     mesh.visible = seen && mesh.count > 0;
@@ -1254,8 +1274,20 @@ function wantFor(s, target) {
   return near && s.d < limit ? 'full' : 'lod1';
 }
 
-// what a tile ends up showing: its want, unless that version failed to load
+// From a street one sees little of a town: beyond a circle of STREET.reach m the light twins stand in for full tiles, which
+// wait in memory. It shrinks once the eyes are down in the street and grows when they rise, over a second or two.
+const STREET = { reach: 320, high: 12, shrink: 900, grow: 600, fly: num('fly', 700) };   // m; m above the feet; m/s; m while one flies over the roofs
+const WIDE = LOD_OUT + 100;
+let circle = WIDE;
+function drawCircle(dt) {
+  const down = LOD_MODE === 'auto' && feet !== null && camera.position.y < feet.y + STREET.high, was = circle;
+  circle = down ? Math.max(STREET.reach, circle - STREET.shrink * dt) : Math.min(flying ? STREET.fly : WIDE, circle + STREET.grow * dt);
+  return circle !== was;
+}
+
+// what a tile ends up showing: its want, unless that version failed to load or the eyes are down in a street
 function goal(s) {
+  if (s.want === 'full' && s.d > circle && s.roots.lod1) return 'lod1';
   if (!s.want || !s.failed[s.want]) return s.want;
   if (s.want === 'full' && s.lodFile && !s.failed.lod1) return 'lod1';
   return s.shown;
@@ -1297,7 +1329,10 @@ function tilesChanged() {
 function show(s, kind) {
   const old = s.shown ? s.roots[s.shown] : null;
   const root = kind ? s.roots[kind] : null;
-  if (castsInShadowBox(root) || castsInShadowBox(old)) shadowDirty = true;
+  if (castsInShadowBox(root) || castsInShadowBox(old)) {
+    if (circle < WIDE || visit) shadowLate = true;            // its shadows can wait until the eyes rest
+    else shadowDirty = true;
+  }
   if (root) {
     for (const o of root.userData.nightOnly) o.visible = night;
     hideTiny(root);
@@ -1315,7 +1350,7 @@ function reconcile(s) {
     else if (s.roots[g]) show(s, g);                        // in memory: swap now
     else if (!s.shown && s.roots.lod1) show(s, 'lod1');      // coarse first, until the full tile is in
   }
-  if (s.roots.full && s.shown !== 'full') {                 // a full tile no longer shown is freed
+  if (s.roots.full && s.shown !== 'full' && s.want !== 'full') {      // a full tile that is too far away is freed
     disposeTile(s.roots.full);
     s.roots.full = null;
   }
@@ -1401,7 +1436,7 @@ function updateLod() {
     }
     if (s.jobs.full && want !== 'full') s.jobs.full.abort();
   }
-  if (changed) {
+  if (changed || slots.some((s) => s.want === 'full' && goal(s) !== s.shown)) {
     const wanted = slots.filter((s) => s.want);
     extent = wanted.length ? Math.max(...wanted.map(farCorner)) : 500;
     for (const s of slots) reconcile(s);
@@ -1672,6 +1707,7 @@ function samplePerf(t0, now) {
   perf = null;
 }
 
+let circleTime = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (focusAnim) {
@@ -1692,7 +1728,9 @@ function frame(now) {
   if (change) stepChange(now);
   const moved = controls.update();
   if (loadDone && Number.isFinite(lowest) && camera.position.y < lowest + 1) camera.position.y = lowest + 1;
-  if (slots.length && lodMoved()) updateLod();   // swaps to tiles in memory happen before this frame draws
+  const circled = drawCircle(Math.min((now - (circleTime || now)) / 1000, 0.1));
+  circleTime = now;
+  if (slots.length && (lodMoved() || circled)) updateLod();   // swaps to tiles in memory happen before this frame draws
   const settled = (stats.settled = isSettled());
   if (perf && loadDone) dirty = true;   // measure a moving scene too, not only the first frame
   if (!moved && shadowLate) {   // pieces came back while the camera moved: their shadows, once it rests
@@ -1711,7 +1749,7 @@ function frame(now) {
   if (air && complete) air.settle(tiles, tileBox(), slots.filter((s) => s.shown).length);
   updateClipAndFog();
   const sunMoved = placeSun();
-  if (air) air.follow(tiles, tileVersion, shadowsOn, shadowDirty, lookRound);
+  if (air) air.follow(tiles, tileVersion, shadowsOn, shadowDirty, lookRound, visit && ['rise', 'over'].includes(visit.phase) ? [22, 40] : undefined);
   if (shadowsOn) {
     if (sunMoved || shadowDirty) renderer.shadowMap.needsUpdate = sun.shadow.needsUpdate = true;
     shadowDirty = false;
@@ -3143,7 +3181,7 @@ function makeRoom(onWay) {
 
 async function takeVisit() {
   hideTitle(true);
-  walking = false;
+  walking = flying = false;
   lampsRound = null;
   controls.enabled = false;
   if (lightMode !== 'golden') await applyLight('golden');
@@ -3185,7 +3223,14 @@ function stepVisit(now) {
   const dt = Math.min(Math.max((now - navTime) / 1000, 0), 0.1), v = visit;
   navTime = now;
   if (!v.walk || v.phase === 'over' || v.phase === 'stop') return false;
-  if (v.phase === 'come') v.phase = 'walk';
+  if (v.phase === 'come') {                         // from where the way down ended into the first step, without a jump
+    const first = v.walk.next(0), way = controls.target.clone().sub(camera.position), off = Math.atan2(way.x, way.z) - first.yaw;
+    v.phase = 'walk';
+    v.aside.yaw = Math.atan2(Math.sin(off), Math.cos(off));
+    v.aside.pitch = Math.atan2(way.y, Math.hypot(way.x, way.z)) - first.pitch;
+    v.off = camera.position.clone().sub(first);
+  }
+  v.off.multiplyScalar(Math.exp(-1.4 * dt));
   if (!looking && now > v.aside.until) for (const k of ['yaw', 'pitch']) v.aside[k] *= Math.exp(-1.4 * dt);
   if (v.phase === 'walk') {
     const before = v.walk.at, eyes = v.walk.next(dt);
@@ -3208,8 +3253,8 @@ function stepVisit(now) {
     if (v.t > VISIT.look) return startRise(v);
   } else if (v.phase === 'rise') return stepRise(v, dt);
   const yaw = v.yaw + v.aside.yaw, pitch = THREE.MathUtils.clamp(v.pitch + v.aside.pitch, -1.3, 1.3);
-  camera.position.set(v.x, v.y, v.z);
-  controls.target.set(v.x + 4 * Math.sin(yaw) * Math.cos(pitch), v.y + 4 * Math.sin(pitch), v.z + 4 * Math.cos(yaw) * Math.cos(pitch));
+  camera.position.set(v.x, v.y, v.z).add(v.off);
+  controls.target.set(4 * Math.sin(yaw) * Math.cos(pitch), 4 * Math.sin(pitch), 4 * Math.cos(yaw) * Math.cos(pitch)).add(camera.position);
   camera.lookAt(controls.target);
   return true;
 }
@@ -3236,6 +3281,7 @@ function startRise(v) {
     v.path.arcLengthDivisions = 600;
   }
   feet = null;
+  flying = true;
   return true;
 }
 
@@ -3256,6 +3302,7 @@ function stepRise(v, dt) {
 }
 
 function endVisit() {
+  flying = false;                                   // the picture rests: everything there is
   visit.phase = 'over';
   showTitle('', 'Walk on alone', 'Once more');
   return true;
@@ -3271,6 +3318,7 @@ function pauseVisit() {
 function leaveVisit(alone) {                  // back to the page as it was: walking on from here, or flying
   const at = feet;
   visit = glide = lampsRound = null;
+  flying = false;
   controls.enabled = true;
   hideTitle(false);
   if (alone && at) walkFrom(at);
