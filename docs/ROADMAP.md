@@ -113,19 +113,19 @@ finishes, tunable numbers go in the style pack, and the task is ticked here when
 - [ ] 96 F1a Steampunk style pack
 - [ ] 97 F1b Steampunk machines
 - [ ] 98 F3 Two-level city: the design
-- [ ] 99 G1 Gallery, guide and phone page (a first city gallery exists: extend it)
+- [ ] 99 G1 Gallery, guide and phone page (a first city gallery exists: extend it; 27 December: the guide is the visit, the phone page carries it but is not published anew)
 - [ ] 100 CP9 Final review
 - [ ] 101 K1 Asset review tool
 - [ ] 102 L1 City life: the design
 - [ ] 103 K2 Hero detail near the camera
-- [ ] 104 K3 Hero people
+- [ ] 104 K3 Hero people (27 December: four samples with face, hands, cloth and a real gait; the other 22 wait for Ali's yes)
 - [ ] 105 L2 Daily schedules
 - [ ] 106 L3 Routes on the street graph
 - [ ] 107 L4 Animated walkers
-- [ ] 108 L5 The living viewer
+- [ ] 108 L5 The living viewer (27 December: sky, sea, birds, sound, walking and the guided walk; left: people who walk, cloth in the wind)
 - [ ] 109 L6 City rhythms
 - [ ] 110 CP10 Checkpoint: hero people and city life
-- [ ] 111 K4 Hero trees and palms
+- [ ] 111 K4 Hero trees and palms (27 December: real crowns on the broadleaf trees of the big streets; left: palms, courtyard trees)
 - [ ] 112 K5 Hero vehicles (27 December: the cars are remodeled, seven types; left: moped, handcart, lamps at night, turning wheels, Ali's close look)
 - [ ] 113 L7 Traffic
 - [ ] 114 K6 Facade pieces

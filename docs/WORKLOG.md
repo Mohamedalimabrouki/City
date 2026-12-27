@@ -16,7 +16,15 @@ Entry format:
 ```
 
 ## 2026-10-29 - Resume here (paused after prompt 47)
-- IN PROGRESS, 27 December, evening (read this bullet first). Ali: code first, little RAM, all helpers Opus at max effort until 29 December, Fable for ideas. **Round one is done** (its entry is the first below this note): new cars, people at windows and on balconies, a memory guard, lighter tiles, no black walls behind people. **Round two is running**, six helpers: mosque, gates, walls, faces (four samples first, for Ali's eye), street trees, each in its own worktree and branch (`.claude/worktrees/agent-*`, commits on top of 1a068c0), and the sky in this folder (`tools/viewer/sky.mjs`, `index.html`, not committed). Why these: `docs/wip/2026-12-27-ideas.md`. Then the lead: look at each result, merge one after the other, one quick build and all tests, then once the full capital (2 workers), the Blender file and the shared folder (they still show 41ad760), docs, commit.
+- ROUND TWO AND THE GUIDED WALK, 27 December, late evening (read this bullet first; its entry is the first below this note). Ali: code
+  first, little RAM, all helpers Opus at max effort until 29 December; "you can also get help from fable ... only check if has better strategic
+  things". It had: **the city is for one walk of three minutes that anybody can open** (`docs/wip/2026-12-27-strategy.md`, both views and the
+  order from here). That walk stands: title, one button, gate, souks, vault, the court of the Great Mosque, up over the roofs to the sea, with
+  sound. **Running:** one helper makes "dusk" (branch `wip/dusk`), which falls during the walk. **Next, in order:** dusk merged and called in
+  `stepVisit` (index.html) as the last roof begins; smoothness on a full screen (measure, then lower the sharpness while moving); the full
+  capital and the Blender file once; true order of trades in the souks (needs a source); people near the walker who really walk.
+  **Waits for Ali:** faces for all 26 street people (sheet `output/checks/faces-samples.png`), his ears on the sound, the phone page (only with
+  his permission), old pieces against his ground rules (khamsa bell, khomsa over doors, chicha and piano inside, eyes on boats).
 - TOUNES RUSH KIT 4 AND THE SHARED FOLDER, 27 December (its entry is the first below this note). 34 street people of the game (version 22) stand in the city, 1,409 in the full capital, after everybody else and giving way to all. **`~/Desktop/Shared Assets`** holds the 3D pieces of both projects (1,519, a picture of each, `Catalogue.html` for Ali, `catalogue.json` for Claude): look there first when a piece is missing, and refresh it after new pieces. Ali: "you can also build your own things". Nothing is running. **Next here, if wanted:** the flat pieces of a tile could share corners by place and color (a character 12 KB instead of 31: more people for the same bytes; it changes all tiles); then the list of the bullet of 22 December.
 - TOUNES RUSH KIT 3, 25 December (its entry is further below). The animals, plants and three goods of the game's version 19 stand in the city. **Left in the game, if wanted:** its window folk, louage, rowboat, cafe tables with dominoes and tea, dromedary foal, flamingo, fennec and jerboa (they need a desert or lagoon place), lamps and copper of the souks; the refined pieces its session is making now (`Docs/Refine list.md` there) with the same tool when they are out.
 - LIGHT MODELS, 25 December (its entry is the second below this note). From the air the full capital draws more than twice as fast, with light models the viewer makes itself. Nothing is running. **Next here, if wanted:** the same for the souks (smaller groups, HANDOFF "Known weak spots"); then the list of the bullet of 22 December.
@@ -203,6 +211,21 @@ Entry format:
   instead (a billing test passed); how to use it: `docs/LEAD.md`, section 4. Used up since 31 October:
   the chain run (`.venv-sdk/credit_chain.sh`, 10:42-13:12) stopped with "Credit balance is too low"
   (its session recorded about $42), so that route needs new credit first (checked 3 November).
+
+## 2026-12-27 - Round two and the guided walk (evening)
+- Model: lead Opus 5.6 (max), six helpers Opus (max), one Fable (max) for strategy. Branch `round-two`, merged when all tests were green.
+- **What a visitor sees.** Old cut stone, worn slabs, lime terraces and wind ripples without a pattern (`mesh/textures.py`; quarters of the paving
+  differed by 14%, now 2%). Lime-washed houses with a base of their own (`mesh/bases.py`). Three designs of city gates, battlements that follow the
+  ground (`mesh/gates.py`). Mosques with portals, arcaded court, ribbed domes, minarets in tiers (`mesh/mosque.py`). Real crowns on the trees of the
+  big streets (`mesh/avenue_trees.py`). Four people with a face, hands and real clothes, and every moment of a step (`mesh/figures.py`, `gait.py`).
+  A living sky and sea with birds and cool shade (`tools/viewer/sky.mjs`).
+- **Walking** (`walk.mjs`), **the visit** (`city/visit.py` chooses the way, `visit.mjs` walks it), **sound** (`sound.mjs`, made by code). The page opens
+  high over the city with its name and one button; "Look round alone" gives the old page.
+- Checks: all fast tests (373) and slow tests (28 and the 2 expected failures) green; quick build 26 s alone, at most 0.8 GB; the visit run to its end
+  in the real viewer: 2 min 59 s, nothing nearer than 21 cm, eyes turn at most 0.63 rad a second. Blind walks: 240 of 90 m, nobody stuck.
+- Found on the way: the resting picture lost the city (a later step wiped the shared depth), repaired; four fountains and a guide stood in the gates'
+  stone, moved; lamps and a tree before the arches, left out.
+- Not checked: a real phone, a full screen's speed, the full capital, Blender, the sound by ear.
 
 ## 2026-12-27 - Better cars, people at windows and balconies, little memory (Ali: "bot are you able to create code before so that we dnot use much ram"; "please use max effort helpers")
 - Commits: 1a068c0 (guard, viewer, tiles) and "Better cars, and people at home ..." (see `git log`) | Model: Opus 5.6; two helpers (Opus, max effort) wrote the code, the lead reviewed, built and tested

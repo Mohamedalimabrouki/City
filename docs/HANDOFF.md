@@ -1313,6 +1313,17 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
   never moves a lower one's pieces and a new slot never shifts another. A lamp glows only when its room's
   facade window is lit, so inside and outside agree at night.
 
+- **A repeating image must be even** (27 December): what is darker or odder than the rest comes back every few meters and reads as stripes or
+  camouflage from 30 m. Keep detail inside a block, flatten everything broader (`textures._even`, `_calm`), uneven lengths, even tones.
+- **Judge an image on a wall at three distances** (6, 30, 150 m) before a build: it takes seconds and shows the pattern no close-up shows.
+- **Effect chains that share a depth picture:** `renderer.autoClear` wipes the depth of the target before every later step, although its material
+  neither tests nor writes depth. Only the resting picture showed it, and pictures with `ui=0` never do: look at the real page too.
+- **A path for a camera:** a line through streets is not a way. Let the walker rehearse it, look ahead, keep a distance, then relax it like a band;
+  smoothing alone cuts corners through people and trees.
+- **Tests of a worktree run in that worktree** (`cd` in a subshell): started from the project folder they import the old code there.
+- **Fable for strategy** (27 December): give it pictures, numbers and one open question, write your own view down first, then compare. It saw what
+  the makers did not: nobody had measured what a guest meets in the first minute.
+
 ## Known weak spots
 
 Tile weight: prompt 39 quantized tiles and dropped flat normals (densest quick tile 8.7 -> 4.7 MB,

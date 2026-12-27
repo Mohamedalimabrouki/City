@@ -45,7 +45,10 @@ number. A different seed gives a different country. So:
    ```
    python -m citygen view
    ```
-   Your web browser opens the city in 3D. Drag to turn, right-drag to move, use the wheel to zoom,
+   Your web browser opens the city in 3D, with its name and one button: **Take the walk** leads you in
+   three minutes from a gate of the old town through the souks into the Great Mosque and over the
+   roofs (with sound; a drag looks round, a click stops). **Look round alone** gives you the menus.
+   Drag to turn, right-drag to move, use the wheel to zoom,
    and double-click a spot to fly around it. **Click a house to see who lives there** (family,
    trade, how many people, how well off), or a souk to see its name and trade. Pick **Golden hour**
    (the default), **Noon** or **Night** in the top-right menu (at night lamps, lanterns and some

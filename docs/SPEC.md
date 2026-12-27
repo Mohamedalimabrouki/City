@@ -141,6 +141,7 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/city/ground.py` | `Ground`: graded city ground (blurred, terraced, blended into the terrain), and `surface` for the top of ground, street ribbons and raised walks |
 | `citygen/city/dressing.py` | `Dresser`: which piece goes where, tile by tile |
 | `citygen/city/avenue_trees.py` | which broadleaf trees get those crowns (big streets, promenades, paved squares) and where their boughs go |
+| `citygen/city/visit.py` | the visit: the way from a gate through the souks into the great mosque that the viewer takes a guest on |
 | `citygen/city/walks.py` | raised sidewalks along blocks, narrowed to keep a carriageway, and the boulevard promenade |
 | `citygen/city/bridges.py` | bridges and fords (prompt 62): where they go, the deck's height (`deck_profile`), the `Bridge` record; a country road's on demand (`road_bridges`) |
 | `citygen/mesh/bridges.py` | what stands under a deck, from the `Bridge` record alone: stone arches, concrete beams, piers, ramps, parapets, sidewalks, a ford's slab and posts, lod1's box |
@@ -164,7 +165,7 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/export/lore.py` | JSON data files and the gazetteer |
 | `citygen/export/streets.py` | the street graph for games, `streets.json` (prompt 70) |
 | `citygen/build.py` | area selection and the full build |
-| `citygen/view.py`, `tools/` | browser viewer (`viewer/index.html`; `viewer/walk.mjs` walks in it), snapshot, Blender import |
+| `citygen/view.py`, `tools/` | browser viewer (`viewer/index.html`; beside it `walk.mjs`, `visit.mjs`, `sky.mjs`, `sound.mjs`), snapshot, Blender import |
 
 **Impasses** (prompt 20.2, `city/impasses.py`, `[impasse]`): after the lots and the neighborhood
 mosques' lots, before the buildings. A lot is landlocked when its house (the lot inset 0.15 m)
@@ -979,6 +980,24 @@ capital: nobody stuck, no house entered but the cathedral's open porch) and by `
 `tests/walk_check.mjs` in node (left out without node). The phone page cannot load a file beside it:
 `tools/make_artifact.py` writes the module into the page. Inside an interior G keeps its old way: through everything.
 
+**The visit (`city/visit.py`, `tools/viewer/visit.mjs`):** one walk of about three minutes that shows the best of the old town to
+somebody who has never seen it. The generator writes the way into `tiles/index.json` (`visit`: city and Arabic name, gate, mosque, `line`,
+`roofs` in meters along it, `look` at its end, `above` for the last picture). Along the street graph, from every gate of the wall, the cheapest
+way to a portal of the great mosque is taken, where a meter of souk costs less than one of lane and one under a roof less still; of these the one
+that shows most wins (`[visit]` in defaults.toml: souk up to 260 m, roof up to 45 m, a gate that faces the new town). Nothing in the plan or a tile
+depends on it. The page (no `view`, `cam` or `walk` in the address) shows the city's name and "Take the walk" over the opening flight, no menus
+(`body.guest`), and finds the steps meanwhile: `rehearse` lets a `Walker` go along the line, sees what stands in the way 4.5 m ahead and goes
+round it (A*, 0.8 m of air where there is room), `relaxed` makes a band of the steps that keeps 0.55 m from walls, things and people. `Visit.next`
+gives the eyes: 1.5 m/s, slower past a sight and before a bend, at most 0.55 rad a second, one rest before the gate. A drag looks aside and the eyes
+come back, a tap or Escape stops, an arrow key walks on alone. In the court the eyes go to the hall's front, then the picture rises (`above`).
+Tools that take pictures (`ui=0`, a driven browser) get none of it. `mesh/gates.py` keeps lamps and trees out of the strip before each arch.
+
+**Sound (`tools/viewer/sound.mjs`):** everything is made from noise and waves in the browser, no file, no music, no instrument: the sea (louder near
+the shore, wave by wave), wind (more with height), sparrows, swifts and gulls by day, crickets by night, a murmur of eleven voices that say nothing
+(by the number of people within 20 m), fountains, your steps (hard or soft ground), an echo in lanes and under vaults. The page tells it where one is
+every 0.4 s (`listen`: `Walker.around`, the shore map of the sky). It starts with the first click or key (browsers allow it only then); a button turns it
+off and the page remembers; `sound=0` and pictures by tools are silent. Loudness was set by measuring (OfflineAudioContext), not by ear.
+
 **Living sky (`tools/viewer/sky.mjs`, loaded by `index.html`):** sky, sea, birds and the light in the shade, without
 images and without another library. All looks are numbers in `LOOKS` (noon, golden, night) that go into uniforms, so
 a change of light compiles nothing.
@@ -999,8 +1018,8 @@ a change of light compiles nothing.
   camera pays 8 to 10 ms a picture. Fast: no extra pass, and the whole picture is drawn again. Movement: 30 pictures
   a second at most, off where a picture costs over 25 ms, slowing 48 s after the last input and still after 62 s.
 - Address: `sky=0` gives the plain sky and sea of before; `still=1` freezes the time, as do `ui=0`, a driven browser
-  and the software renderer (`still=0` lets it move there too). Interiors, the phone page of `make_artifact.py` and a
-  page that cannot load the module keep the plain sky.
+  and the software renderer (`still=0` lets it move there too). Interiors and a page that cannot load the module keep the
+  plain sky; the phone page carries `sky.mjs`, `walk.mjs`, `visit.mjs` and `sound.mjs` inside it.
 
 **Viewer level of detail (prompt 41, `tools/viewer/index.html`):** one slot per index tile holds what is
 shown (`full`, `lod1` or nothing), the parsed versions in memory and the loads in flight. Every camera
