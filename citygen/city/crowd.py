@@ -11,6 +11,7 @@ Figures are the kit's `person_*` pieces (prompt 28, mesh/people.py), drawn as in
 - around the great mosque, at the medina gates, at kiosk windows and around fountains; now and then a waiter
   beside a cafe table under a parasol (prompt 37);
 - medina lanes and village streets: a few walkers; modern estates: a few by the stair doors, on their paths.
+Last of all come the characters (city/characters.py): the street people of Tounes Rush, who give way to everybody.
 Outfits come from `[people.outfits]` by district kind (cafes have their own mix, children walk or stand
 with a parent). Every choice has its own stream: `rng("people", <place>, ...)` per street station, shop,
 seat, landmark point or stair door, so leaving one person out moves nobody else.
@@ -145,6 +146,7 @@ class Crowd:
         self._low: dict = {}                     # (piece, band) -> plan shape of its triangles in that band
         self._mosque = None
         self._walk_mesh: dict = {}               # walk -> its drawn triangles (as mesh/tile.walk_meshes drapes them)
+        self._characters = None                  # the people of Tounes Rush (city/characters.py, lazy)
         self.walk_step = float(style.get("streets", {}).get("walk_step", 15.0))
 
     def chance(self, base: float) -> float:
@@ -164,15 +166,22 @@ class Crowd:
         near = [p for p in placed if p.piece in self.kit.pieces and self.kit.pieces[p.piece].category != "person"]
         near += self._halo(tile, region, centers)
         cands = self._candidates(region, near)
-        if not cands:
-            return []
         m = float(self.cfg["clear"]) + float(self.cfg["tile_reach"])   # who can reach a person of this tile
         cands = [cd for cd in cands if x0 - m <= cd.x < x1 + m and y0 - m <= cd.y < y1 + m]
         cands = list({(cd.rank, cd.key): cd for cd in sorted(cands, key=lambda cd: (cd.rank, cd.key))}.values())
-        alive = self._thin(cands)
+        alive = self._thin(cands) if cands else []
         mine = [cd for cd, a in zip(cands, alive) if a and x0 <= cd.x < x1 and y0 <= cd.y < y1]
         budget = None if tile_bytes is None else float(self.cfg["bytes_share"]) * tile_bytes
-        return self._place(self._cast(mine, budget), near)
+        people = self._place(self._cast(mine, budget), near)
+        others = [cd for cd in cands if not (x0 <= cd.x < x1 and y0 <= cd.y < y1)]
+        return people + self.characters().placements(tile, near, people, others, tile_bytes)
+
+    def characters(self):
+        """The street people of Tounes Rush, after everybody else (27 December): built once, lazily."""
+        if self._characters is None:
+            from .characters import Characters       # it builds on this module
+            self._characters = Characters(self)
+        return self._characters
 
     # --- what the neighbours own ----------------------------------------------------------------
     def _halo(self, tile, region, centers: np.ndarray) -> list:

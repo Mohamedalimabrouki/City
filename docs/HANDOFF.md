@@ -438,6 +438,15 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
 - **Pieces from Tounes Rush**: `tools/tounes_kit.py COPY_OF_PLAY.html tounes3` reads things, animals (posed by the game's
   own `streetShow`) and plants from the one game file since its version 19. A new piece in a role's list changes which
   piece a draw picks, never the number of draws; a new kind of thing gets its own step and stream (`_door_animal`).
+- **People from Tounes Rush** (27 December): a step that comes last and gives way to all changes nobody else, and proves it:
+  build the tile with and without it and compare every placement. Tiles cannot see each other's last step, so each figure
+  stands wholly inside its own tile. Who gets the bytes matters more than how many: with first come, first served the makers
+  were missing in their own souk; now a trade comes first, then gates and the sea, then the streets. Look at who stands by
+  a mosque, a cathedral or a cemetery: a girl with a balloon was fine, a dancer was not.
+- **Shared Assets** (`~/Desktop/Shared Assets`, 27 December): the 3D pieces of both projects as .glb with a picture of each.
+  Look there first when a piece is missing (`catalogue.json`, `shared_assets.py sheet "words" out.png`). An `<img>` with width
+  and height attributes needs `height: auto` in the CSS, or `aspect-ratio` does nothing. A page opened from a folder may have
+  no clipboard: `document.execCommand('copy')` is the fallback.
 - **Light models** (`lightGeometry`, 25 December): a small mean difference hides a lost color. The first version scored
   1.2 of 255 and had lost every colored shutter (corners at the back of a shutter pulled its front into the wall): cut
   the same small box out of both pictures and enlarge it six times. Making all four models of every piece at load cost

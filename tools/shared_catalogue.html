@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared pieces: Tounes Rush and the City</title>
+<!-- Made by tools/shared_assets.py catalogue in the City project: change it there, not here. -->
+<style>
+  :root { --page: #f4f2ed; --card: #e7e6e3; --ink: #23211d; --soft: #6d685e; --line: #d5d1c7; --game: #b8452f; --city: #1f6a8c; --note: #8a5a00; }
+  @media (prefers-color-scheme: dark) { :root { --page: #1b1a18; --card: #e7e6e3; --ink: #f0ede6; --soft: #aaa396; --line: #3a3732; --game: #ef8468; --city: #74bfe0; --note: #e7b04a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--page); border-bottom: 1px solid var(--line); padding: 16px 22px 12px; }
+  h1 { font-size: 20px; margin: 0 0 10px; font-weight: 650; letter-spacing: -.01em; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row + .row { margin-top: 10px; }
+  input[type=search] { flex: 1 1 240px; max-width: 420px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+  button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  button:hover { border-color: var(--soft); }
+  button[aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--city); outline-offset: 2px; }
+  .groups { max-height: 96px; overflow: auto; }
+  .groups button { font-size: 13px; padding: 3px 10px; }
+  .groups small { color: var(--soft); }
+  .groups button[aria-pressed=true] small { color: inherit; }
+  #count { color: var(--soft); font-size: 13px; margin-left: auto; }
+  main { padding: 18px 22px 60px; }
+  h2 { font-size: 15px; font-weight: 650; margin: 26px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  h2 span { font-weight: 400; color: var(--soft); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 14px 12px; }
+  .card { border: 0; padding: 0; border-radius: 10px; text-align: left; display: block; width: 100%; }
+  .card img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; background: var(--card); }
+  .card:hover img { box-shadow: 0 0 0 2px var(--soft); }
+  .card b { display: block; font-weight: 550; font-size: 13.5px; margin-top: 6px; overflow-wrap: anywhere; line-height: 1.3; }
+  .card span { font-size: 12px; color: var(--soft); }
+  .card .in { color: var(--city); }
+  .card .no { color: var(--note); }
+  dialog { border: 0; border-radius: 14px; padding: 22px; width: min(640px, 92vw); background: var(--page); color: var(--ink); box-shadow: 0 20px 60px #0006; }
+  dialog::backdrop { background: #0007; }
+  dialog .two { display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+  @media (max-width: 560px) { dialog .two { grid-template-columns: 1fr; } }
+  dialog img { width: 100%; border-radius: 10px; background: var(--card); }
+  dialog h3 { margin: 0 0 8px; font-size: 18px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0 0 14px; font-size: 14px; }
+  dt { color: var(--soft); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  code { font: 13px ui-monospace, Menlo, monospace; }
+  .empty { color: var(--soft); padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Shared pieces</h1>
+  <div class="row" id="top"><input type="search" id="find" placeholder="Search: lemon, door, boat..." aria-label="Search the pieces"><span id="count"></span></div>
+  <div class="row groups" id="groups"></div>
+</header>
+<main id="list"></main>
+<dialog id="one" aria-labelledby="name"></dialog>
+<script>
+const data = /*DATA*/null, sides = {game: 'Tounes Rush', city: 'The City'};
+const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e };
+const words = g => g.replaceAll('-', ' ').replace(/^./, c => c.toUpperCase());
+const state = {side: '', group: '', find: ''};
+const press = (b, on) => b.setAttribute('aria-pressed', on);
+const sizeOf = r => r.size ? r.size.map(v => v < 10 ? v.toFixed(1) : Math.round(v)).join(' x ') + ' m' : 'picture';
+
+for (const [key, title] of [['', 'Both'], ...Object.entries(sides)]) {
+  const n = data.pieces.filter(r => !key || r.from === key).length;
+  const b = el('button', {type: 'button', textContent: `${title} (${n.toLocaleString('en')})`, onclick: () => { state.side = key; state.group = ''; show() }});
+  b.dataset.side = key;
+  $('top').insertBefore(b, $('find'));
+}
+$('find').oninput = () => { state.find = $('find').value.toLowerCase().trim(); show() };
+
+function card(r) {
+  const b = el('button', {type: 'button', className: 'card', onclick: () => open(r)}, el('img', {src: r.picture, alt: '', loading: 'lazy', width: 240, height: 240}), el('b', {textContent: r.name}));
+  b.append(r.in_the_city ? el('span', {className: 'in', textContent: 'already in the city'}) : r.note ? el('span', {className: 'no', textContent: r.note.split(':')[0]}) : el('span', {textContent: sizeOf(r)}));
+  return b;
+}
+
+function open(r) {
+  const rows = [['From', sides[r.from]], ['Group', words(r.group)], ['Size', sizeOf(r)], ['Triangles', r.triangles && r.triangles.toLocaleString('en')], ['File', r.file], ['In the city', r.in_the_city], ['Take care', r.note], ['Same piece', r.also && r.also.join(', ')]].filter(([, v]) => v);
+  const copy = el('button', {type: 'button', textContent: 'Copy its name for Claude'});
+  copy.onclick = async () => {
+    let ok = true;
+    try { await navigator.clipboard.writeText(r.id) } catch {    // some browsers have no clipboard for a page opened from a folder
+      const t = el('textarea', {value: r.id});
+      $('one').append(t); t.select(); ok = document.execCommand('copy'); t.remove();
+    }
+    copy.textContent = (ok ? 'Copied: ' : '') + r.id;
+  };
+  $('one').replaceChildren(el('div', {className: 'two'}, el('img', {src: r.picture, alt: r.name}), el('div', {}, el('h3', {id: 'name', textContent: r.name}),
+    el('dl', {}, ...rows.flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})])),
+    el('div', {className: 'row'}, copy, el('button', {type: 'button', textContent: 'Close', onclick: () => $('one').close()})))));
+  $('one').showModal();
+}
+$('one').onclick = e => { if (e.target === $('one')) $('one').close() };
+
+function show() {
+  for (const b of $('top').querySelectorAll('button')) press(b, b.dataset.side === state.side);
+  const ask = state.find.split(/\s+/).filter(Boolean);
+  const some = data.pieces.filter(r => (!state.side || r.from === state.side) && ask.every(w => (r.id + ' ' + r.name).toLowerCase().includes(w)));
+  const count = new Map;
+  for (const r of some) count.set(r.group, (count.get(r.group) || 0) + 1);
+  if (state.group && !count.has(state.group)) state.group = '';
+  $('groups').replaceChildren(...[['', some.length], ...[...count].sort()].map(([g, n]) => { const b = el('button', {type: 'button', onclick: () => { state.group = g; show() }}, g ? words(g) + ' ' : 'All ', el('small', {textContent: n})); press(b, g === state.group); return b }));
+  const seen = some.filter(r => !state.group || r.group === state.group), by = new Map;
+  for (const r of seen) { const k = r.from + '/' + r.group; if (!by.has(k)) by.set(k, []); by.get(k).push(r) }
+  $('count').textContent = `${seen.length.toLocaleString('en')} pieces`;
+  $('list').replaceChildren(...(seen.length ? [...by].flatMap(([k, rs]) => [el('h2', {}, words(k.split('/')[1]) + ' ', el('span', {textContent: sides[k.split('/')[0]]})), el('div', {className: 'grid'}, ...rs.map(card))]) : [el('p', {className: 'empty', textContent: 'No piece has this name. Try a shorter word.'})]));
+}
+show();
+</script>
+</body>
+</html>

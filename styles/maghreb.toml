@@ -2289,6 +2289,81 @@ chance = 0.35
 chat = 0.4
 reach = [1.6, 3.5]         # meters from the door
 
+# The street people of Ali's game Tounes Rush (27 December, kit tounes4, city/characters.py): the potter with his tower of
+# pots, the jasmine seller, a father with his daughter on his shoulders... They come after everybody else and take only
+# free places. `cast`: who may stand in a place, by weight; a name is a piece of the kit, "_b" its other coat.
+[people.characters]
+spread = 6.0               # meters between two spots
+apart = 60.0               # ... before the same person may come back
+hand = 12                  # how many different people one street deals from
+tries = 16                 # positions tried round a spot, the nearest first
+along = 4.0                # ... this far along the way at most
+turn = 35                  # degrees they turn away from the way they face, at most
+wall = 0.12                # meters from the wall behind them
+clear = 0.35               # ... to other people
+door = 0.6                 # ... to a point half a meter in front of a door
+bytes_share = 0.07         # they may add this share to a tile's bytes (each costs about 30 KB), ...
+least = 1                  # ... but this many different ones always fit
+lively = ["mother", "grandmother_dances", "headphones", "supporter", "popcorn", "hannibal", "gladiator", "diver", "octopus", "fisherman"]
+lively_reach = 25.0        # these stay this far from a mosque and the cathedral; near a shrine or a cemetery only the quiet ones stand
+quiet = ["grandmother", "student", "jasmine_seller", "olive_farmer", "straw_hat", "melhfa"]
+quiet_reach = 15.0
+
+[people.characters.souk]   # between the goods and the walkers, facing the middle
+step = 8.0
+chance = 0.45
+off = [0.3, 1.6]           # meters from the center line
+cast = { tea_boy = 3, jasmine_seller = 1.5, aunt = 1.5, student = 1, grandmother = 1, man_cat = 1, father = 1, guide = 1, melhfa = 1, olive_farmer = 0.7, date_picker = 0.7, straw_hat = 0.7, girl_films = 0.7, camel_carrier = 0.6, boy_fennec = 0.6, canary = 0.5, bambalouni_girl = 0.5 }
+[people.characters.souk.trade]   # the people of the souk's own trade, by what its shops show: they come before the others
+chechia = ["chechia_maker"]
+copper = ["coppersmith"]
+pots = ["potter"]
+fruit = ["olive_farmer", "date_picker"]
+spices = ["jasmine_seller"]
+cloth = ["melhfa"]
+
+[people.characters.lane]   # medina lanes and village streets, the back to the wall
+step = 14.0
+chance = { medina = 0.22, village = 0.22 }
+passage = 1.2              # meters of the lane left free
+cast = { grandmother = 2, man_cat = 2, canary = 2, aunt = 1.5, bambalouni_girl = 1.2, jasmine_seller = 1, painter = 1, student = 1, father = 1, mother = 1, grandmother_dances = 1, tea_boy = 0.7, boy_fennec = 0.5 }
+village = { olive_farmer = 2, straw_hat = 2, melhfa = 2, grandmother = 2, date_picker = 1.2, camel_carrier = 1, boy_fennec = 1, grandmother_dances = 1, man_cat = 1, father = 1 }
+
+[people.characters.sidewalk]   # the back to the building, by the district behind it
+step = 20.0
+chance = { colonial = 0.45, modern = 0.25, residential = 0.25, suburb = 0.08 }
+passage = 1.2
+cast = { headphones = 2, girl_films = 2, student = 2, father = 2, supporter = 1.5, mother = 1, grandmother = 1, man_cat = 1, petanque = 1, jasmine_seller = 1, painter = 0.7, guide = 0.7, popcorn = 0.5, archaeologist = 0.4, hannibal = 0.3, gladiator = 0.3 }
+
+[people.characters.promenade]   # on the boulevard's islands
+step = 12.0
+chance = 0.6
+off = [1.6, 3.2]
+cast = { father = 2, popcorn = 2, petanque = 2, jasmine_seller = 1.5, headphones = 1, supporter = 1, mother = 1, girl_films = 1, hannibal = 1, gladiator = 1, painter = 1, bambalouni_girl = 1, kite = 1 }
+
+[people.characters.seafront]    # on the corniche's promenade; `off` from the edge of the street
+step = 12.0
+chance = 0.6
+off = [1.5, 4.5]
+cast = { fisherman = 3, painter = 2, octopus = 2, diver = 2, kite = 2, bambalouni_girl = 2, father = 1.5, jasmine_seller = 1.5, headphones = 1, girl_films = 1, mother = 1, popcorn = 0.7, petanque = 0.7, grandmother = 0.7 }
+
+[people.characters.gate]        # round a medina gate, facing it
+count = 3
+chance = 0.7
+reach = [3.5, 9.0]
+cast = { guide = 3, camel_carrier = 2, archaeologist = 1.5, jasmine_seller = 1, boy_fennec = 1, father = 1, girl_films = 1, olive_farmer = 1 }
+
+[people.characters.square]      # by a fountain of the boulevard or a kiosk
+count = 2
+chance = 0.6
+reach = [1.8, 4.0]
+cast = { petanque = 2, popcorn = 2, father = 1, mother = 1, headphones = 1, hannibal = 1, gladiator = 1, kite = 1 }
+
+[people.characters.cafe]        # beside a cafe table, facing it
+chance = 0.07
+reach = [1.1, 1.6]
+cast = { tea_boy = 3, jasmine_seller = 2 }
+
 # Where people sit on a piece, measured on the kit pieces: seats = [[x, y, facing], ...] in piece space
 # (x along, y toward its front, meters; facing in degrees from the piece's front, counter-clockwise),
 # `height` the seat's top. Cafe chairs face the table; their two customers turn by `turn` degrees the

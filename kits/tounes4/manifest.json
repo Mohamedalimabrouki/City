@@ -1,0 +1,2110 @@
+{
+ "format": "citygen-kit/1",
+ "source": "Tounes Rush Opus, version 22, 26 December 2026",
+ "units": "meters",
+ "axes": "glTF: +Y up, front faces -Z, x along the wall, origin at the anchor",
+ "materials": {
+  "tr_std": {
+   "color": "#FFFFFF",
+   "roughness": 0.9,
+   "metallic": 0.0,
+   "note": "matte, vertex-colored (COLOR_0 is linear, base color white)"
+  }
+ },
+ "pieces": {
+  "painter": {
+   "file": "painter.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.966,
+    2.122,
+    1.092
+   ],
+   "triangles": 806,
+   "tags": [
+    "person",
+    "sea"
+   ],
+   "source": "person painter",
+   "bounds": {
+    "min": [
+     -0.483,
+     0.0,
+     -0.546
+    ],
+    "max": [
+     0.483,
+     2.122,
+     0.546
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "painter_b": {
+   "file": "painter_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.966,
+    2.122,
+    1.092
+   ],
+   "triangles": 806,
+   "tags": [
+    "person",
+    "sea"
+   ],
+   "source": "person painter 1",
+   "bounds": {
+    "min": [
+     -0.483,
+     0.0,
+     -0.546
+    ],
+    "max": [
+     0.483,
+     2.122,
+     0.546
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "fisherman": {
+   "file": "fisherman.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.116,
+    2.011,
+    0.656
+   ],
+   "triangles": 810,
+   "tags": [
+    "person",
+    "sea",
+    "cat"
+   ],
+   "source": "person fisherman",
+   "bounds": {
+    "min": [
+     -0.558,
+     0.006,
+     -0.328
+    ],
+    "max": [
+     0.558,
+     2.017,
+     0.328
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "fisherman_b": {
+   "file": "fisherman_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.116,
+    2.011,
+    0.656
+   ],
+   "triangles": 810,
+   "tags": [
+    "person",
+    "sea",
+    "cat"
+   ],
+   "source": "person fisherman 2",
+   "bounds": {
+    "min": [
+     -0.558,
+     0.006,
+     -0.328
+    ],
+    "max": [
+     0.558,
+     2.017,
+     0.328
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "bambalouni_girl": {
+   "file": "bambalouni_girl.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.722,
+    1.19,
+    0.548
+   ],
+   "triangles": 826,
+   "tags": [
+    "person",
+    "child"
+   ],
+   "source": "person bambalouni girl",
+   "bounds": {
+    "min": [
+     -0.361,
+     0.004,
+     -0.274
+    ],
+    "max": [
+     0.361,
+     1.194,
+     0.274
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "bambalouni_girl_b": {
+   "file": "bambalouni_girl_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.722,
+    1.19,
+    0.548
+   ],
+   "triangles": 826,
+   "tags": [
+    "person",
+    "child"
+   ],
+   "source": "person bambalouni girl 1",
+   "bounds": {
+    "min": [
+     -0.361,
+     0.004,
+     -0.274
+    ],
+    "max": [
+     0.361,
+     1.194,
+     0.274
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "canary": {
+   "file": "canary.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.832,
+    1.936,
+    0.85
+   ],
+   "triangles": 827,
+   "tags": [
+    "person",
+    "bird"
+   ],
+   "source": "person lady of the canary",
+   "bounds": {
+    "min": [
+     -0.416,
+     0.012,
+     -0.425
+    ],
+    "max": [
+     0.416,
+     1.948,
+     0.425
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "canary_b": {
+   "file": "canary_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.832,
+    1.936,
+    0.85
+   ],
+   "triangles": 827,
+   "tags": [
+    "person",
+    "bird"
+   ],
+   "source": "person lady of the canary 2",
+   "bounds": {
+    "min": [
+     -0.416,
+     0.012,
+     -0.425
+    ],
+    "max": [
+     0.416,
+     1.948,
+     0.425
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "tea_boy": {
+   "file": "tea_boy.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.07,
+    1.52,
+    0.7
+   ],
+   "triangles": 778,
+   "tags": [
+    "person",
+    "cafe"
+   ],
+   "source": "person tea boy",
+   "bounds": {
+    "min": [
+     -0.535,
+     0.005,
+     -0.35
+    ],
+    "max": [
+     0.535,
+     1.525,
+     0.35
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "tea_boy_b": {
+   "file": "tea_boy_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.07,
+    1.52,
+    0.7
+   ],
+   "triangles": 778,
+   "tags": [
+    "person",
+    "cafe"
+   ],
+   "source": "person tea boy 3",
+   "bounds": {
+    "min": [
+     -0.535,
+     0.005,
+     -0.35
+    ],
+    "max": [
+     0.535,
+     1.525,
+     0.35
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "chechia_maker": {
+   "file": "chechia_maker.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.384,
+    2.11,
+    0.56
+   ],
+   "triangles": 791,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person chechia maker",
+   "bounds": {
+    "min": [
+     -0.692,
+     0.01,
+     -0.28
+    ],
+    "max": [
+     0.692,
+     2.12,
+     0.28
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "chechia_maker_b": {
+   "file": "chechia_maker_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.384,
+    2.11,
+    0.56
+   ],
+   "triangles": 791,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person chechia maker 2",
+   "bounds": {
+    "min": [
+     -0.692,
+     0.01,
+     -0.28
+    ],
+    "max": [
+     0.692,
+     2.12,
+     0.28
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "coppersmith": {
+   "file": "coppersmith.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.848,
+    1.779,
+    0.932
+   ],
+   "triangles": 748,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person coppersmith",
+   "bounds": {
+    "min": [
+     -0.424,
+     0.022,
+     -0.466
+    ],
+    "max": [
+     0.424,
+     1.801,
+     0.466
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "coppersmith_b": {
+   "file": "coppersmith_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.848,
+    1.779,
+    0.932
+   ],
+   "triangles": 748,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person coppersmith 1",
+   "bounds": {
+    "min": [
+     -0.424,
+     0.022,
+     -0.466
+    ],
+    "max": [
+     0.424,
+     1.801,
+     0.466
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "student": {
+   "file": "student.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.746,
+    1.729,
+    0.794
+   ],
+   "triangles": 821,
+   "tags": [
+    "person"
+   ],
+   "source": "person student with books",
+   "bounds": {
+    "min": [
+     -0.373,
+     0.006,
+     -0.397
+    ],
+    "max": [
+     0.373,
+     1.735,
+     0.397
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "student_b": {
+   "file": "student_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.746,
+    1.729,
+    0.794
+   ],
+   "triangles": 821,
+   "tags": [
+    "person"
+   ],
+   "source": "person student with books 3",
+   "bounds": {
+    "min": [
+     -0.373,
+     0.006,
+     -0.397
+    ],
+    "max": [
+     0.373,
+     1.735,
+     0.397
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "aunt": {
+   "file": "aunt.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.868,
+    1.908,
+    0.718
+   ],
+   "triangles": 847,
+   "tags": [
+    "person",
+    "sweets"
+   ],
+   "source": "person aunt of the bride",
+   "bounds": {
+    "min": [
+     -0.434,
+     0.0,
+     -0.359
+    ],
+    "max": [
+     0.434,
+     1.908,
+     0.359
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "aunt_b": {
+   "file": "aunt_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.868,
+    1.908,
+    0.718
+   ],
+   "triangles": 847,
+   "tags": [
+    "person",
+    "sweets"
+   ],
+   "source": "person aunt of the bride 2",
+   "bounds": {
+    "min": [
+     -0.434,
+     0.0,
+     -0.359
+    ],
+    "max": [
+     0.434,
+     1.908,
+     0.359
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "archaeologist": {
+   "file": "archaeologist.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.852,
+    1.582,
+    0.966
+   ],
+   "triangles": 822,
+   "tags": [
+    "person"
+   ],
+   "source": "person archaeologist",
+   "bounds": {
+    "min": [
+     -0.426,
+     0.0,
+     -0.483
+    ],
+    "max": [
+     0.426,
+     1.582,
+     0.483
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "archaeologist_b": {
+   "file": "archaeologist_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.852,
+    1.582,
+    0.966
+   ],
+   "triangles": 822,
+   "tags": [
+    "person"
+   ],
+   "source": "person archaeologist 3",
+   "bounds": {
+    "min": [
+     -0.426,
+     0.0,
+     -0.483
+    ],
+    "max": [
+     0.426,
+     1.582,
+     0.483
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "hannibal": {
+   "file": "hannibal.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.802,
+    1.352,
+    0.744
+   ],
+   "triangles": 725,
+   "tags": [
+    "person",
+    "child",
+    "costume"
+   ],
+   "source": "person little Hannibal",
+   "bounds": {
+    "min": [
+     -0.401,
+     0.004,
+     -0.372
+    ],
+    "max": [
+     0.401,
+     1.356,
+     0.372
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "hannibal_b": {
+   "file": "hannibal_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.802,
+    1.352,
+    0.744
+   ],
+   "triangles": 725,
+   "tags": [
+    "person",
+    "child",
+    "costume"
+   ],
+   "source": "person little Hannibal 3",
+   "bounds": {
+    "min": [
+     -0.401,
+     0.004,
+     -0.372
+    ],
+    "max": [
+     0.401,
+     1.356,
+     0.372
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "guide": {
+   "file": "guide.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.152,
+    2.268,
+    0.838
+   ],
+   "triangles": 821,
+   "tags": [
+    "person"
+   ],
+   "source": "person guide with umbrella",
+   "bounds": {
+    "min": [
+     -0.576,
+     0.02,
+     -0.419
+    ],
+    "max": [
+     0.576,
+     2.288,
+     0.419
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "guide_b": {
+   "file": "guide_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.152,
+    2.268,
+    0.838
+   ],
+   "triangles": 821,
+   "tags": [
+    "person"
+   ],
+   "source": "person guide with umbrella 2",
+   "bounds": {
+    "min": [
+     -0.576,
+     0.02,
+     -0.419
+    ],
+    "max": [
+     0.576,
+     2.288,
+     0.419
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "petanque": {
+   "file": "petanque.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.912,
+    1.561,
+    0.906
+   ],
+   "triangles": 657,
+   "tags": [
+    "person"
+   ],
+   "source": "person petanque grandfather",
+   "bounds": {
+    "min": [
+     -0.456,
+     0.025,
+     -0.453
+    ],
+    "max": [
+     0.456,
+     1.586,
+     0.453
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "petanque_b": {
+   "file": "petanque_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.912,
+    1.561,
+    0.906
+   ],
+   "triangles": 657,
+   "tags": [
+    "person"
+   ],
+   "source": "person petanque grandfather 1",
+   "bounds": {
+    "min": [
+     -0.456,
+     0.025,
+     -0.453
+    ],
+    "max": [
+     0.456,
+     1.586,
+     0.453
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "father": {
+   "file": "father.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.74,
+    2.24,
+    0.65
+   ],
+   "triangles": 821,
+   "tags": [
+    "person",
+    "child"
+   ],
+   "source": "person father and daughter",
+   "bounds": {
+    "min": [
+     -0.37,
+     0.006,
+     -0.325
+    ],
+    "max": [
+     0.37,
+     2.246,
+     0.325
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "father_b": {
+   "file": "father_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.74,
+    2.24,
+    0.65
+   ],
+   "triangles": 821,
+   "tags": [
+    "person",
+    "child"
+   ],
+   "source": "person father and daughter 2",
+   "bounds": {
+    "min": [
+     -0.37,
+     0.006,
+     -0.325
+    ],
+    "max": [
+     0.37,
+     2.246,
+     0.325
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "supporter": {
+   "file": "supporter.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.28,
+    1.767,
+    0.582
+   ],
+   "triangles": 779,
+   "tags": [
+    "person"
+   ],
+   "source": "person football supporter",
+   "bounds": {
+    "min": [
+     -0.64,
+     0.007,
+     -0.291
+    ],
+    "max": [
+     0.64,
+     1.774,
+     0.291
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "supporter_b": {
+   "file": "supporter_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.28,
+    1.767,
+    0.582
+   ],
+   "triangles": 779,
+   "tags": [
+    "person"
+   ],
+   "source": "person football supporter 1",
+   "bounds": {
+    "min": [
+     -0.64,
+     0.007,
+     -0.291
+    ],
+    "max": [
+     0.64,
+     1.774,
+     0.291
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "mother": {
+   "file": "mother.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.94,
+    1.71,
+    0.658
+   ],
+   "triangles": 836,
+   "tags": [
+    "person",
+    "child"
+   ],
+   "source": "person mother who dances",
+   "bounds": {
+    "min": [
+     -0.47,
+     0.0,
+     -0.329
+    ],
+    "max": [
+     0.47,
+     1.71,
+     0.329
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "mother_b": {
+   "file": "mother_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.94,
+    1.71,
+    0.658
+   ],
+   "triangles": 836,
+   "tags": [
+    "person",
+    "child"
+   ],
+   "source": "person mother who dances 2",
+   "bounds": {
+    "min": [
+     -0.47,
+     0.0,
+     -0.329
+    ],
+    "max": [
+     0.47,
+     1.71,
+     0.329
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "jasmine_seller": {
+   "file": "jasmine_seller.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.662,
+    1.741,
+    1.054
+   ],
+   "triangles": 972,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person jasmine seller",
+   "bounds": {
+    "min": [
+     -0.331,
+     0.003,
+     -0.527
+    ],
+    "max": [
+     0.331,
+     1.744,
+     0.527
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "jasmine_seller_b": {
+   "file": "jasmine_seller_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.662,
+    1.741,
+    1.054
+   ],
+   "triangles": 972,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person jasmine seller 1",
+   "bounds": {
+    "min": [
+     -0.331,
+     0.003,
+     -0.527
+    ],
+    "max": [
+     0.331,
+     1.744,
+     0.527
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "grandmother": {
+   "file": "grandmother.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.69,
+    1.513,
+    0.572
+   ],
+   "triangles": 850,
+   "tags": [
+    "person"
+   ],
+   "source": "person grandmother in white",
+   "bounds": {
+    "min": [
+     -0.345,
+     0.029,
+     -0.286
+    ],
+    "max": [
+     0.345,
+     1.542,
+     0.286
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "grandmother_b": {
+   "file": "grandmother_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.69,
+    1.513,
+    0.572
+   ],
+   "triangles": 850,
+   "tags": [
+    "person"
+   ],
+   "source": "person grandmother in white 1",
+   "bounds": {
+    "min": [
+     -0.345,
+     0.029,
+     -0.286
+    ],
+    "max": [
+     0.345,
+     1.542,
+     0.286
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "girl_films": {
+   "file": "girl_films.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.598,
+    1.537,
+    0.878
+   ],
+   "triangles": 767,
+   "tags": [
+    "person"
+   ],
+   "source": "person girl who films 1",
+   "bounds": {
+    "min": [
+     -0.299,
+     0.01,
+     -0.439
+    ],
+    "max": [
+     0.299,
+     1.547,
+     0.439
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "girl_films_b": {
+   "file": "girl_films_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.598,
+    1.537,
+    0.878
+   ],
+   "triangles": 767,
+   "tags": [
+    "person"
+   ],
+   "source": "person girl who films 2",
+   "bounds": {
+    "min": [
+     -0.299,
+     0.01,
+     -0.439
+    ],
+    "max": [
+     0.299,
+     1.547,
+     0.439
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "gladiator": {
+   "file": "gladiator.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.858,
+    1.424,
+    0.776
+   ],
+   "triangles": 790,
+   "tags": [
+    "person",
+    "child",
+    "costume"
+   ],
+   "source": "person small gladiator",
+   "bounds": {
+    "min": [
+     -0.429,
+     0.002,
+     -0.388
+    ],
+    "max": [
+     0.429,
+     1.426,
+     0.388
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "gladiator_b": {
+   "file": "gladiator_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.858,
+    1.424,
+    0.776
+   ],
+   "triangles": 790,
+   "tags": [
+    "person",
+    "child",
+    "costume"
+   ],
+   "source": "person small gladiator 1",
+   "bounds": {
+    "min": [
+     -0.429,
+     0.002,
+     -0.388
+    ],
+    "max": [
+     0.429,
+     1.426,
+     0.388
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "olive_farmer": {
+   "file": "olive_farmer.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.832,
+    1.754,
+    0.966
+   ],
+   "triangles": 770,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person olive farmer",
+   "bounds": {
+    "min": [
+     -0.416,
+     0.0,
+     -0.483
+    ],
+    "max": [
+     0.416,
+     1.754,
+     0.483
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "olive_farmer_b": {
+   "file": "olive_farmer_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.832,
+    1.754,
+    0.966
+   ],
+   "triangles": 770,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person olive farmer 1",
+   "bounds": {
+    "min": [
+     -0.416,
+     0.0,
+     -0.483
+    ],
+    "max": [
+     0.416,
+     1.754,
+     0.483
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "popcorn": {
+   "file": "popcorn.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.038,
+    1.619,
+    0.678
+   ],
+   "triangles": 809,
+   "tags": [
+    "person"
+   ],
+   "source": "person popcorn juggler",
+   "bounds": {
+    "min": [
+     -0.519,
+     0.003,
+     -0.339
+    ],
+    "max": [
+     0.519,
+     1.622,
+     0.339
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "popcorn_b": {
+   "file": "popcorn_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.038,
+    1.619,
+    0.678
+   ],
+   "triangles": 809,
+   "tags": [
+    "person"
+   ],
+   "source": "person popcorn juggler 2",
+   "bounds": {
+    "min": [
+     -0.519,
+     0.003,
+     -0.339
+    ],
+    "max": [
+     0.519,
+     1.622,
+     0.339
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "camel_carrier": {
+   "file": "camel_carrier.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.08,
+    1.849,
+    0.744
+   ],
+   "triangles": 835,
+   "tags": [
+    "person",
+    "animal"
+   ],
+   "source": "person camel carrier",
+   "bounds": {
+    "min": [
+     -0.54,
+     0.003,
+     -0.372
+    ],
+    "max": [
+     0.54,
+     1.852,
+     0.372
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "camel_carrier_b": {
+   "file": "camel_carrier_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.08,
+    1.849,
+    0.744
+   ],
+   "triangles": 835,
+   "tags": [
+    "person",
+    "animal"
+   ],
+   "source": "person camel carrier 3",
+   "bounds": {
+    "min": [
+     -0.54,
+     0.003,
+     -0.372
+    ],
+    "max": [
+     0.54,
+     1.852,
+     0.372
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "date_picker": {
+   "file": "date_picker.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.796,
+    2.002,
+    0.73
+   ],
+   "triangles": 826,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person date picker",
+   "bounds": {
+    "min": [
+     -0.398,
+     0.003,
+     -0.365
+    ],
+    "max": [
+     0.398,
+     2.005,
+     0.365
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "date_picker_b": {
+   "file": "date_picker_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.796,
+    2.002,
+    0.73
+   ],
+   "triangles": 826,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person date picker 2",
+   "bounds": {
+    "min": [
+     -0.398,
+     0.003,
+     -0.365
+    ],
+    "max": [
+     0.398,
+     2.005,
+     0.365
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "melhfa": {
+   "file": "melhfa.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.76,
+    1.547,
+    0.81
+   ],
+   "triangles": 817,
+   "tags": [
+    "person"
+   ],
+   "source": "person woman of the red melhfa",
+   "bounds": {
+    "min": [
+     -0.38,
+     0.02,
+     -0.405
+    ],
+    "max": [
+     0.38,
+     1.567,
+     0.405
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "melhfa_b": {
+   "file": "melhfa_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.76,
+    1.547,
+    0.81
+   ],
+   "triangles": 817,
+   "tags": [
+    "person"
+   ],
+   "source": "person woman of the red melhfa 2",
+   "bounds": {
+    "min": [
+     -0.38,
+     0.02,
+     -0.405
+    ],
+    "max": [
+     0.38,
+     1.567,
+     0.405
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "boy_fennec": {
+   "file": "boy_fennec.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.696,
+    1.781,
+    0.476
+   ],
+   "triangles": 822,
+   "tags": [
+    "person",
+    "child",
+    "animal"
+   ],
+   "source": "person boy with a fennec",
+   "bounds": {
+    "min": [
+     -0.348,
+     0.017,
+     -0.238
+    ],
+    "max": [
+     0.348,
+     1.798,
+     0.238
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "boy_fennec_b": {
+   "file": "boy_fennec_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.696,
+    1.781,
+    0.476
+   ],
+   "triangles": 822,
+   "tags": [
+    "person",
+    "child",
+    "animal"
+   ],
+   "source": "person boy with a fennec 1",
+   "bounds": {
+    "min": [
+     -0.348,
+     0.017,
+     -0.238
+    ],
+    "max": [
+     0.348,
+     1.798,
+     0.238
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "straw_hat": {
+   "file": "straw_hat.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.102,
+    1.882,
+    0.984
+   ],
+   "triangles": 803,
+   "tags": [
+    "person"
+   ],
+   "source": "person woman of the high straw hat",
+   "bounds": {
+    "min": [
+     -0.551,
+     0.03,
+     -0.492
+    ],
+    "max": [
+     0.551,
+     1.912,
+     0.492
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "straw_hat_b": {
+   "file": "straw_hat_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.102,
+    1.882,
+    0.984
+   ],
+   "triangles": 803,
+   "tags": [
+    "person"
+   ],
+   "source": "person woman of the high straw hat 3",
+   "bounds": {
+    "min": [
+     -0.551,
+     0.03,
+     -0.492
+    ],
+    "max": [
+     0.551,
+     1.912,
+     0.492
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "potter": {
+   "file": "potter.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.264,
+    2.319,
+    0.626
+   ],
+   "triangles": 775,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person potter with a tower",
+   "bounds": {
+    "min": [
+     -0.632,
+     0.004,
+     -0.313
+    ],
+    "max": [
+     0.632,
+     2.323,
+     0.313
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "potter_b": {
+   "file": "potter_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.264,
+    2.319,
+    0.626
+   ],
+   "triangles": 775,
+   "tags": [
+    "person",
+    "trade"
+   ],
+   "source": "person potter with a tower 1",
+   "bounds": {
+    "min": [
+     -0.632,
+     0.004,
+     -0.313
+    ],
+    "max": [
+     0.632,
+     2.323,
+     0.313
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "octopus": {
+   "file": "octopus.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.386,
+    1.992,
+    0.508
+   ],
+   "triangles": 826,
+   "tags": [
+    "person",
+    "sea"
+   ],
+   "source": "person fisherman and octopus",
+   "bounds": {
+    "min": [
+     -0.693,
+     0.005,
+     -0.254
+    ],
+    "max": [
+     0.693,
+     1.997,
+     0.254
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "octopus_b": {
+   "file": "octopus_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.386,
+    1.992,
+    0.508
+   ],
+   "triangles": 826,
+   "tags": [
+    "person",
+    "sea"
+   ],
+   "source": "person fisherman and octopus 1",
+   "bounds": {
+    "min": [
+     -0.693,
+     0.005,
+     -0.254
+    ],
+    "max": [
+     0.693,
+     1.997,
+     0.254
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "diver": {
+   "file": "diver.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.602,
+    1.652,
+    1.006
+   ],
+   "triangles": 805,
+   "tags": [
+    "person",
+    "sea"
+   ],
+   "source": "person diver on dry land",
+   "bounds": {
+    "min": [
+     -0.301,
+     0.038,
+     -0.503
+    ],
+    "max": [
+     0.301,
+     1.69,
+     0.503
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "diver_b": {
+   "file": "diver_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.602,
+    1.652,
+    1.006
+   ],
+   "triangles": 805,
+   "tags": [
+    "person",
+    "sea"
+   ],
+   "source": "person diver on dry land 1",
+   "bounds": {
+    "min": [
+     -0.301,
+     0.038,
+     -0.503
+    ],
+    "max": [
+     0.301,
+     1.69,
+     0.503
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "kite": {
+   "file": "kite.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.952,
+    2.295,
+    0.506
+   ],
+   "triangles": 710,
+   "tags": [
+    "person",
+    "child",
+    "sea"
+   ],
+   "source": "person girl with a kite",
+   "bounds": {
+    "min": [
+     -0.476,
+     0.002,
+     -0.253
+    ],
+    "max": [
+     0.476,
+     2.297,
+     0.253
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "kite_b": {
+   "file": "kite_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.952,
+    2.295,
+    0.506
+   ],
+   "triangles": 710,
+   "tags": [
+    "person",
+    "child",
+    "sea"
+   ],
+   "source": "person girl with a kite 1",
+   "bounds": {
+    "min": [
+     -0.476,
+     0.002,
+     -0.253
+    ],
+    "max": [
+     0.476,
+     2.297,
+     0.253
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "grandmother_dances": {
+   "file": "grandmother_dances.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.986,
+    1.503,
+    0.764
+   ],
+   "triangles": 769,
+   "tags": [
+    "person"
+   ],
+   "source": "person grandmother with two handkerchiefs",
+   "bounds": {
+    "min": [
+     -0.493,
+     0.0,
+     -0.382
+    ],
+    "max": [
+     0.493,
+     1.503,
+     0.382
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "grandmother_dances_b": {
+   "file": "grandmother_dances_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.986,
+    1.503,
+    0.764
+   ],
+   "triangles": 769,
+   "tags": [
+    "person"
+   ],
+   "source": "person grandmother with two handkerchiefs 3",
+   "bounds": {
+    "min": [
+     -0.493,
+     0.0,
+     -0.382
+    ],
+    "max": [
+     0.493,
+     1.503,
+     0.382
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "headphones": {
+   "file": "headphones.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.18,
+    1.646,
+    0.77
+   ],
+   "triangles": 835,
+   "tags": [
+    "person"
+   ],
+   "source": "person girl with headphones",
+   "bounds": {
+    "min": [
+     -0.59,
+     0.0,
+     -0.385
+    ],
+    "max": [
+     0.59,
+     1.646,
+     0.385
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "headphones_b": {
+   "file": "headphones_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    1.18,
+    1.646,
+    0.77
+   ],
+   "triangles": 835,
+   "tags": [
+    "person"
+   ],
+   "source": "person girl with headphones 1",
+   "bounds": {
+    "min": [
+     -0.59,
+     0.0,
+     -0.385
+    ],
+    "max": [
+     0.59,
+     1.646,
+     0.385
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "man_cat": {
+   "file": "man_cat.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.754,
+    2.231,
+    0.506
+   ],
+   "triangles": 816,
+   "tags": [
+    "person",
+    "cat"
+   ],
+   "source": "person man with his cat",
+   "bounds": {
+    "min": [
+     -0.377,
+     0.003,
+     -0.253
+    ],
+    "max": [
+     0.377,
+     2.234,
+     0.253
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "man_cat_b": {
+   "file": "man_cat_b.glb",
+   "category": "character",
+   "anchor": "ground",
+   "size": [
+    0.754,
+    2.231,
+    0.506
+   ],
+   "triangles": 816,
+   "tags": [
+    "person",
+    "cat"
+   ],
+   "source": "person man with his cat 3",
+   "bounds": {
+    "min": [
+     -0.377,
+     0.003,
+     -0.253
+    ],
+    "max": [
+     0.377,
+     2.234,
+     0.253
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  }
+ }
+}

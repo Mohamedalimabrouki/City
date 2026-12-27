@@ -1,8 +1,9 @@
 """Make the kits that come from Ali's game Tounes Rush, at real size.
 
-  .venv/bin/python tools/tounes_kit.py PLAY.html [tounes2 | tounes3] [OUT_FOLDER]
+  .venv/bin/python tools/tounes_kit.py PLAY.html [tounes2 | tounes3 | tounes4] [OUT_FOLDER]
 
 tounes2 (22 December): eleven street objects. tounes3 (25 December, version 19): animals, plants of the Medina, goods.
+tounes4 (27 December, version 22): thirty-four street people, two coats each (city/characters.py places them).
 PLAY.html is the game (version 19 or later); it is only read. Work on a copy when its own session is running.
 """
 from __future__ import annotations
@@ -53,17 +54,43 @@ LIFE = {
     "candles": ("candles", 0.6, "ground_prop", ["candles"]),
     "balghas": ("balghas", 0.6, "ground_prop", ["leather", "slippers"]),
     "octopuspots": ("octopuspots", 0.6, "ground_prop", ["sea", "pots"])}
+# person: (name in the game, its two coats, tags); at the game's own size, which is a real one. Left out by Ali's ground
+# rules: the tuba player and the drummer (instruments), the sunburnt tourist (laughs at a skin); and the boy whose flag
+# is the real Tunisia's, not this country's.
+PEOPLE = {
+    "painter": ("painter", (0, 1), ["sea"]), "fisherman": ("fisherman", (0, 2), ["sea", "cat"]),
+    "bambalouni_girl": ("bambalouni girl", (0, 1), ["child"]), "canary": ("lady of the canary", (0, 2), ["bird"]),
+    "tea_boy": ("tea boy", (0, 3), ["cafe"]), "chechia_maker": ("chechia maker", (0, 2), ["trade"]),
+    "coppersmith": ("coppersmith", (0, 1), ["trade"]), "student": ("student with books", (0, 3), []),
+    "aunt": ("aunt of the bride", (0, 2), ["sweets"]), "archaeologist": ("archaeologist", (0, 3), []),
+    "hannibal": ("little Hannibal", (0, 3), ["child", "costume"]), "guide": ("guide with umbrella", (0, 2), []),
+    "petanque": ("petanque grandfather", (0, 1), []), "father": ("father and daughter", (0, 2), ["child"]),
+    "supporter": ("football supporter", (0, 1), []), "mother": ("mother who dances", (0, 2), ["child"]),
+    "jasmine_seller": ("jasmine seller", (0, 1), ["trade"]), "grandmother": ("grandmother in white", (0, 1), []),
+    "girl_films": ("girl who films", (1, 2), []), "gladiator": ("small gladiator", (0, 1), ["child", "costume"]),
+    "olive_farmer": ("olive farmer", (0, 1), ["trade"]), "popcorn": ("popcorn juggler", (0, 2), []),
+    "camel_carrier": ("camel carrier", (0, 3), ["animal"]), "date_picker": ("date picker", (0, 2), ["trade"]),
+    "melhfa": ("woman of the red melhfa", (0, 2), []), "boy_fennec": ("boy with a fennec", (0, 1), ["child", "animal"]),
+    "straw_hat": ("woman of the high straw hat", (0, 3), []), "potter": ("potter with a tower", (0, 1), ["trade"]),
+    "octopus": ("fisherman and octopus", (0, 1), ["sea"]), "diver": ("diver on dry land", (0, 1), ["sea"]),
+    "kite": ("girl with a kite", (0, 1), ["child", "sea"]),
+    "grandmother_dances": ("grandmother with two handkerchiefs", (0, 3), []),
+    "headphones": ("girl with headphones", (0, 1), []), "man_cat": ("man with his cat", (0, 3), ["cat"])}
+CROWD = {name + ("_b" if k else ""): (f"person {game}" + (f" {coat}" if coat else ""), None, "character", ["person", *tags])
+         for name, (game, coats, tags) in PEOPLE.items() for k, coat in enumerate(coats)}
 KITS = {"tounes2": ({n: (n, h, "ground_prop", t) for n, (h, t) in THINGS.items()}, "wave of 22 December 2026"),
-        "tounes3": (LIFE, "version 19, 24 December 2026")}
+        "tounes3": (LIFE, "version 19, 24 December 2026"),
+        "tounes4": (CROWD, "version 22, 26 December 2026")}
 MATERIAL = {"color": "#FFFFFF", "roughness": 0.9, "metallic": 0.0,
             "note": "matte, vertex-colored (COLOR_0 is linear, base color white)"}
 
 
-def soup(thing: dict, height: float) -> dict:
-    """One flat-shaded part: scaled to `height`, standing on 0, centred, its front turned to -Z."""
+def soup(thing: dict, height: float | None) -> dict:
+    """One flat-shaded part: scaled to `height` (None: as in the game), standing on 0, centred, its front turned to -Z."""
     pos = np.concatenate([np.array(p["pos"], float) for p in thing["parts"].values()]).reshape(-1, 3)
     col = np.concatenate([np.array(p["col"], float) for p in thing["parts"].values()]).reshape(-1, 3)
     lo, hi = pos.min(0), pos.max(0)
+    height = float(hi[1] - lo[1]) if height is None else height
     pos = (pos - [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]) * height / (hi[1] - lo[1]) * [-1.0, 1.0, -1.0]
     tri = pos.reshape(-1, 3, 3)
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
@@ -73,6 +100,16 @@ def soup(thing: dict, height: float) -> dict:
     col = np.clip(col.reshape(-1, 3, 3)[keep].reshape(-1, 3), 0.0, 1.0)
     return {"pos": tri[keep].reshape(-1, 3), "nrm": n, "uv": None,
             "col": np.concatenate([col, np.ones((len(col), 1))], axis=1), "idx": np.arange(len(n))}
+
+
+def weld(part: dict) -> dict:
+    """The same part with equal corners (place, normal, color) stored once, in the order they first come."""
+    key = np.concatenate([part["pos"].round(5), part["nrm"].round(4), part["col"].round(4)], axis=1)
+    _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    order = np.argsort(first)
+    rank = np.empty(len(order), int)
+    rank[order] = np.arange(len(order))
+    return {**part, **{k: part[k][first[order]] for k in ("pos", "nrm", "col")}, "idx": rank[back.ravel()]}
 
 
 def main() -> None:
@@ -87,7 +124,11 @@ def main() -> None:
     pieces = {}
     for name, (source, height, category, tags) in table.items():
         part = soup(things[source], height)
-        write_glb(folder / f"{name}.glb", {"tr_std": part}, {"tr_std": MATERIAL}, name=name)
+        if kit in ("tounes2", "tounes3"):           # as they were first written
+            write_glb(folder / f"{name}.glb", {"tr_std": part}, {"tr_std": MATERIAL}, name=name)
+        else:                                       # half the size: 16-bit places, corners once, no stored flat normals
+            part = weld(part)
+            write_glb(folder / f"{name}.glb", {"tr_std": part}, {"tr_std": MATERIAL}, name=name, quantize=True, flat_angle=2.0)
         lo, hi = part["pos"].min(0).round(3).tolist(), part["pos"].max(0).round(3).tolist()
         pieces[name] = {"file": f"{name}.glb", "category": category, "anchor": "ground",
                         "size": np.subtract(hi, lo).round(3).tolist(), "triangles": len(part["idx"]) // 3, "tags": tags,

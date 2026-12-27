@@ -7338,3 +7338,54 @@ def test_animals_stand_free_and_move_nothing_else(world, plan, built_mesh):
             for b in pots[:i]:
                 assert a.intersection(b).area < 0.1 * min(a.area, b.area) + 1e-9
     assert found >= 5
+
+
+def test_characters_stand_free_and_move_nobody(world, plan, built_mesh):
+    """Kit tounes4: the street people of Tounes Rush come after everybody else, clear of all, each where it belongs."""
+    from citygen.city.characters import PRAYER
+    from citygen.city.crowd import ROAD, Crowd
+    tc, i, j, _, placements = built_mesh
+    kit, dresser, centers = tc.kit, tc.cities[0][4], tc.cities[0][1]
+    crowd, cfg = dresser.crowd(), world.style["people"]["characters"]
+    x0, y0 = i * tc.size, j * tc.size
+
+    def kind(p):
+        return kit.pieces[p.piece].category
+
+    mine = [p for p in placements if kind(p) == "character"]
+    assert len(mine) > 80 and len({p.piece for p in mine}) >= 15
+    boxes = [_plan_box(kit, p) for p in mine]
+    assert all(shapely.box(x0, y0, x0 + tc.size, y0 + tc.size).contains(b) for b in boxes)
+    # clear of walls, carriageways, all other people, each other and what stands in the street
+    assert not len(STRtree([b.footprint for b in plan.buildings]).query(boxes, predicate="intersects")[0])
+    assert not (crowd.floors(np.array([(p.x, p.y) for p in mine])) == ROAD).any()
+    people = [_plan_box(kit, p) for p in placements if kind(p) == "person"]
+    assert not len(STRtree(people).query(boxes, predicate="dwithin", distance=cfg["clear"] - 1e-6)[0])
+    a, b = STRtree(boxes).query(boxes, predicate="dwithin", distance=cfg["clear"] - 1e-6)
+    assert (a == b).all()
+    solid = {"vehicle", "kiosk", "goods", "ground_prop", "furniture", "bench", "pot", "cat", "lamp", "tree", "fountain"}
+    things = [(p, _low_hull(kit, p, 1.5)) for p in placements if kind(p) in solid and kit.pieces[p.piece].anchor == "ground"]
+    things = [(p, q) for p, q in things if q is not None]
+    for m, k in zip(*STRtree([q for _, q in things]).query(boxes, predicate="intersects")):
+        assert things[k][0].z - mine[m].z > 2.0 or boxes[m].intersection(things[k][1]).area < 1e-4, (mine[m], things[k][0])
+    # the whole city: spots apart, the same person further; makers in their own souk; nobody lively by a house of prayer
+    spots = crowd.characters().spots()
+    who = np.array([s.piece.split("/")[1].removesuffix("_b") for s in spots])
+    at = np.array([(s.x, s.y) for s in spots])
+    far = np.hypot(*(at[:, None] - at[None]).transpose(2, 0, 1)) + np.diag(np.full(len(at), 1e9))
+    assert far.min() >= cfg["spread"] and far[who[:, None] == who[None]].min() >= cfg["apart"]
+    makers = {"chechia_maker": "chechia", "coppersmith": "copper", "potter": "pots"}
+    assert set(makers) <= set(who) and not {"tuba_player", "drummer"} & set(who)
+    assert all(dresser.souk_of[s.street].shop == makers[w] for s, w in zip(spots, who) if w in makers)
+    prayer = shapely.union_all([b.footprint for b in plan.buildings if b.kind in PRAYER])
+    graves = shapely.union_all([d.polygon for d in plan.districts if d.kind == "cemetery"])
+    points = shapely.points(at)
+    assert (shapely.distance(prayer, points)[np.isin(who, cfg["lively"])] > cfg["lively_reach"]).all()
+    assert np.isin(who[shapely.distance(graves, points) <= cfg["quiet_reach"]], cfg["quiet"]).all()
+    # nobody else moves: the same people without them
+    part = shapely.box(x0 + 220, y0 + 220, x0 + 300, y0 + 300)
+    placed = [p for p in placements if kind(p) not in ("person", "character") and part.distance(shapely.Point(p.x, p.y)) < 6]
+    plain = Crowd(dresser)
+    plain.cfg = {**plain.cfg, "characters": {}}
+    full, bare = crowd.people(part, placed, centers), plain.people(part, placed, centers)
+    assert len(bare) > 20 and [p for p in full if kind(p) != "character"] == bare and len(full) > len(bare)

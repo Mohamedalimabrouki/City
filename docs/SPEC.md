@@ -123,6 +123,7 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/mesh/props.py` | the generator's own kit pieces (doors, shops by trade, awnings, goods, lamps, trees...) |
 | `citygen/mesh/people.py` | people (prompt 28): low-poly figures, one piece per outfit, pose and color scheme from `[dressing.people]` |
 | `citygen/city/crowd.py` | people in the streets (prompt 29): who walks, stands and sits where, per tile, from `[people]` |
+| `citygen/city/characters.py` | characters (27 December): the street people of Ali's game Tounes Rush, after everybody else, from `[people.characters]` |
 | `citygen/mesh/vehicles.py` | parked cars (prompt 25): hatchback, sedan, van, louage, yellow taxi; one piece per body color, sharing their part arrays |
 | `citygen/mesh/trees.py` | broadleaf, olive and citrus crowns (jittered clumps, 3 variants each; citrus with oranges) from `[dressing.trees]` |
 | `citygen/mesh/climbers.py` | bougainvillea curtains (2 variants, 250 triangles each) from `[dressing.climber]` |
@@ -1045,6 +1046,15 @@ shaders (which ignore the image and the tint) and takes their palette color from
   (gulls in the European quarter), each on its own stream after every other piece and clear of all of them, so nothing
   else moves; people keep clear of them (`wall_pieces`). `_part_pots`: a pot by a house door that covers `overlap_pots`
   of another pot or bench moves along the wall, away from the door, or is left out.
+- **Tounes Rush kit 4** (`kits/tounes4`, same tool, game version 22): 34 street people of the game in two coats each
+  (`<name>` and `<name>_b`), category `character`, at the game's own size, corners welded and stored in 16 bits like the
+  tiles. Left out: the tuba player and the drummer (instruments), the sunburnt tourist (a joke about skin), the boy with
+  the flag (his flag does not come out, and it is a real country's). Placed by `city/characters.py` (6b, "Characters").
+- **Shared pieces** (27 December, `tools/shared_assets.py game PLAY.html | city | catalogue | sheet WORDS OUT.png`): writes
+  every 3D piece of the game (`tools/tounes_export.mjs`) and of this city as .glb into `~/Desktop/Shared Assets`, outside
+  git, with a picture of each (`tools/shared_pictures.mjs`), `catalogue.json` and the page `Catalogue.html`. One format:
+  meters, +Y up, front to -Z, one linear color per corner. `tools/shared_to_js.mjs` turns a piece into code for the game.
+  That folder's own `CLAUDE.md` tells both projects how to find, take and add a piece.
 - **Finer models** (`mesh/models.py`, `[dressing.models.<module>]`): 24 modules replace the parts of plain pieces of the
   same name (street lamp, cafe set, windows and shutters, shops, awnings, kiosks, fountains, benches, roof gear, cats,
   broadleaf trees, lemon pot). Each stands in the box of the piece it replaces, so placements never change; `make_kit`
@@ -1333,6 +1343,18 @@ shaders (which ignore the image and the tint) and takes their palette color from
   instead of half inside it. Quick capital: 1,857 people (523 souk walkers, 128 browsers, 157 seated, 855
   on sidewalks, 11 on the promenade, 42 at the mosque and gates, 128 in lanes); the old-town tile shows all
   26 figures, light tiles 3-6. Costs: worst tile +8.3% bytes and +23% drawn triangles.
+- **Characters** (27 December, `city/characters.py`, `[people.characters]`): the people of kit `tounes4`, small scenes at the
+  side of the way. `Crowd.people` adds them last, so nobody else moves and a place without room stays empty. `spots()`
+  decides once for the whole city, each place on its own stream `rng("character", <place>, ...)`: points round gates
+  (`gate`), fountains and kiosks (`square`), stations every `step` m on the corniche (`seafront`), souks (`souk`), medina
+  lanes and village streets (`lane`), sidewalks by district (`sidewalk`) and the boulevard's islands (`promenade`). Each street
+  deals from its own hand (`hand` cards of the place's `cast`, shuffled by weight); in a souk its trade comes first
+  (`souk.trade`: chechia maker, coppersmith, potter...). `_deal` keeps spots `spread` m apart and the same person `apart` m;
+  the `lively` ones stay `lively_reach` m from mosques and the cathedral, and within `quiet_reach` m of a shrine or a
+  cemetery only the `quiet` ones may stand. A tile takes the spots it holds (trade people, then points, sea, streets) plus cafe
+  tables (`cafe`), tries `tries` positions round each and keeps the nearest that passes the crowd's own checks (floor,
+  walls, pieces), `clear` m from people and `door` m from doors, wholly inside the tile. The meshes may add `bytes_share`
+  to a tile (at least `least`); one person wears one coat in a tile. Quick capital: 215 characters, 29 different people, tiles +9.9%.
 - **Covered souks** (prompt 31, `city/covered.py`, `mesh/vaults.py`, `[covered_souk]`): souks of the listed
   `trades` (Attarine, Chaouachia, Kmach) and the city's `longest` souk street are roofed. `Covers` (one
   per city, built by `TileContext` and handed to the dresser; a dresser alone builds the same one) works the stretches out from the plan and the ground, nothing is

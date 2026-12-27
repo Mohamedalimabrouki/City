@@ -1,5 +1,5 @@
 // What stands and lives in the streets of Ali's game Tounes Rush, as plain triangles: the street objects, the
-// animals (each in the pose of its act) and the plants of the Medina. Only reads the game's file:
+// animals and the people (each in the pose of its act, in every coat) and the plants of the Medina. Only reads the game's file:
 //   node tools/tounes_things.mjs PLAY.html OUT.json      (PLAY.html: version 19 or later)
 // tools/tounes_kit.py runs it and makes the kit.
 import {readFileSync, writeFileSync} from 'node:fs';
@@ -25,5 +25,7 @@ for(const L of streetLooks.filter(l=>l.animal))for(const [k,coat] of L.coats.ent
 for(const [n,draw] of Object.entries({orange:gardOrange,roses:gardRoses,fig:gardFigTree,almond:gardAlmond,banana:gardBanana,bicycle:gardBicycle,
  olive:gardOlive,basil:gardBasil,cages:gardCages,pomegranate:gardPomegranate,lemonfan:gardLemonFan}))
  keep('plant '+n,()=>{const A=soukTools('city '+n);gardStage(A,1,draw,0,0,0,1);return{group:'plant',parts:soup(A.finish())}});
+for(const L of streetLooks.filter(l=>!l.animal))for(const [k,coat] of L.coats.entries())
+ keep('person '+L.name+(k?' '+k:''),()=>({group:'person',cities:L.cities||null,parts:soup(streetShow(L.name,{T:1,q:.3,e:0,yaw:0,coat}))}));
 return res`)({search: ''});
 writeFileSync(target, JSON.stringify(out));
