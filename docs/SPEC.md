@@ -999,8 +999,8 @@ every 0.4 s (`listen`: `Walker.around`, the shore map of the sky). It starts wit
 off and the page remembers; `sound=0` and pictures by tools are silent. Loudness was set by measuring (OfflineAudioContext), not by ear.
 
 **Living sky (`tools/viewer/sky.mjs`, loaded by `index.html`):** sky, sea, birds and the light in the shade, without
-images and without another library. All looks are numbers in `LOOKS` (noon, golden, night) that go into uniforms, so
-a change of light compiles nothing.
+images and without another library. All looks are numbers in `LOOKS` (noon, golden, dusk, night) that go into
+uniforms, so a change of light compiles nothing in it.
 - One function, `airBehind`, says what stands behind everything (clear sky, far sea, haze over the land). The sky
   draws it, sea, hills and houses fade into it (it replaces three.js's fog), so there is no seam at the horizon. Past
   the last tile the coast goes on the way it left the map.
@@ -1020,6 +1020,12 @@ a change of light compiles nothing.
 - Address: `sky=0` gives the plain sky and sea of before; `still=1` freezes the time, as do `ui=0`, a driven browser
   and the software renderer (`still=0` lets it move there too). Interiors and a page that cannot load the module keep the
   plain sky; the phone page carries `sky.mjs`, `walk.mjs`, `visit.mjs` and `sound.mjs` inside it.
+- Dusk: the sun stands 4 degrees under the horizon, but the last light keeps golden hour's direction, shadows, clouds
+  and tone, so golden hour can turn into dusk with numbers alone. `changeLight('dusk', seconds)` does that (and back):
+  the contact shading leaves in the first 6 percent of the time, then lamps and bloom come up and the flats light one
+  after the other (`airLit`, a moment of its own for every flat, from its place). Any other pair changes at once.
+- `prepareLight('dusk')` runs before: lamps are lights of three.js, so every look has to be compiled for them. The
+  jobs are handed out one per picture, then each look and each lit pane is drawn once into a tiny picture.
 
 **Viewer level of detail (prompt 41, `tools/viewer/index.html`):** one slot per index tile holds what is
 shown (`full`, `lod1` or nothing), the parsed versions in memory and the loads in flight. Every camera

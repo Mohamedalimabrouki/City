@@ -22,6 +22,16 @@ export const ASIDE = 3;      // the tiles' own flat sea: nothing draws it, a cli
 // the blue is gone toward the sun.
 // lobes: the light round the sun, wide, middle and close. disc: the sun's or the moon's own light, and its size
 // in radians. clouds: see `cloudMap`; sunlit, shaded: the light on their two sides; wisp: the high ice clouds.
+// stars: how bright they are; height: where the sun stands in the sky, in degrees, when that is not where the light
+// comes from (at dusk it is under the horizon, while the last light still falls the way the golden light did).
+const EVENING = { base: 1700, heaps: 5, wisps: 8, density: 0.028, soft: 210, lumps: [150, 95, 32], bars: [
+  // compass direction, meters away, length, width, thickness, turned by so many degrees
+  [240, 15000, 8200, 1200, 330, 4], [213, 19000, 12000, 1500, 330, -5], [228, 11800, 4800, 800, 210, 8],
+  [257, 12000, 5600, 1000, 290, 2], [285, 17000, 10000, 1500, 360, -3], [312, 14000, 4600, 1000, 290, 6],
+  [195, 13000, 6000, 1000, 280, 5], [170, 16500, 9000, 1300, 330, 0], [140, 13500, 5500, 1000, 300, -6],
+  [95, 17000, 10000, 1400, 350, 3], [50, 14000, 7000, 1200, 330, 5], [15, 18000, 9500, 1400, 330, -4],
+  [345, 12500, 4400, 1000, 290, 3], [266, 7400, 2400, 900, 280, 14], [201, 6400, 1800, 760, 250, -10],
+  [120, 6800, 2400, 900, 300, 10], [20, 7600, 2600, 900, 310, -8]] };     // golden hour and dusk have the same clouds
 const LOOKS = {
   noon: {
     top: [0.052, 0.190, 0.560], mid: [0.190, 0.430, 0.840], low: [0.640, 0.820, 0.950],
@@ -36,17 +46,21 @@ const LOOKS = {
     top: [0.045, 0.130, 0.350], mid: [0.185, 0.325, 0.520], low: [1.000, 0.555, 0.220],
     away: [0.500, 0.335, 0.335], warm: [2.050, 0.850, 0.175], band: 9.0, rise: 1.9, gilt: 1.0,
     glow: [1.0, 0.71, 0.35], lobes: [0.20, 0.50, 2.2], disc: [60, 42, 22], size: 0.0072,
-    clouds: { base: 1700, heaps: 5, wisps: 8, density: 0.028, soft: 210, lumps: [150, 95, 32], bars: [
-      // compass direction, meters away, length, width, thickness, turned by so many degrees
-      [240, 15000, 8200, 1200, 330, 4], [213, 19000, 12000, 1500, 330, -5], [228, 11800, 4800, 800, 210, 8],
-      [257, 12000, 5600, 1000, 290, 2], [285, 17000, 10000, 1500, 360, -3], [312, 14000, 4600, 1000, 290, 6],
-      [195, 13000, 6000, 1000, 280, 5], [170, 16500, 9000, 1300, 330, 0], [140, 13500, 5500, 1000, 300, -6],
-      [95, 17000, 10000, 1400, 350, 3], [50, 14000, 7000, 1200, 330, 5], [15, 18000, 9500, 1400, 330, -4],
-      [345, 12500, 4400, 1000, 290, 3], [266, 7400, 2400, 900, 280, 14], [201, 6400, 1800, 760, 250, -10],
-      [120, 6800, 2400, 900, 300, 10], [20, 7600, 2600, 900, 310, -8]] },
+    clouds: EVENING,
     sunlit: [2.55, 1.22, 0.50], shaded: [0.235, 0.205, 0.285], wisp: [1.50, 0.84, 0.50], wispy: 0.62, reach: 30000,
     deep: [0.018, 0.050, 0.085], shallow: [0.10, 0.17, 0.16], pond: 0.42, beam: [4.2, 2.77, 1.60], glitter: 0.075, sheen: 0.01, clear: 11000,
     foam: [1.12, 0.94, 0.77], sand: [0.56, 0.45, 0.28], land: [0.31, 0.23, 0.13], pale: [0.42, 0.46, 0.52], thrown: [1.32, 0.93, 0.60],
+    stars: 0, height: 14,
+  },
+  dusk: {
+    top: [0.024, 0.058, 0.185], mid: [0.090, 0.138, 0.305], low: [0.720, 0.300, 0.150],
+    away: [0.150, 0.130, 0.245], warm: [1.450, 0.470, 0.110], band: 7.5, rise: 1.7, gilt: 0.35,
+    glow: [1.0, 0.46, 0.20], lobes: [0.16, 0.0, 0.0], disc: [0, 0, 0], size: 0.0072,
+    clouds: EVENING,
+    sunlit: [0.90, 0.34, 0.22], shaded: [0.075, 0.078, 0.150], wisp: [0.80, 0.34, 0.27], wispy: 0.50, reach: 30000,
+    deep: [0.008, 0.022, 0.052], shallow: [0.035, 0.066, 0.095], pond: 0.16, beam: [0, 0, 0], glitter: 0.075, sheen: 0.01, clear: 11000,
+    foam: [0.30, 0.31, 0.42], sand: [0.13, 0.12, 0.13], land: [0.085, 0.072, 0.075], pale: [0.115, 0.130, 0.205], thrown: [1.22, 0.96, 0.80],
+    stars: 0.55, height: -4,
   },
   night: {
     top: [0.0085, 0.0140, 0.0345], mid: [0.0150, 0.0235, 0.0560], low: [0.0330, 0.0490, 0.0960],
@@ -58,6 +72,7 @@ const LOOKS = {
     sunlit: [0.150, 0.170, 0.215], shaded: [0.022, 0.026, 0.044], wisp: [0.085, 0.095, 0.120], wispy: 0.35, reach: 26000,
     deep: [0.0036, 0.0090, 0.0240], shallow: [0.009, 0.020, 0.034], pond: 0.06, beam: [0.7, 0.8, 1.05], glitter: 0.22, sheen: 0.10, clear: 12000,
     foam: [0.085, 0.100, 0.135], sand: [0.013, 0.015, 0.020], land: [0.0120, 0.0180, 0.0290], pale: [0.0240, 0.0380, 0.0780],
+    stars: 1,
   },
 };
 
@@ -527,7 +542,7 @@ void main() {
 const STAR_VERTEX = /* glsl */`
 attribute vec3 light;
 varying vec3 vLight;
-uniform float dots, airTime;
+uniform float dots, airTime, airStars;
 void main() {
   vec3 d = position;
   float much = max(light.r, max(light.g, light.b));
@@ -535,7 +550,7 @@ void main() {
   airCloudy(vec3(0.0), d, through);
   // the thick air near the horizon swallows them, and makes them tremble
   float tremble = 1.0 + (0.10 + 0.35 * exp(-d.y * 6.0)) * sin(airTime * (3.0 + 40.0 * fract(d.x * 91.7)) + d.z * 700.0);
-  vLight = light * tremble * through * smoothstep(0.02, 0.42, d.y);
+  vLight = light * airStars * tremble * through * smoothstep(0.02, 0.42, d.y);
   vec4 eye = projectionMatrix * vec4((viewMatrix * vec4(d, 0.0)).xyz, 1.0);
   gl_Position = vec4(eye.xy, eye.w, eye.w);
   gl_PointSize = dots * (1.25 + 1.5 * smoothstep(0.1, 1.2, much));
@@ -546,6 +561,32 @@ varying vec3 vLight;
 void main() {
   vec2 p = gl_PointCoord * 2.0 - 1.0;
   gl_FragColor = vec4(vLight * exp(-3.2 * dot(p, p)), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+// the young moon after sunset: a thin sickle, bright on the side of the sun that has just gone down
+const SICKLE_VERTEX = /* glsl */`
+uniform float airStars;
+varying vec2 vAt;
+varying float vMuch;
+void main() {
+  vec3 d = vec3(${f1(Math.sin(4.82) * 0.976)}, 0.218, ${f1(-Math.cos(4.82) * 0.976)});                 // 276 degrees, 12.6 degrees up
+  vec3 toSun = normalize(airSun - d * dot(airSun, d)), side = cross(d, toSun);
+  float through;
+  airCloudy(vec3(0.0), d, through);
+  vMuch = through * smoothstep(0.0, 0.5, airStars);
+  vAt = position.xy * 1.2;
+  vec4 eye = projectionMatrix * vec4((viewMatrix * vec4(d + 0.0105 * (vAt.x * side + vAt.y * toSun), 0.0)).xyz, 1.0);
+  gl_Position = vec4(eye.xy, eye.w, eye.w);
+}`;
+const SICKLE_FRAGMENT = /* glsl */`
+varying vec2 vAt;
+varying float vMuch;
+void main() {
+  float line = fwidth(vAt.y) * 1.2;
+  float lit = smoothstep(1.0 + line, 1.0 - line, length(vAt)) * smoothstep(1.02 - line, 1.02 + line, length(vAt + vec2(0.0, 0.30)));
+  gl_FragColor = vec4(vec3(1.35, 1.22, 0.98) * lit * vMuch, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -1110,7 +1151,7 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
     airWind: { value: new THREE.Vector4() }, airLayer: { value: new THREE.Vector3() },
     airDisc: { value: new THREE.Vector4() }, airMoon: { value: 0 },
     airThrown: { value: new THREE.Vector3(1, 1, 1) }, airTinted: { value: false }, airHeights: { value: null }, airAbove: { value: new THREE.Vector4(0, 0, 1, 0) },
-    airNear: { value: 0 }, airNearMap: { value: null }, airNearBox: { value: new THREE.Matrix4() },
+    airStars: { value: 0 }, airLit: { value: 0 }, airNear: { value: 0 }, airNearMap: { value: null }, airNearBox: { value: new THREE.Matrix4() },
   };
   const live = new THREE.Group();
   scene.add(live);
@@ -1143,6 +1184,7 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
   const domeTarget = new THREE.WebGLRenderTarget(DOME, DOME, { depthBuffer: false });
   U.airClouds.value = domeTarget.texture;
   const cloudMaps = new Map();
+  const lightFrom = new THREE.Vector3(0, 1, 0), seenSun = new THREE.Vector3();      // toward the light; toward the sun one sees
   const cloudMaterial = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, vertexShader: FULL_SCREEN, fragmentShader: DRAW_CLOUDS,
     uniforms: { map: { value: null }, lumps: { value: lumpBlock(dice(seed, 'lumps')) }, airSun: U.airSun,
@@ -1158,15 +1200,18 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
   const drawnAt = new THREE.Vector4();              // the same when their picture was made
   function drawClouds() {
     const recipe = look.clouds;
-    if (!cloudMaps.has(look)) cloudMaps.set(look, cloudMap(recipe, seed));
+    if (!cloudMaps.has(recipe)) cloudMaps.set(recipe, cloudMap(recipe, seed));
     const u = cloudMaterial.uniforms;
-    u.map.value = cloudMaps.get(look);
+    u.map.value = cloudMaps.get(recipe);
     u.layer.value.set(recipe.base, recipe.density, recipe.soft, light ? 90 : 170);
     u.skin.value.fromArray(recipe.lumps);
     drawnAt.copy(blown);
     u.drift.value.set(-drawnAt.x, -drawnAt.y);
     U.airWind.value.set(0, 0, 0, 0);
+    seenSun.copy(U.airSun.value);
+    U.airSun.value.copy(lightFrom);              // at dusk the sun has gone, but its light still comes from there
     paint(cloudMaterial, domeTarget);
+    U.airSun.value.copy(seenSun);
     paint(mirrorMaterial, mirrorTarget);
     U.airMirror.value = mirrorTarget.texture;
   }
@@ -1177,6 +1222,9 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
   const stars = alive(new THREE.Points(starPoints(dice(seed, 'stars')), new THREE.ShaderMaterial({
     vertexShader: AIR + CLOUDS + STAR_VERTEX, fragmentShader: STAR_FRAGMENT, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, uniforms: { ...U, dots: { value: renderer.getPixelRatio() } } })), 0);
+  const sickle = alive(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    vertexShader: AIR + CLOUDS + SICKLE_VERTEX, fragmentShader: SICKLE_FRAGMENT, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, uniforms: U })), 6);
 
   // sea
   const waves = waveTile(dice(seed, 'waves'));
@@ -1531,8 +1579,9 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
   }
 
   // ---------------------------------------------------------------- the city's own materials
-  // `glossy`: something in it is smooth or of metal
-  function patch(shader, glossy) {
+  // `glossy`: something in it is smooth or of metal; `lit`: window glass that shines in the evening. Every flat has its
+  // own moment for that, U.airLit (0 none, 1 all) runs past them. A pane (attribute `pane`) is not there before it.
+  function patch(shader, glossy, lit) {
     if (!shader.fragmentShader.includes('#include <lights_fragment_begin>')) return;       // a look without light keeps its own
     Object.assign(shader.uniforms, U);
     const change = (a, b) => {
@@ -1547,6 +1596,19 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
         gl_FragColor.rgb = airVeil(gl_FragColor.rgb, airAt, 0.0);
       #endif`);
     change('#include <fog_fragment>', '');
+    if (!lit) return;
+    shader.vertexShader = `attribute float pane;\nuniform float airLit;\nvarying float vHome;\n${shader.vertexShader}`
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 homeAt = vec4(0.0, 0.0, 0.0, 1.0);
+        #ifdef USE_INSTANCING
+          homeAt = instanceMatrix * homeAt;
+        #endif
+        vec3 home = floor((modelMatrix * homeAt).xyz / vec3(8.0, 3.3, 8.0) + 0.01);
+        vHome = 0.97 * fract(sin(dot(home, vec3(12.9898, 39.425, 78.233))) * 43758.5453);
+        if (pane > 0.5 && airLit <= vHome) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);`);
+    change('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance *= smoothstep(vHome, vHome + 0.015, airLit);`);
+    shader.fragmentShader = `uniform float airLit;\nvarying float vHome;\n${shader.fragmentShader}`;
   }
 
   // ---------------------------------------------------------------- near the walker
@@ -1618,7 +1680,7 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
   }
 
   function placeNearSun() {
-    const toSun = U.airSun.value, { shadow, target, position } = nearSun;
+    const toSun = lightFrom, { shadow, target, position } = nearSun;
     const up = BOX * Math.min(1, Math.max(0.5, 1.35 * toSun.y));                    // a low sun sees the ground as a narrow strip
     across.crossVectors(camera.up, toSun).normalize();
     upward.crossVectors(toSun, across);
@@ -1641,9 +1703,10 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
   }
 
   const set = (u, rgb) => u.value.setRGB(...rgb, THREE.LinearSRGBColorSpace);
-  function setLight(mode, sun) {
-    look = LOOKS[mode] || LOOKS.golden;
-    U.airSun.value.copy(sun).normalize();
+  function wear() {
+    const flat = Math.hypot(lightFrom.x, lightFrom.z), up = THREE.MathUtils.degToRad(look.height ?? 0);
+    if (look.height === undefined) U.airSun.value.copy(lightFrom);
+    else U.airSun.value.set(lightFrom.x / flat * Math.cos(up), Math.sin(up), lightFrom.z / flat * Math.cos(up));
     for (const [name, key] of [['airTop', 'top'], ['airMid', 'mid'], ['airLow', 'low'], ['airAway', 'away'], ['airWarm', 'warm'],
       ['airGlow', 'glow'], ['airDeep', 'deep'], ['airBeam', 'beam'], ['airLand', 'land'], ['airPale', 'pale'], ['airSunlit', 'sunlit'], ['airShaded', 'shaded']]) set(U[name], look[key]);
     set(W.seaShallow, look.shallow);
@@ -1656,17 +1719,46 @@ export function createSky({ renderer, scene, camera, seed = 1, places = [], stil
     U.airReach.value = look.clear;
     U.airThrown.value.fromArray(look.thrown || [1, 1, 1]);
     U.airTinted.value = Boolean(look.thrown);
-    walker.box.x = Infinity;                     // the near shadows turn with the sun
     U.airWisp.value.set(...look.wisp, look.wispy);
     for (const m of ponds.values()) m.uniforms.pondColor.value.copy(m.userData.tint).multiplyScalar(look.pond);
     U.airLayer.value.set(look.clouds.base, look.reach, ICE_HEIGHT);
     U.airDisc.value.set(...look.disc, look.size);
-    U.airMoon.value = mode === 'night' ? 1 : 0;
-    stars.visible = mode === 'night';
-    flocks.visible = mode !== 'night';
+    U.airMoon.value = look === LOOKS.night ? 1 : 0;
+    U.airStars.value = look.stars || 0;
+    stars.visible = look.stars > 0;
+    sickle.visible = look.stars > 0 && look !== LOOKS.night;
+    flocks.visible = look !== LOOKS.night;
+  }
+
+  // `sun`: where the light comes from
+  function setLight(mode, sun) {
+    look = LOOKS[mode] || LOOKS.golden;
+    lightFrom.copy(sun).normalize();
+    walker.box.x = Infinity;                     // the near shadows turn with the sun
+    wear();
     drawClouds();
   }
 
-  return { LIVE, GROUND, ASIDE, uniforms: U, setLight, tick, before, after, settle, follow, patch, takeWater, livePass, chainTarget, joinChain,
+  // Between two looks with the same light direction and the same clouds (golden hour and dusk): k 0 the first, 1 the
+  // second. Only numbers move, nothing is compiled.
+  function blend(from, to, k) {
+    const a = LOOKS[from], b = LOOKS[to];
+    const mix = (x, y) => x + (y - x) * k;
+    look = { ...b };
+    for (const key in b) {
+      if (typeof b[key] === 'number') look[key] = mix(a[key], b[key]);
+      else if (typeof b[key][0] === 'number') look[key] = b[key].map((v, i) => mix(a[key][i], v));
+    }
+    if (k >= 1) look = b;
+    wear();
+    paint(mirrorMaterial, mirrorTarget);         // what sea, panes and shade take from the sky
+  }
+
+  // what only the evening shows, drawn once beforehand (at no strength) so that its first picture is not late
+  function rehearse(on) {
+    if (U.airStars.value === 0) stars.visible = sickle.visible = on;
+  }
+
+  return { LIVE, GROUND, ASIDE, uniforms: U, setLight, blend, rehearse, tick, before, after, settle, follow, patch, takeWater, livePass, chainTarget, joinChain,
            shores, clock, parts: { sky, stars, sea, flocks, nearSun } };
 }
