@@ -535,7 +535,7 @@ class Ramparts:
 
     @cached_property
     def axis(self):
-        """The strip before each arch that lamps and trees leave free, so that one sees through it from afar."""
+        """The strip before each arch where nothing but people stands: one sees through it from afar and walks straight in."""
         far, half = (float(v) for v in self.cfg["axis"])
         return unary_union([LineString([(g.x, g.y), (g.x + far * g.n[0], g.y + far * g.n[1])]).buffer(half, cap_style="flat") for g in self.gates])
 
@@ -545,15 +545,14 @@ class Ramparts:
         return unary_union(self.piers())
 
     def opened(self, placements: list, kit, tile) -> list:
-        """The placements of a tile without what stands in a gate's stone, and without the lamps and trees before its
+        """The placements of a tile without what stands in a gate's stone, and without lamps, trees and goods before its
         arch."""
         if not self.stone.disjoint(tile):
             placements = keep_off(placements, self.stone.intersection(tile), kit)
         if self.axis.disjoint(tile):
             return placements
-        tall = [p for p in placements if p.piece.startswith("street_lamp") or getattr(kit.pieces.get(p.piece), "category", "") == "tree"]
-        free = {id(p) for p in keep_off(tall, self.axis.intersection(tile), kit)}
-        gone = {id(p) for p in tall} - free
+        things = [p for p in placements if getattr(kit.pieces.get(p.piece), "category", "") != "person"]
+        gone = {id(p) for p in things} - {id(p) for p in keep_off(things, self.axis.intersection(tile), kit)}
         return [p for p in placements if id(p) not in gone]
 
     def _kerbs(self, at: _Local, c: dict, a: Arch, ya: float, yb: float) -> None:

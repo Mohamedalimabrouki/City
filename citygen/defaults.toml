@@ -85,7 +85,7 @@ cluster_drop = ["glass_dark", "glass_lit", "iron", "wood", "lantern_glow", "rope
 grid = 0.05               # meters: center lines are noded on this grid; a street end this far off a surface still stops on it
 
 [visit]                      # the walk from a gate to the Great Mosque that the viewer takes a guest on (city/visit.py)
-before = 34.0                # meters outside the gate where it starts
+before = 25.0                # meters outside the gate where it starts: in the strip that `[gates] axis` keeps free
 most = 900.0                 # meters: a way longer than this is no walk any more ...
 whole = 330.0                # ... and one longer than this ends early: in the open after the last roof before `walk` m ...
 out = 9.0                    # ... this far behind that roof; from there it goes over the roofs to the mosque

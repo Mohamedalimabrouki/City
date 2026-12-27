@@ -11,6 +11,7 @@ from shapely.geometry import LineString, Point
 
 from citygen.city import plan_city
 from citygen.city.geo import tangent_angle
+from citygen.city.dressing import Placement
 from citygen.city.ground import STREET_LIFT
 from citygen.city.medina import ramparts
 from citygen.city.model import Landmark, Street
@@ -218,3 +219,16 @@ def test_the_style_adds_at_most_three_colors():
              for v in table.values() if isinstance(v, str)} | set(style["gates"]["house"]["tones"])
     assert named - {"round", "point"} <= set(style["palette"])
     assert len([k for k in style["palette"] if k.startswith("gate_")]) <= 3
+
+
+def test_nothing_but_people_stands_on_the_way_to_a_gate(town):
+    """The guided walk begins on that line, and one sees through the arch from afar."""
+    world, plan = town
+    walls, far = ramparts_of(world, plan, Slope(0.0, 0.0)), world.style["gates"]["axis"][0]
+    piece = lambda category: SimpleNamespace(category=category, bounds=(np.full(3, -0.4), np.full(3, 0.4)))
+    kit = SimpleNamespace(pieces={name: piece(name) for name in ("person", "goods", "lamp", "fountain")})
+    for g in walls.gates:
+        at = lambda name, d, x=0.0: Placement(name, g.x + d * g.n[0] - x * g.n[1], g.y + d * g.n[1] + x * g.n[0], 0.0, 0.0)
+        near = [at("goods", 0.4 * far), at("lamp", 0.6 * far), at("fountain", 0.9 * far, 1.0)]
+        kept = [at("person", 0.5 * far), at("goods", far + 1.0), at("lamp", 0.6 * far, 2.5)]
+        assert walls.opened(near + kept, kit, Point(g.x, g.y).buffer(200.0)) == kept

@@ -1006,7 +1006,8 @@ come back, a tap or Escape stops, an arrow key walks on alone. In the court the 
 that ends within 260 m (`_early`, `whole` and `out` in `[visit]`), and `flight` draws the way of the eyes from there: 13 m straight up out of the lane,
 toward the minaret and round it on its side away from the sunset, to the same last picture; tested to stay over every roof. "Guided walk" in the
 page's menu starts it again. Dusk falls under the last roof of 30 m or more. During the last picture the page's real lamps are those of the court.
-Tools that take pictures (`ui=0`, a driven browser) get none of it. `mesh/gates.py` keeps lamps and trees out of the strip before each arch.
+Tools that take pictures (`ui=0`, a driven browser) get none of it. `mesh/gates.py` keeps
+everything but people out of the strip before each arch, and the walk starts in it.
 
 **Sound (`tools/viewer/sound.mjs`):** everything is made from noise and waves in the browser, no file, no music, no instrument: the sea (louder near
 the shore, wave by wave), wind (more with height), sparrows, swifts and gulls by day, crickets by night, a murmur of eleven voices that say nothing

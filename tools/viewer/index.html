@@ -3195,14 +3195,22 @@ function stepVisit(now) {
   return true;
 }
 
+// Where the eyes look from `cam` so that the minaret stands beside the middle: by the same share of a wide screen and of a phone.
+function beside(cam, look, tower) {
+  const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect), way = (p) => Math.atan2(p.x - cam.x, p.z - cam.z);
+  const off = way(tower) - way(look), side = Math.sign(Math.sin(off)) || 1, far = Math.hypot(look.x - cam.x, look.z - cam.z);
+  const to = way(tower) - side * 0.6 * half;
+  return new THREE.Vector3(cam.x + far * Math.sin(to), look.y, cam.z + far * Math.cos(to));
+}
+
 // The last picture: out of the court, or out of a lane of a big old town, up over the evening roofs to the minaret and the sea.
 function startRise(v) {
   if (!route.above) return endVisit();
-  const { cam, look } = route.above, from = new THREE.Vector3(v.x, v.y, v.z);
+  const from = new THREE.Vector3(v.x, v.y, v.z), to = toThree(...route.above.cam);
   const yaw = v.yaw + v.aside.yaw, pitch = THREE.MathUtils.clamp(v.pitch + v.aside.pitch, -1.3, 1.3);
-  Object.assign(v, { phase: 'rise', t: 0, from, to: toThree(...cam), last: toThree(...look),
-                     first: from.clone().add(new THREE.Vector3(Math.sin(yaw), Math.tan(pitch), Math.cos(yaw)).multiplyScalar(30)) });
   v.tower = toThree(...route.tower);
+  Object.assign(v, { phase: 'rise', t: 0, from, to, last: beside(to, toThree(...route.above.look), v.tower),
+                     first: from.clone().add(new THREE.Vector3(Math.sin(yaw), Math.tan(pitch), Math.cos(yaw)).multiplyScalar(30)) });
   lampsRound = toThree(...route.court, from.y).lerp(v.tower, 0.5);               // the lamps of the court and of the minaret's gallery
   if (route.flight) {
     v.path = new THREE.CatmullRomCurve3([from, ...route.flight.slice(1).map((p) => toThree(...p))]);
