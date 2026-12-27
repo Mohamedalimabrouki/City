@@ -990,7 +990,8 @@ and draws stripes along a wall and squares over a plain. So walls, stones, roofs
 from `_hills` (nothing broader than a few of them), `_even` weakens what is broad and gives the detail one strength,
 `_calm` does the first half for grounds; `tests/test_surfaces.py` measures it (no quarter of an image may differ by more
 than about 3%). `stone` and `paving` are blocks in courses (`STONE`, `PAVING`: 8 courses of 6 and of 8 blocks): the
-courses are level and equal (0.45 m on the ramparts, 0.8 m in the lanes; `mesh/gates.py` counts on them), the lengths
+courses are level and equal (0.45 m on the ramparts, `mesh/gates.py` counts on them; 0.8 m in the lanes, which they
+cross from wall to wall), the lengths
 uneven and bonded (`_bond`), the tones even, some blocks warmer and some greyer (`_toned` keeps the mean neutral, so
 the palette color stays the color of the wall).
 

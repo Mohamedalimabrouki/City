@@ -35,9 +35,10 @@ def test_the_images_keep_the_color_of_the_palette(images):
 
 
 def test_courses_lie_where_the_meters_say(images):
-    """Eight courses from the edge of the image down, as gates and battlements count them: a dark joint between two."""
-    for name in ("stone", "paving"):
-        rows = images[name].mean(axis=(1, 2))
+    """Eight courses from the edge of the image, as gates and battlements count them: a dark joint between two. Those of
+    a wall are level, those of a lane lie across it."""
+    for name, along in (("stone", 1), ("paving", 0)):
+        rows = images[name].mean(axis=(along, 2))
         joints = [min(rows[(k * 64 + d) % 512] for d in (-2, -1, 0, 1)) for k in range(8)]
         middle = [rows[k * 64 + 20: k * 64 + 44].mean() for k in range(8)]
         assert max(joints) < 0.8 * min(middle), name

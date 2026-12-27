@@ -610,7 +610,7 @@ def _paving(rng, n: int, s: dict) -> np.ndarray:
     dust = 0.5 + 0.5 * np.tanh(_hills(rng, shape, 0.2 * px))
     v = (0.88 + v) * (1.0 - joint * (0.40 - 0.18 * dust))
     warm = _even(0.075 * warmth + 0.02 * _hills(rng, shape, 0.15 * px), 0.45 * px, 0.5) * (1.0 - joint)
-    return _toned(v, s["mottle"] * warm, 0.73)
+    return _toned(v, s["mottle"] * warm, 0.73).transpose(1, 0, 2)            # courses lie across the lane, u runs along it
 
 
 def _asphalt(rng, n: int, s: dict) -> np.ndarray:
