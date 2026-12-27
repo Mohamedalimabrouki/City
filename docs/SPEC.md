@@ -123,6 +123,7 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/mesh/plants.py` | shared plant shapes: clumps (icosahedron, octahedron, 4-face bract) and tapered tubes |
 | `citygen/mesh/props.py` | the generator's own kit pieces (doors, shops by trade, awnings, goods, lamps, trees...) |
 | `citygen/mesh/people.py` | people (prompt 28): low-poly figures, one piece per outfit, pose and color scheme from `[dressing.people]` |
+| `citygen/mesh/figures.py` | finer people in the boxes of the plain ones: hands, goods and outfits, put together from `gait.py` (joints at any `step` of the walk), `heads.py` (one face with shape keys, hair, beard, scarf, cap), `clothes.py` (garments, shoes, cloth on cloth) and `sculpt.py` (surfaces with smooth and creased edges) |
 | `citygen/city/crowd.py` | people in the streets (prompt 29): who walks, stands and sits where, per tile, from `[people]` |
 | `citygen/city/characters.py` | characters (27 December): the street people of Ali's game Tounes Rush, after everybody else, from `[people.characters]` |
 | `citygen/city/neighbors.py` | neighbours at home (27 December): the window people of Tounes Rush at open windows and on balconies, after all people, from `[people.neighbors]` |
@@ -1364,6 +1365,18 @@ shaders (which ignore the image and the tint) and takes their palette color from
   type in `heights`), shoulder width (`shoulders`) and a man's belly (`belly`) are drawn in that order on
   `stream(seed, "piece", name)`. Palette: muted `cloth_*` everyday colors, `skin_1`-`skin_4`, `hair_*`,
   `shoe_dark`, `leather_yellow`, `basket_straw`, `bag_plastic`, `bread_crust`. Placed by prompt 29 (next).
+- **Finer people** (27 December, `mesh/figures.py`): a piece of `[dressing.people.pieces]` with a `head` keeps its
+  name, pose and draws, but is built with a face, hands and real cloth, at most 850 triangles and 1,000 corners. It is
+  stretched (at most a tenth) into the plain figure's box, so the crowd places everybody as before. Four samples so far:
+  `shirt_walk`, `hijab_carry`, `jebba_stand`, `girl_stand`. **Heads** (`mesh/heads.py`): one face of 87 points, shaped by
+  the weights in `[dressing.people.heads.<name>]` (`keys`: jaw, chin, cheeks, hollow, nose, brow, lips, round, young),
+  with eyes, brows and mouth as small dark patches just in front of the skin (no whites, no teeth) and what it `wears`.
+  **Walk** (`mesh/gait.py`, `[dressing.people.gait]`): the joints at a `step` from 0 to 1 (two steps; 0 is the frozen
+  stride of the streets): `people.figure(..., step=0.3)` returns the same corners in the same order, only moved.
+  **Cloth** (`mesh/clothes.py`): one surface from hem to neck with the sleeves sewn into its armholes; below the hips a
+  hull round both legs and the lifted heels, so no stride comes through; a scarf or a collar lies on what is below it.
+  Folds have soft ridges and creased valleys, their depth and place on the stream `("piece", name, "folds")`. Colors and
+  numbers the plain figures do not have are in `[dressing.people.finer]`.
 - **People in the streets** (prompt 29, `city/crowd.py`, `[people]`): `Dresser.crowd().people(tile, placements,
   centers, tile_bytes)` runs at the end of each city in `build_tile`, after the tile's other placements got
   absolute heights. Candidates, each on its own stream `rng("people", <place>, ...)`: souk walkers

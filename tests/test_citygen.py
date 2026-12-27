@@ -2625,7 +2625,7 @@ def test_people_are_low_poly_figures_standing_or_seated_right(world, built_tile)
         spec = cfg["pieces"][name[len("person_"):]]
         pc = kit.pieces[name]
         assert pc.category == "person" and pc.anchor == "ground" and name + "_lit" not in kit.pieces
-        assert 200 <= pc.triangles <= 400, (name, pc.triangles)
+        assert 200 <= pc.triangles <= (850 if "head" in spec else 400), (name, pc.triangles)
         g = _gen(parts)
         assert np.isfinite(g).all()
         for part in parts.values():                                      # no degenerate triangles
