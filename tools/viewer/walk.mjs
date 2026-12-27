@@ -132,12 +132,12 @@ export function sortTile(root) {
 function sortPieces(pieces, { min, max }) {
   const grid = new Grid(min.x, min.z, max.x, max.z, PIECE_CELL);
   const owners = [], places = [];
-  for (const { mesh, full } of pieces) {
+  for (const { mesh, full, places: all = mesh.instanceMatrix.array, count = mesh.count } of pieces) {   // the page may show only some of them
     const { min: a, max: b } = full.boundingBox;
     const named = (kind) => kind.test(mesh.name) || Boolean(mesh.parent && kind.test(mesh.parent.name));
     const people = named(PEOPLE), fountain = named(FOUNTAIN);
-    for (let i = 0; i < mesh.count; i++) {
-      const m = product(mesh.matrixWorld.elements, mesh.instanceMatrix.array, i * 16);
+    for (let i = 0; i < count; i++) {
+      const m = product(mesh.matrixWorld.elements, all, i * 16);
       const at = [0, 1, 2].map((r) => m[r] * (a.x + b.x) / 2 + m[4 + r] * (a.y + b.y) / 2 + m[8 + r] * (a.z + b.z) / 2 + m[12 + r]);
       const half = [0, 1, 2].map((r) => (Math.abs(m[r]) * (b.x - a.x) + Math.abs(m[4 + r]) * (b.y - a.y)
         + Math.abs(m[8 + r]) * (b.z - a.z)) / 2);

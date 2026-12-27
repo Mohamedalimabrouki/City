@@ -980,6 +980,16 @@ capital: nobody stuck, no house entered but the cathedral's open porch) and by `
 `tests/walk_check.mjs` in node (left out without node). The phone page cannot load a file beside it:
 `tools/make_artifact.py` writes the module into the page. Inside an interior G keeps its old way: through everything.
 
+**Speed on a full screen (27 December):** a picture of the visit at 3024 x 1800 dots took 59 to 82 ms in High, now 27 to 31, and 16 to 18 when the
+page asks for speed. (1) `lookOut`: of each group of pieces only the ones the camera sees are drawn (6,500 of 59,000 in a lane): the wanted places go
+to the front of the group's list (`pick`), a little too many (`SEE`), so that it is done again only after a turn of 4 degrees or 1.5 m; shadow maps ask
+for their own (`lookRound`, or all). Whoever needs every piece reads `flock.all` (lamps, the walker). `cull=0` turns it off. (2) The contact shading takes
+distances from the picture itself and slopes made once from them (`addSlopes`), at 0.38 million dots; `ao=own` is the old way. (3) The glow of the lamps
+is added by the last step (`glowInOutput`): every extra step over the full picture costs a load and a store of all of it. (4) `keepPace`: where pictures
+come late while something moves, first the smoothing of edges goes, then dots (`SHARP`); full sharpness returns 0.28 s after the last movement; a step that
+does not help is taken back. Measure with twelve pictures in a row and one `readPixels`; the card's own timer counts steps twice that run side by side, and
+a browser pane in the background is held at 30 pictures a second or less.
+
 **The visit (`city/visit.py`, `tools/viewer/visit.mjs`):** one walk of about three minutes that shows the best of the old town to
 somebody who has never seen it. The generator writes the way into `tiles/index.json` (`visit`: city and Arabic name, gate, mosque, `line`,
 `roofs` in meters along it, `look` at its end, `above` for the last picture). Along the street graph, from every gate of the wall, the cheapest

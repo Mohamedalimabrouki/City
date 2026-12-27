@@ -235,6 +235,7 @@ function fail(message) {
 // tiny=1 (pieces smaller than this many screen dots are not drawn, 0 draws them all);
 // far=1 (a piece turns into its light model where a cell of that model covers this many dots; 0: never);
 // join=0 (draw every material of a kit piece on its own, to compare with the joined pieces);
+// cull=0 (draw also what is behind the camera), ao=own (the contact shading draws the city once more for its distances), to compare;
 // walk=1 (come down into the street nearest to the view and walk there, as key G does; walk.mjs); sound=0 (silent);
 // sky=0 (the plain sky and sea of before, without sky.mjs), still=1 (the clouds, waves and birds stand still at one
 // fixed moment, as they do for our picture tools; still=0 lets them move even there);
@@ -1040,9 +1041,132 @@ function measurePieces(root, groups) {
     }
     o.computeBoundingSphere();
     pieces.push({ mesh: o, full: o.geometry, light: lightModelsOf(o, groups), size: size * o.matrixWorld.getMaxScaleOnAxis(),
-                  ball: o.boundingSphere.clone().applyMatrix4(o.matrixWorld) });
+                  ball: o.boundingSphere.clone().applyMatrix4(o.matrixWorld), on: true });
   });
   return pieces;
+}
+
+// ---- only what is in front of the camera
+// In a lane one in nine of the things of the tiles round it is in the picture, but a group is drawn whole or not at all.
+// So each group keeps the list of all its places here (`all`) and hands the graphics card the ones that are wanted now, at
+// the front of its own list: those the camera sees, or for a shadow map those round the walker. The list for the camera
+// looks SEE.wide degrees and SEE.step m further on every side, and is made again when it has turned or gone that far.
+const SEE = { wide: 9, turn: 4, step: 1.5, high: 0.03 };        // high: from the air, a step is this share of the distance looked over
+const CULL = q.get('cull') !== '0' && !q.has('folder');            // not inside a house: there one sees everything
+
+const flockOf = new WeakMap();                                // a mesh of a kit piece -> its flock
+
+// The parts of one kit piece stand in the same places: one list for them all.
+function measureFlocks(pieces) {
+  const flocks = new Map(), m = new THREE.Matrix4(), box = new THREE.Box3(), ball = new THREE.Sphere(), c = new THREE.Vector3();
+  for (const piece of pieces) {
+    const { mesh } = piece, key = `${mesh.parent.uuid} ${mesh.count}`;
+    if (!flocks.has(key)) flocks.set(key, { n: mesh.count, members: [], lists: new Set() });
+    flocks.get(key).members.push(piece);
+    flocks.get(key).lists.add(mesh.instanceMatrix);
+  }
+  for (const flock of flocks.values()) {
+    const { n, members } = flock, { mesh } = members[0];
+    box.makeEmpty();
+    for (const { full } of members) box.union(full.boundingBox);
+    box.getBoundingSphere(ball);
+    flock.all = Float32Array.from(mesh.instanceMatrix.array);
+    flock.spots = new Float32Array(n * 4);                       // middle and reach of each, in the scene
+    for (let i = 0; i < n; i++) {
+      m.fromArray(flock.all, i * 16).premultiply(mesh.matrixWorld);
+      c.copy(ball.center).applyMatrix4(m);
+      flock.spots.set([c.x, c.y, c.z, ball.radius * m.getMaxScaleOnAxis()], i * 4);
+    }
+    flock.wanted = new Int32Array(n);
+    flock.shown = n;                                             // -1 when the list on the card is not `wanted`
+    for (const list of flock.lists) list.setUsage(THREE.DynamicDrawUsage);
+    for (const piece of members) {
+      flockOf.set(piece.mesh, flock);
+      Object.assign(piece, { places: flock.all, count: n });      // for the walker (walk.mjs)
+    }
+  }
+  return [...flocks.values()];
+}
+
+// Hand over the places for which `keeps(x, y, z, reach)` answers a distance (0 or more), and take the models their nearest
+// one allows; `whole` hands over all of them.
+function pick(flock, keeps, dots, whole) {
+  const { n, all, spots, wanted, members, lists } = flock;
+  let k = 0, same = true, nearest = Infinity;
+  for (let i = 0; i < n; i++) {
+    if (!whole) {
+      const d = keeps(spots[i * 4], spots[i * 4 + 1], spots[i * 4 + 2], spots[i * 4 + 3]);
+      if (d < 0) continue;
+      if (d < nearest) nearest = d;
+    }
+    if (wanted[k] !== i || k >= flock.shown) same = false;
+    wanted[k++] = i;
+  }
+  if (!same) {
+    for (const list of lists) {
+      const { array } = list;
+      for (let j = 0; j < k; j++) {
+        const from = wanted[j] * 16;
+        for (let e = 0; e < 16; e++) array[j * 16 + e] = all[from + e];
+      }
+      list.clearUpdateRanges();
+      list.addUpdateRange(0, k * 16);
+      list.needsUpdate = true;
+    }
+  }
+  flock.shown = k;
+  for (const piece of members) {
+    piece.mesh.count = k;
+    piece.mesh.visible = piece.on && k > 0;
+    if (!whole && piece.on && k > 0) piece.mesh.geometry = modelFor(piece, piece.size * dots / nearest);
+  }
+}
+
+const flocksNow = function* () { for (const s of slots) if (s.shown) yield* s.roots[s.shown].userData.flocks || []; };
+const screenDots = () => renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+const sight = { at: new THREE.Vector3(), way: new THREE.Vector3(), now: new THREE.Vector3(), eye: new THREE.PerspectiveCamera(), frustum: new THREE.Frustum(),
+                m: new THREE.Matrix4(), version: -1, mode: 'whole', night: false };
+
+// Before a picture: `whole` when the wide shadow map is drawn with it, else what the camera sees.
+function lookOut(whole) {
+  if (!CULL) return;
+  if (whole) {
+    if (sight.mode !== 'whole') for (const flock of flocksNow()) pick(flock, null, 0, true);
+    sight.mode = 'whole';
+    return;
+  }
+  const { eye, frustum, m } = sight, step = Math.max(SEE.step, SEE.high * camera.position.distanceTo(controls.target));
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(sight.now);
+  if (sight.mode === 'seen' && sight.version === tileVersion && sight.night === night && sight.fov === camera.fov && sight.aspect === camera.aspect
+    && camera.position.distanceTo(sight.at) < step && sight.now.dot(sight.way) > Math.cos(THREE.MathUtils.degToRad(SEE.turn))) return;
+  Object.assign(sight, { mode: 'seen', version: tileVersion, night, fov: camera.fov, aspect: camera.aspect });
+  sight.at.copy(camera.position);
+  sight.way.copy(sight.now);
+  Object.assign(eye, { fov: camera.fov + 2 * SEE.wide, aspect: camera.aspect, near: 0.05, far: camera.far });
+  eye.updateProjectionMatrix();
+  eye.position.copy(camera.position);
+  eye.quaternion.copy(camera.quaternion);
+  eye.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(m.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
+  const planes = frustum.planes.map(({ normal: v, constant }) => [v.x, v.y, v.z, constant]), { x: ex, y: ey, z: ez } = camera.position;
+  const dots = screenDots();
+  for (const flock of flocksNow()) {
+    const glows = night && flock.members.some(({ mesh }) => mesh.material.userData.glows === true);
+    pick(flock, (x, y, z, reach) => {
+      const wide = reach + step;
+      for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -wide) return -1;
+      const d = Math.max(Math.hypot(x - ex, y - ey, z - ez) - wide, 0);
+      return glows || d * TINY <= 2 * reach * dots ? d : -1;
+    }, dots, false);
+  }
+}
+
+// Before the small shadow map near the walker is drawn (sky.mjs): what stands within `reach` m of its middle.
+function lookRound(center, reach) {
+  if (!CULL) return;
+  for (const flock of flocksNow()) pick(flock, (x, y, z, r) => (Math.hypot(x - center.x, z - center.z) < reach + r ? 0 : -1), 1, false);
+  sight.mode = 'round';
 }
 
 // Draw a group of pieces only where its nearest one could cover TINY dots, and as light as its distance allows
@@ -1055,9 +1179,10 @@ function hideTiny(root) {
     const { mesh, size, ball } = piece;
     const distance = Math.max(camera.position.distanceTo(ball.center) - ball.radius, 0);
     const seen = distance * TINY <= size * dots || (night && mesh.material.userData.glows === true);
-    back = back || (seen && !mesh.visible);
-    mesh.visible = seen;
-    if (seen) mesh.geometry = modelFor(piece, size * dots / distance);
+    back = back || (seen && !piece.on);
+    piece.on = seen;
+    mesh.visible = seen && mesh.count > 0;
+    if (seen && (!CULL || sight.mode === 'whole')) mesh.geometry = modelFor(piece, size * dots / distance);
   }
   return back;
 }
@@ -1107,6 +1232,7 @@ function prepareTile(gltf, kind) {
   root.traverse((o) => { o.matrixAutoUpdate = false; });   // nothing in a tile moves: three.js need not work it out again each frame
   info.box = new THREE.Box3().setFromObject(root);
   info.pieces = measurePieces(root, new Set(groups));
+  info.flocks = CULL ? measureFlocks(info.pieces) : [];
   Object.assign(root.userData, info);
   return root;
 }
@@ -1604,6 +1730,7 @@ function frame(now) {
     shadowLate = false;
     shadowDirty = dirty = true;
   }
+  keepPace(now, moved || dirty);
   const alive = air !== null && air.tick(now, moved || dirty);   // the clouds, the waves and the birds have moved on
   if (!moved && !dirty) {
     if (alive) drawPicture(true);
@@ -1615,7 +1742,7 @@ function frame(now) {
   if (air && complete) air.settle(tiles, tileBox(), slots.filter((s) => s.shown).length);
   updateClipAndFog();
   const sunMoved = placeSun();
-  if (air) air.follow(tiles, tileVersion, shadowsOn, shadowDirty);
+  if (air) air.follow(tiles, tileVersion, shadowsOn, shadowDirty, lookRound);
   if (shadowsOn) {
     if (sunMoved || shadowDirty) renderer.shadowMap.needsUpdate = sun.shadow.needsUpdate = true;
     shadowDirty = false;
@@ -1623,6 +1750,7 @@ function frame(now) {
   if (night) placeLampLights();
   if (skyDome && skyDome.visible) skyDome.position.copy(camera.position);
   const t0 = perf ? performance.now() : 0;
+  lookOut(renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate);
   drawPicture(false);
   if (t0) samplePerf(t0, now);
   window.citygenReady = complete;
@@ -1695,8 +1823,9 @@ function lampCenters() {
   for (const mesh of glowMeshes) {
     mesh.updateWorldMatrix(true, false);
     if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
-    for (let i = 0; i < mesh.count; i++) {
-      mesh.getMatrixAt(i, m);
+    const flock = flockOf.get(mesh);
+    for (let i = 0; i < (flock ? flock.n : mesh.count); i++) {
+      if (flock) m.fromArray(flock.all, i * 16); else mesh.getMatrixAt(i, m);
       pts.push(c.copy(mesh.geometry.boundingSphere.center).applyMatrix4(m).applyMatrix4(mesh.matrixWorld).clone());
     }
   }
@@ -1827,12 +1956,12 @@ const rehearsed = new Set();
 let tiny = null;
 stage.matrixWorldAutoUpdate = false;
 function onStage(o, act) {
-  const m = o.material, { visible, frustumCulled } = o, seen = camera.layers.mask, due = renderer.shadowMap.needsUpdate;
+  const m = o.material, { visible, frustumCulled, count } = o, seen = camera.layers.mask, due = renderer.shadowMap.needsUpdate;
   const lamps = lampLights.map((light) => light.visible), clear = !night && m.fog === true && CLEAR_AT_NIGHT.has(m.name);
   stage.children = [hemi, sun, ...lampLights, o];
   stage.fog = scene.fog;
   for (const light of lampLights) light.visible = true;
-  Object.assign(o, { visible: true, frustumCulled: false });
+  Object.assign(o, { visible: true, frustumCulled: false }, o.isInstancedMesh ? { count: Math.max(count, 1) } : {});
   if (clear) Object.assign(m, { fog: false, needsUpdate: true });
   camera.layers.enableAll();
   renderer.shadowMap.needsUpdate = false;
@@ -1842,7 +1971,7 @@ function onStage(o, act) {
   renderer.shadowMap.needsUpdate = due;
   camera.layers.mask = seen;
   if (clear) Object.assign(m, { fog: true, needsUpdate: true });
-  Object.assign(o, { visible, frustumCulled });
+  Object.assign(o, { visible, frustumCulled }, o.isInstancedMesh ? { count } : {});
   lampLights.forEach((light, k) => { light.visible = lamps[k]; });
   stage.children = [];
 }
@@ -1905,7 +2034,7 @@ let smaaPass = null;
 let bloomPass = null;
 let outputPass = null;
 let chainPromise = null;
-const AO_PIXELS = 1.0e6;   // AO works best at full resolution, but a retina buffer is too slow
+const AO_PIXELS = 0.38e6;     // dots of the contact shading, enlarged onto the picture: with a million it took 18 ms, and nobody saw a difference
 let aoDistance = -1;
 
 async function buildChain() {
@@ -1924,6 +2053,8 @@ async function buildChain() {
     composer = new EffectComposer(renderer, air ? air.chainTarget() : undefined);
     renderPass = new RenderPass(scene, camera);
     gtaoPass = new GTAOPass(scene, camera, 1, 1);
+    // the distances of the picture itself (sky.mjs gives the chain a depth picture): the city need not be drawn a second time
+    if (composer.renderTarget1.depthTexture && q.get('ao') !== 'own') addSlopes(gtaoPass, composer.renderTarget1.depthTexture);
     // radius, thickness and strength follow the view (see tuneAo); 24 samples plus the Poisson
     // denoise keep the contact shading smooth without dark seams at silhouettes
     gtaoPass.updateGtaoMaterial({ distanceExponent: 1, distanceFallOff: 1, samples: 24,
@@ -1933,6 +2064,7 @@ async function buildChain() {
     smaaPass = new SMAAPass(1, 1);
     bloomPass = new UnrealBloomPass(size, 0.6, 0.45, 0.92);
     outputPass = new OutputPass();
+    glowInOutput(bloomPass, outputPass);
     // the tone map and the display color space come last, so SMAA cleans display-space edges
     composer.addPass(renderPass);
     composer.addPass(gtaoPass);
@@ -1954,14 +2086,119 @@ async function buildChain() {
   return chainPromise;
 }
 
+// The contact shading asks for the slope of the surface at every dot. Worked out of the distances once for each picture that
+// costs next to nothing; left to the pass it was done again for each of its 48 samples, or the city drawn a second time.
+let slopes = null;               // { target, draw }
+function addSlopes(pass, depth) {
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false,
+                                                     minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const material = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+    uniforms: { distances: { value: depth }, back: { value: camera.projectionMatrixInverse }, dot_: { value: new THREE.Vector2() } },
+    vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `varying vec2 at; uniform sampler2D distances; uniform mat4 back; uniform vec2 dot_;
+      vec3 spot(vec2 u) { vec4 p = back * vec4(vec3(u, texture2D(distances, u).r) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+      void main() {          // of the two neighbors on each axis the one that is nearer in depth: not across an edge
+        vec3 here = spot(at), left = spot(at - vec2(dot_.x, 0.0)), right = spot(at + vec2(dot_.x, 0.0));
+        vec3 below = spot(at - vec2(0.0, dot_.y)), above = spot(at + vec2(0.0, dot_.y));
+        vec3 across = abs(left.z - here.z) < abs(right.z - here.z) ? here - left : right - here;
+        vec3 up = abs(below.z - here.z) < abs(above.z - here.z) ? here - below : above - here;
+        gl_FragColor = vec4(normalize(cross(across, up)) * 0.5 + 0.5, 1.0);
+      }` });
+  const stage = new THREE.Scene(), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), render = pass.render.bind(pass);
+  stage.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+  slopes = { target, material };
+  pass.setGBuffer(depth, target.texture);
+  pass.render = (...given) => {
+    const before = renderer.getRenderTarget(), clears = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(target);
+    renderer.render(stage, flat);
+    renderer.setRenderTarget(before);
+    renderer.autoClear = clears;
+    render(...given);
+  };
+}
+
+// The glow of the lamps, added by the last step (tone map and colors) instead of by a step of its own: each step over the
+// full picture makes a graphics card load and store all of it again, which took 20 ms on a full screen.
+function glowInOutput(bloom, output) {
+  const line = 'gl_FragColor = texture2D( tDiffuse, vUv );', { material } = output;
+  if (!material.fragmentShader.includes(line)) return;        // another three.js: the pass lays its glow over the picture itself
+  material.uniforms.glow = output.uniforms.glow = { value: null };
+  material.uniforms.glowing = output.uniforms.glowing = { value: 0 };
+  material.fragmentShader = material.fragmentShader.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse, glow; uniform float glowing;')
+    .replace(line, 'gl_FragColor = texture2D( tDiffuse, vUv ) + glowing * texture2D( glow, vUv );');
+  bloom.blendMaterial.visible = false;
+  const render = output.render.bind(output);
+  output.render = (...given) => {
+    material.uniforms.glow.value = bloom.renderTargetsHorizontal[0].texture;
+    material.uniforms.glowing.value = bloom.enabled ? 1 : 0;
+    render(...given);
+  };
+}
+
+// ---- as sharp as the machine can draw in time
+// While something moves, a picture that comes late is worse than one with fewer dots. Where the pictures come late, the next
+// ones are drawn smaller and the last step enlarges them; when the camera rests, the full sharpness comes back.
+const SHARP = { steps: [1, 1, 0.74, 0.58], rough: 1, late: 25, early: 13, look: 12, rest: 280, hold: 9000 };   // shares of the picture's side;
+          // the step without the smoothing of edges (9 ms on a full screen); ms between two pictures that are too many, and so few that more
+          // fits; pictures looked at; ms of rest; ms before it tries more
+const beat = { level: 0, used: 0, gaps: [], last: 0, hold: 0, tried: null, limit: 0 };    // tried: the gap before the last step down
+
+function keepPace(now, busy) {
+  if (PICTURES) return;
+  if (!busy) {
+    beat.gaps.length = 0;
+    if (beat.used && now - beat.last > SHARP.rest) { setSharp(0); dirty = true; }
+    return;
+  }
+  const gap = now - beat.last;
+  beat.last = now;
+  if (gap < 250) beat.gaps.push(gap);
+  if (beat.gaps.length >= SHARP.look) {
+    const middle = beat.gaps.sort((a, b) => a - b)[SHARP.look >> 1];
+    beat.gaps.length = 0;
+    if (beat.tried !== null && middle > 0.9 * beat.tried) {     // fewer dots did not help: something else sets the pace
+      beat.level--;
+      beat.limit = 1.25 * middle;
+      beat.tried = null;
+    } else if (middle > Math.max(SHARP.late, beat.limit) && beat.level < SHARP.steps.length - 1) {
+      beat.level++;
+      beat.hold = now + SHARP.hold;
+      beat.tried = middle;
+    } else {
+      beat.tried = null;
+      if (middle < SHARP.early && beat.level > 0 && now > beat.hold) { beat.level--; beat.hold = now + SHARP.hold; }
+    }
+  }
+  if (beat.used !== beat.level) setSharp(beat.level);
+}
+
+const RATIO = renderer.getPixelRatio();
+function setSharp(level) {
+  const before = SHARP.steps[beat.used];
+  beat.used = level;
+  if (smaaPass && composer) updatePasses();
+  if (composer && (quality === 'high' || night)) { if (before !== SHARP.steps[level]) sizeChain(); }
+  else renderer.setPixelRatio(RATIO * SHARP.steps[level]);
+}
+
 function sizeChain() {
   if (!composer) return;
   const w = window.innerWidth, h = window.innerHeight;
-  const pr = renderer.getPixelRatio();
-  composer.setSize(w, h);        // every pass gets the full drawing buffer
+  const pr = RATIO * SHARP.steps[beat.used];
+  if (renderer.getPixelRatio() !== RATIO) renderer.setPixelRatio(RATIO);
+  composer._pixelRatio = 1;
+  composer.setSize(Math.round(w * pr), Math.round(h * pr));   // every pass gets the full picture, in whole dots
+  if (bloomPass) bloomPass.setSize(Math.round(0.5 * w * pr), Math.round(0.5 * h * pr));   // a glow has no edges
   if (gtaoPass) {                // then AO shrinks to about a million pixels; blending upscales it
     const scale = Math.min(1, Math.sqrt(AO_PIXELS / (w * pr * h * pr)));
-    gtaoPass.setSize(Math.max(1, Math.round(w * pr * scale)), Math.max(1, Math.round(h * pr * scale)));
+    const wide = Math.max(1, Math.round(w * pr * scale)), tall = Math.max(1, Math.round(h * pr * scale));
+    gtaoPass.setSize(wide, tall);
+    if (slopes) {
+      slopes.target.setSize(wide, tall);
+      slopes.material.uniforms.dot_.value.set(1 / (w * pr), 1 / (h * pr));
+    }
   }
 }
 
@@ -1969,7 +2206,7 @@ function updatePasses() {
   if (!composer) return;
   const day = quality === 'high' && !night;
   gtaoPass.enabled = day;
-  smaaPass.enabled = quality === 'high' && (!night || lightMode !== 'night');
+  smaaPass.enabled = (quality === 'high' && (!night || lightMode !== 'night')) && beat.used !== SHARP.rough;
   bloomPass.enabled = night;
   if (air) air.livePass.kept = false;
   dirty = true;
@@ -3099,7 +3336,7 @@ async function boot() {
 window.citygen = { THREE, scene, camera, controls, renderer, sun, tiles, slots, toThree, setNight, setLight: applyLight, prepareLight, changeLight,
                    applyQuality, showInfo, setCut, get focus() { return focus; }, get light() { return lightMode; },
                    get cut() { return cutZ; }, setWalking, get walker() { return walker; }, get feet() { return feet; },
-                   get air() { return air; }, get sound() { return sound; }, get visit() { return visit; }, draw: drawPicture,
+                   get air() { return air; }, get sound() { return sound; }, get visit() { return visit; }, draw: drawPicture, lookOut, setSharp, beat,
                    get quality() { return quality; }, get composer() { return composer; } };
 setShadows(shadowsOn);
 resize();

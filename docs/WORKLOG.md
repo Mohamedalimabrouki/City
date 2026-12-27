@@ -20,9 +20,9 @@ Entry format:
   first, little RAM, all helpers Opus at max effort until 29 December; "you can also get help from fable ... only check if has better strategic
   things". It had: **the city is for one walk of three minutes that anybody can open** (`docs/wip/2026-12-27-strategy.md`, both views and the
   order from here). That walk stands: title, one button, gate, souks, vault, the court of the Great Mosque, up over the roofs to the sea, with
-  sound. **Running:** one helper makes "dusk" (branch `wip/dusk`), which falls during the walk. **Next, in order:** dusk merged and called in
-  `stepVisit` (index.html) as the last roof begins; smoothness on a full screen (measure, then lower the sharpness while moving); the full
-  capital and the Blender file once; true order of trades in the souks (needs a source); people near the walker who really walk.
+  sound. Dusk falls under its last roof, and it is fast enough for a full screen. Nothing is running. **Next, in order:** the full
+  capital and the Blender file once; people near the walker who really walk (needs Ali's yes to the faces); true order of trades in the souks
+  (needs a source); then polish only what stands within 30 m of the walk.
   **Waits for Ali:** faces for all 26 street people (sheet `output/checks/faces-samples.png`), his ears on the sound, the phone page (only with
   his permission), old pieces against his ground rules (khamsa bell, khomsa over doors, chicha and piano inside, eyes on boats).
 - TOUNES RUSH KIT 4 AND THE SHARED FOLDER, 27 December (its entry is the first below this note). 34 street people of the game (version 22) stand in the city, 1,409 in the full capital, after everybody else and giving way to all. **`~/Desktop/Shared Assets`** holds the 3D pieces of both projects (1,519, a picture of each, `Catalogue.html` for Ali, `catalogue.json` for Claude): look there first when a piece is missing, and refresh it after new pieces. Ali: "you can also build your own things". Nothing is running. **Next here, if wanted:** the flat pieces of a tile could share corners by place and color (a character 12 KB instead of 31: more people for the same bytes; it changes all tiles); then the list of the bullet of 22 December.
@@ -225,7 +225,9 @@ Entry format:
   in the real viewer: 2 min 59 s, nothing nearer than 21 cm, eyes turn at most 0.63 rad a second. Blind walks: 240 of 90 m, nobody stuck.
 - Found on the way: the resting picture lost the city (a later step wiped the shared depth), repaired; four fountains and a guide stood in the gates'
   stone, moved; lamps and a tree before the arches, left out.
-- Not checked: a real phone, a full screen's speed, the full capital, Blender, the sound by ear.
+- **Dusk** (`sky.mjs`, `changeLight`): falls while the guest walks under the last roof. **Speed:** a picture on a full Retina screen 59 to 82 ms -> 27 to 31
+  (SPEC "Speed on a full screen"); Fable had asked whether anybody had ever measured that, and nobody had.
+- Not checked: a real phone, the full capital, Blender, the sound by ear, the pace keeper on a visible screen.
 
 ## 2026-12-27 - Better cars, people at windows and balconies, little memory (Ali: "bot are you able to create code before so that we dnot use much ram"; "please use max effort helpers")
 - Commits: 1a068c0 (guard, viewer, tiles) and "Better cars, and people at home ..." (see `git log`) | Model: Opus 5.6; two helpers (Opus, max effort) wrote the code, the lead reviewed, built and tested
