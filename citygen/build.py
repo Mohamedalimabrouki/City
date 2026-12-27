@@ -21,6 +21,7 @@ from .city.corniche import view as corniche_view
 from .city.port import view as port_view
 from .city.station import view as station_view
 from .city.streets import view_spot
+from .city.visit import visit
 from .export.lore import gazetteer, plan_json, slug, write_json
 from .export.maps import city_map, country_map
 from .export.streets import streets_json
@@ -382,6 +383,7 @@ def build(cfg: dict, area: str | None = None, log=print, force: bool = False) ->
                 "focus": {"x": round(fx, 1), "y": round(fy, 1),
                           "z": round(float(ground.surface(fx, fy)), 1), "name": focus.name},
                 "views": next((camera_views(p, ground, style=world.style) for p in plans if p.settlement is focus), {}),
+                "visit": next((visit(world, p, ground) for p in plans if p.settlement is focus), None),
                 "cities": [{"name": p.settlement.name, "plan": f"cities/{slug(p.settlement.name)}/plan.json",
                             "bounds": [round(v, 1) for v in p.boundary.bounds]} for p in plans],
                 "tiles": tiles})

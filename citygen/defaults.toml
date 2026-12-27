@@ -84,6 +84,25 @@ cluster_drop = ["glass_dark", "glass_lit", "iron", "wood", "lantern_glow", "rope
 # The street graph for games (cities/<name>/streets.json, SPEC 6 "Street graph").
 grid = 0.05               # meters: center lines are noded on this grid; a street end this far off a surface still stops on it
 
+[visit]                      # the walk from a gate to the Great Mosque that the viewer takes a guest on (city/visit.py)
+before = 34.0                # meters outside the gate where it starts
+most = 520.0                 # meters: a way longer than this is no walk any more
+
+[visit.price]                # what a meter costs when the way is looked for: the cheapest way is taken
+souk = 0.55
+roof = 0.3                   # under the roof of a souk
+alley = 1.0
+impasse = 4.0
+
+[visit.worth]                # points that decide between the gates
+souk = 1.0                   # for each meter of souk, up to `walk` m
+walk = 260.0                 # meters: three minutes on foot
+roof = 1.2                   # for each meter under a roof, up to `enough` m: more hides the sky
+enough = 45.0
+length = 0.6                 # taken off for each meter of the way ...
+long = 1.5                   # ... and for each one over `walk`
+new_town = 45.0              # for a gate that faces a big street
+
 [ground]
 # Inside a city the ground is graded: smoothed and gently flattened under blocks, then
 # blended back into the natural terrain at the city limit (see citygen/city/ground.py).
