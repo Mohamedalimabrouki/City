@@ -234,14 +234,14 @@ pastel_blue = { color = "#C3D5E0", texture = "render", texture_size = [3.0, 3.0]
 concrete = { color = "#C9C3B8", texture = "concrete", texture_size = [2.4, 2.4] }
 concrete_dark = { color = "#9A958C", texture = "concrete", texture_size = [2.4, 2.4] }
 metal = { color = "#A6ACB1", roughness = 0.5, metallic = 0.3 }
-rampart = { color = "#CFAE7C", texture = "stone", texture_size = [2.4, 1.8] }
-minaret_stone = { color = "#D9C398", texture = "stone", texture_size = [2.4, 1.8] }
-stone_kasbah = { color = "#C4A272", texture = "stone", texture_size = [3.0, 2.2] }   # the kasbah: bigger, warmer ashlar
-stone_cathedral = { color = "#DCCBA6", texture = "stone", texture_size = [2.8, 1.9] }   # the cathedral: pale limestone ashlar (prompt 32)
+rampart = { color = "#CFAE7C", texture = "stone", texture_size = [4.8, 3.6] }
+minaret_stone = { color = "#D9C398", texture = "stone", texture_size = [4.8, 3.6] }
+stone_kasbah = { color = "#C4A272", texture = "stone", texture_size = [6.0, 4.4] }   # the kasbah: bigger, warmer ashlar
+stone_cathedral = { color = "#DCCBA6", texture = "stone", texture_size = [5.6, 3.8] }   # the cathedral: pale limestone ashlar (prompt 32)
 plaster_theatre = { color = "#F3EEE3", texture = "render", texture_size = [3.0, 3.0] }   # the theatre: white Art Nouveau render
-stone_dressed = { color = "#C9AF83", texture = "stone", texture_size = [1.8, 1.2] }   # the cathedral's portals, rose, bands and steps: finer, warmer
+stone_dressed = { color = "#C9AF83", texture = "stone", texture_size = [3.6, 2.4] }   # the cathedral's portals, rose, bands and steps: finer, warmer
 verdigris = { color = "#6E9A86", roughness = 0.75 }   # matte green patina of the landmarks' copper domes (no metal: the sky would band on it)
-roof_white = { color = "#E4DFD4", texture = "roof_flat", texture_size = [2.5, 2.5] }
+roof_white = { color = "#E4DFD4", texture = "roof_flat", texture_size = [6.0, 6.0] }
 roof_tile = { color = "#B5593B", roughness = 0.8, texture = "roof_tile", texture_size = [2.0, 1.6] }
 dome_white = { color = "#F5F3EE", texture = "limewash", texture_size = [6.0, 6.0] }
 # the railway station and its tracks (prompt 33): the sleeper bed's texture is one track wide (4 m across,
@@ -252,8 +252,8 @@ canopy_iron = { color = "#55635B", roughness = 0.6 }
 dial_white = { color = "#F6F3EA", roughness = 0.4 }
 # the harbor (prompt 34): quay paving and walls of dressed stone blocks, a dark wet band at the water line, rubble
 quay = { color = "#C2BBAC", texture = "concrete", texture_size = [4.0, 4.0] }
-quay_wall = { color = "#B8AD98", texture = "stone", texture_size = [2.4, 1.2] }
-quay_wet = { color = "#5E5A52", roughness = 0.5, texture = "stone", texture_size = [2.4, 1.2] }
+quay_wall = { color = "#B8AD98", texture = "stone", texture_size = [4.8, 2.4] }
+quay_wet = { color = "#5E5A52", roughness = 0.5, texture = "stone", texture_size = [4.8, 2.4] }
 rubble = { color = "#A39C90", roughness = 0.95, texture = "rock", texture_size = [3.0, 3.0] }
 bollard_iron = { color = "#2B2E31", roughness = 0.55, metallic = 0.3 }
 fender_rubber = { color = "#1C1C1C", roughness = 0.9 }
@@ -276,21 +276,21 @@ container_blue = { color = "#2D4F70", roughness = 0.7 }
 container_green = { color = "#3F6A4B", roughness = 0.7 }
 container_grey = { color = "#8A8D8C", roughness = 0.7 }
 # the corniche promenade (prompt 36): big pale limestone slabs, the white-painted iron railing
-promenade = { color = "#D8CAB0", roughness = 0.88, texture = "paving", texture_size = [3.2, 3.2] }   # 0.8 m slabs
+promenade = { color = "#D8CAB0", roughness = 0.88, texture = "paving", texture_size = [6.4, 6.4] }   # 0.8 m slabs
 railing_white = { color = "#EEECE6", roughness = 0.45 }
 lighthouse_white = { color = "#F3F1EB", roughness = 0.85, texture = "render", texture_size = [3.0, 3.0] }
 lighthouse_red = { color = "#B3362C", roughness = 0.7 }
 dome_green = { color = "#3E7A57", roughness = 0.4 }
-plinth_stone = { color = "#B3A48B", roughness = 0.92, texture = "stone", texture_size = [2.4, 1.8] }
+plinth_stone = { color = "#B3A48B", roughness = 0.92, texture = "stone", texture_size = [4.8, 3.6] }
 # Ground (prompt 20): street ribbons and sidewalks have u along the street, so slab rows follow
 # it; the curb has u along the curb and v down from its top. Terrain UVs are planar meters, and
 # its COLOR_0 tint ([ground_tint]) breaks up the repeat from the air. Road paint stays flat.
 asphalt = { color = "#7A7874", roughness = 0.95, texture = "asphalt", texture_size = [6.0, 6.0] }   # sun-bleached
-paving = { color = "#BDB09A", texture = "paving", texture_size = [3.2, 3.2] }   # 0.8 m slabs in alleys and souks
+paving = { color = "#BDB09A", texture = "paving", texture_size = [6.4, 6.4] }   # 0.8 m slabs in alleys and souks
 earth = { color = "#C4A87E", roughness = 0.98, texture = "earth", texture_size = [5.0, 5.0] }   # village lanes
 road_paint = { color = "#E4DECD", roughness = 0.85 }  # worn white road paint
-sidewalk = { color = "#CFC7B6", roughness = 0.9, texture = "paving", texture_size = [2.0, 2.0] }   # 0.5 m tiles
-curb = { color = "#A29B8E", roughness = 0.85, texture = "stone", texture_size = [3.0, 1.8] }   # 1 m curb stones
+sidewalk = { color = "#CFC7B6", roughness = 0.9, texture = "paving", texture_size = [4.0, 4.0] }   # 0.5 m tiles
+curb = { color = "#A29B8E", roughness = 0.85, texture = "stone", texture_size = [6.0, 3.6] }   # 1 m curb stones
 urban_ground = { color = "#D6C7A4", texture = "earth", texture_size = [8.0, 8.0] }   # lifted: the texture and tint darken it
 water = { color = "#2D6F92", roughness = 0.1 }
 water_lake = { color = "#2F6E86", roughness = 0.08 }     # lakes and rivers (prompt 60): never `water`, which Blender hides
@@ -498,14 +498,13 @@ plaster = { pixels = 512, grain = 0.7, mottle = 0.7, stain = 0.5, tint = "cream"
 # colors of the bases are the ones seen on a wall of the color `lime`; a sand or ochre wall tints them.
 limewash = { pixels = 1024, grain = 0.7, mottle = 0.7, stain = 0.5, tint = "lime_white" }
 limewash_foot = { lime = "#F1EEE6", blue = "#89A9BF", ochre = "#D9BB8C", green = "#9DB1A6", stone = "#C6BAA3", stone_2 = "#ADA18C", dust = "#C8B594", tint = "lime_white" }
-render = { pixels = 512, grain = 0.7, mottle = 0.45, stain = 0.3, tint = "warm_white" }
-# Strength of mineral variation and the number of blocks across each course.
-render_cream = { pixels = 512, mineral = 0.52, grain = 0.7, mottle = 0.45, stain = 0.3, band = 0.7, tint = "cream" }
-stone = { pixels = 512, mineral = 0.97, blocks = 3, grain = 0.5, mottle = 0.45, stain = 0.4, tint = "rampart" }
+render = { pixels = 512, grain = 0.7, mottle = 0.7, stain = 0.5, tint = "warm_white" }
+render_cream = { pixels = 512, grain = 0.8, mottle = 0.8, stain = 0.6, band = 0.7, tint = "cream" }
+stone = { pixels = 1024, grain = 0.8, mottle = 0.7, stain = 0.5, tint = "rampart" }
 concrete = { pixels = 512, grain = 0.4, mottle = 0.3, stain = 0.4, tint = "concrete" }
 roof_tile = { pixels = 512, grain = 0.35, mottle = 0.3, stain = 0.4, tint = "roof_tile" }
-roof_flat = { pixels = 512, grain = 0.5, mottle = 0.35, stain = 0.5, tint = "roof_white" }
-paving = { pixels = 512, mineral = 0.84, blocks = 4, grain = 0.45, mottle = 0.4, stain = 0.4, tint = "paving" }
+roof_flat = { pixels = 512, grain = 0.7, mottle = 0.7, stain = 0.5, tint = "roof_white" }
+paving = { pixels = 1024, grain = 0.8, mottle = 0.6, stain = 0.5, tint = "paving" }
 asphalt = { pixels = 512, grain = 0.7, mottle = 0.8, stain = 0.6, tint = "asphalt" }
 earth = { pixels = 512, grain = 0.5, mottle = 0.2, stain = 0.15, tint = "earth" }   # weak blotches: no grid from the air
 sand = { pixels = 512, grain = 0.4, mottle = 0.35, stain = 0.3, tint = "beach" }
@@ -2837,8 +2836,8 @@ casement_wood = { color = "#6B4A2E", roughness = 0.6 }      # casements of tradi
 casement_white = { color = "#ECEAE4", roughness = 0.5 }     # casements of flats, villas and maisons
 floor_tiles = { color = "#FFFFFF", roughness = 0.45, texture = "tiles", texture_size = [1.2, 1.2] }   # traditional floors (prompt 49): the image holds the colors
 terrazzo = { color = "#FFFFFF", roughness = 0.35, texture = "terrazzo", texture_size = [1.5, 1.5] }    # floors and stairs of flats, villas and maisons
-step_stone = { color = "#D2C3A6", roughness = 0.8, texture = "stone", texture_size = [1.2, 0.8] }    # newel and entry steps of traditional houses, the majel's curb
-court_paving = { color = "#E2DACB", roughness = 0.5, texture = "paving", texture_size = [2.4, 2.4] }   # the court: pale marble slabs
+step_stone = { color = "#D2C3A6", roughness = 0.8, texture = "stone", texture_size = [2.4, 1.6] }    # newel and entry steps of traditional houses, the majel's curb
+court_paving = { color = "#E2DACB", roughness = 0.5, texture = "paving", texture_size = [4.8, 4.8] }   # the court: pale marble slabs
 ceiling_boards = { color = "#A97F55", roughness = 0.75 }    # the boards between painted beams
 beam_blue = { color = "#3E6A8C", roughness = 0.7 }          # painted beams (stream beams)
 beam_green = { color = "#4C7A5A", roughness = 0.7 }

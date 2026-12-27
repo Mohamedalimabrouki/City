@@ -978,14 +978,20 @@ base64 JSON and maps `textures/<name>` to blob URLs with `loader.manager.setURLM
 
 **Generated surfaces (prompt 18):** `citygen/mesh/textures.py` makes the images with code:
 plaster, limewash, limewash_foot, render, render_cream, stone, concrete, roof_tile, roof_flat, paving,
-asphalt, earth, sand, grass, rock, scrub, ballast and cedar. Each is 256 or 512 px square (`PIXELS`; the
-two images of the outside walls 1024, `LARGE`), seamless (periodic noise,
+asphalt, earth, sand, grass, rock, scrub, ballast and cedar. Each is 256 or 512 px square (`PIXELS`; what people
+stand close to 1024, `LARGE`), seamless (periodic noise,
 a wrapped stroke canvas, a Fourier blur) and near-neutral grey around white. The palette color
 tints it. The entrance's `star_tile` and the bases of `limewash_foot` carry their own colors. Each texture owns
 `stream(seed, "texture", name)`. Sizes and noise strengths live in `[textures]` of the style.
-`mineral` controls surface variation on render, stone and paving using a separate
-`stream(seed, "texture", name, "mineral")`. For stone and paving, `blocks` gives the number
-of slabs across one repeat so the edge wear follows the joints.
+
+**No pattern (27 December):** what is darker, lighter or odder than the rest of an image comes back with every repeat
+and draws stripes along a wall and squares over a plain. So walls, stones, roofs and grounds are made even: shapes come
+from `_hills` (nothing broader than a few of them), `_even` weakens what is broad and gives the detail one strength,
+`_calm` does the first half for grounds; `tests/test_surfaces.py` measures it (no quarter of an image may differ by more
+than about 3%). `stone` and `paving` are blocks in courses (`STONE`, `PAVING`: 8 courses of 6 and of 8 blocks): the
+courses are level and equal (0.45 m on the ramparts, 0.8 m in the lanes; `mesh/gates.py` counts on them), the lengths
+uneven and bonded (`_bond`), the tones even, some blocks warmer and some greyer (`_toned` keeps the mean neutral, so
+the palette color stays the color of the wall).
 
 `band` adds the colonial string course to `render_cream`, one per repeat, and its palette
 `texture_size = [3.0, 3.6]` matches the colonial floor height. `python -m citygen
@@ -996,8 +1002,8 @@ are PNG or JPEG, whichever is smaller.
 **Textured walls and roofs (prompt 19):** the maghreb palette maps lime-washed walls and domes
 (`lime_white`, `warm_white`, `sand`, `ochre`, `dome_white`) to `limewash` at 6 m, colonial walls
 (`cream`, `pale_yellow`) to `render_cream` at 3 x 3.6 m, `pastel_blue` to `render`, modern slabs
-to `concrete` at 2.4 m, ramparts, minarets and stone plinths to `stone` at 2.4 x 1.8 m, flat
-roofs to `roof_flat` at 2.5 m and hip roofs to `roof_tile` at 2 x 1.6 m. Wall UVs put `v = 0` at
+to `concrete` at 2.4 m, ramparts, minarets and stone plinths to `stone` at 4.8 x 3.6 m, flat
+roofs to `roof_flat` (lime laid with a broom, mended cracks) at 6 m and hip roofs to `roof_tile` at 2 x 1.6 m. Wall UVs put `v = 0` at
 `z_ref` (the highest ground under the building), so bands line up along a street. `add_walls`
 splits the wall at `z_ref + plinth height`; `[plinth]` gives each district kind its material and
 height (stone or concrete; old towns and villages have painted bases instead, below). Only street-facing exterior
@@ -1047,8 +1053,8 @@ trees stand exactly on what is drawn.
 
 **Ground textures (prompt 20):** every terrain material is textured (`beach` sand 6 m, `desert`
 sand 8 m, `steppe` scrub 5 m, `grass` grass 3 m, `forest` scrub 4 m, `rock` rock 8 m,
-`urban_ground` earth 8 m), and so are the streets (`asphalt` 6 m, `paving` 3.2 m = 0.8 m slabs,
-`earth` 5 m), `sidewalk` (paving at 2 m = 0.5 m tiles) and `curb` (stone at 3 x 1.8 m = 1 m
+`urban_ground` earth 8 m), and so are the streets (`asphalt` 6 m, `paving` 6.4 m = 0.8 m slabs,
+`earth` 5 m), `sidewalk` (paving at 4 m = 0.5 m slabs) and `curb` (stone at 6 x 3.6 m = 1 m
 stones). `road_paint` stays a flat color. UVs stay meters: terrain is planar (x, -y); a street
 ribbon has u along the street, counted from the street's start (so a street cut by a tile edge
 keeps one pattern) and v across from the center line; a sidewalk triangle turns its planar UVs

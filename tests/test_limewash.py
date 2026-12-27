@@ -98,9 +98,10 @@ def test_only_the_outside_walls_have_the_larger_images(style):
 
 
 @pytest.mark.slow  # the images at their own size: about 3 s; run with: python -m pytest -q -m slow
-def test_the_outside_walls_images_are_small_files(style):
-    files = {name: T.encoded(name, SEED, T.spec_for(style, name)) for name in T.LARGE}
-    assert sum(len(f.data) for f in files.values()) < 350_000
+def test_the_images_are_small_files(style):
+    size = {name: len(T.encoded(name, SEED, T.spec_for(style, name)).data) for name in T.image_names(style)}
+    assert size["limewash"] + size["limewash_foot"] < 350_000 and size["stone"] + size["paving"] < 550_000
+    assert sum(size.values()) < 1_700_000
 
 
 # --- the bases ----------------------------------------------------------------------

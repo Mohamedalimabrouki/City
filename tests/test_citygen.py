@@ -257,10 +257,10 @@ def test_textures_are_seamless():
     """The last column/row is as close to the first as any two neighbours inside the image."""
     for name in NAMES:
         a = np.asarray(_texture(name, 256), dtype=np.float64)
-        lr = np.abs(a[:, 0] - a[:, -1]).mean()
-        tb = np.abs(a[0, :] - a[-1, :]).mean()
-        inner = (np.abs(np.diff(a, axis=1)).mean() + np.abs(np.diff(a, axis=0)).mean()) / 2.0
-        assert max(lr, tb) <= 1.5 * inner + 1.5, (name, lr, tb, inner)
+        for axis in (0, 1):
+            steps = np.abs(np.diff(a, axis=axis)).mean(axis=(1 - axis, 2))
+            seam = np.abs(a.take(0, axis) - a.take(-1, axis)).mean()        # courses of stone meet there: a joint like the others
+            assert seam <= max(1.5 * steps.mean() + 1.5, steps.max()), (name, axis, seam)
 
 
 def test_texture_sheet_lists_every_texture(tmp_path):

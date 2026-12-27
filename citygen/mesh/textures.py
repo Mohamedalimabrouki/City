@@ -28,7 +28,7 @@ from ..noise import smoothstep
 from ..rng import stream
 
 PIXELS = (256, 512)   # allowed image sides (see the [textures] table)
-LARGE = {"limewash": 1024, "limewash_foot": 1024}   # the outside walls' longest side: 6 mm per dot over 6 m
+LARGE = {"limewash": 1024, "limewash_foot": 1024, "stone": 1024, "paving": 1024}   # what people stand close to
 
 # Wall, roof and ground surfaces, in the order the texture sheet shows them.
 NAMES = ("plaster", "limewash", "limewash_foot", "render", "render_cream", "stone", "concrete",
@@ -45,6 +45,12 @@ OVER = {"limewash_foot": "limewash"}   # an image painted over another, with tha
 # line, and from JOIN m up it is the plain lime wash, where the wall above takes over (`mesh/bases.py`).
 WASH, BAND, UNDER, EDGE, JOIN = 6.0, 1.5, 0.32, 0.85, 1.08
 FEET = ("plain", "blue", "ochre", "green", "stone")
+
+# Blocks in courses: courses in one image, blocks in each on average, a block's length and height and the rounding of
+# its edges in meters (as the ramparts and the lanes show them; other surfaces scale the image).
+STONE = (8, 6, 0.8, 0.45, 0.035)
+PAVING = (8, 8, 0.8, 0.8, 0.02)
+TERRACE = 6.0              # meters of roof in one image
 
 
 @dataclass(frozen=True)
@@ -265,6 +271,13 @@ def _even(a: np.ndarray, radius: float, keep: float) -> np.ndarray:
     return keep * most * np.tanh(broad / most) + fine * (power.mean() / power)
 
 
+def _calm(a: np.ndarray, keep: float) -> np.ndarray:
+    """A ground with its broad patches weakened to `keep`: they would come back with every repeat, all over a plain. The
+    tiles' own tint (`[ground_tint]`) draws patches that do not."""
+    broad = _blur(a, 0.05 * len(a))
+    return a - (1.0 - keep) * (broad - broad.mean())
+
+
 def _limewash(rng, n: int, s: dict) -> np.ndarray:
     """Lime wash on an old wall: many coats, so the plaster under them is soft and lumpy; the marks of a wide brush
     pulled criss-cross, the edges of older layers, a few hairline cracks and small whiter repairs."""
@@ -406,17 +419,15 @@ def _limewash_foot(rng, n: int, s: dict) -> np.ndarray:
 
 
 def _render(rng, n: int, s: dict) -> np.ndarray:
-    """Cement render: finer and flatter than plaster, with faint float sweeps."""
-    k = n / 512.0
-    y, x = np.mgrid[0:n, 0:n]
-    broad = _noise(rng, n, 2, 3) - 0.5
-    sand = _noise(rng, n, 32, 2) - 0.5
-    sweep = np.sin(2.0 * np.pi * (2.0 * x + y) / n + 2.0 * _noise(rng, n, 2, 2))
-    v = 0.905 + 0.05 * s["mottle"] * broad + 0.035 * s["grain"] * sand
-    v += 0.010 * s["grain"] * sweep
-    v += 0.010 * rng.normal(0.0, 1.0, (n, n))
-    v -= 0.06 * s["stain"] * _stains(rng, n, 4, 3, radius=6 * k)
-    return v
+    """Render of 3 m, flatter and finer than the lime wash: the sweeps of a wooden float, sand, what the rain has washed
+    down. As even as the lime wash, so a long front shows no pattern."""
+    px, shape = n / 3.0, (n, n)
+    sweeps = _brushed(rng, shape, px, 0.20, (0.35, 0.7), (0.12, 0.22), lambda r: r.uniform(0.0, np.pi))
+    rain = _hills(rng, shape, 0.11 * px, 0.22)
+    v = s["mottle"] * (0.011 * sweeps + 0.009 * _hills(rng, shape, 0.2 * px)) - 0.012 * s["stain"] * np.maximum(rain, 0.0)
+    v += s["grain"] * (0.007 * _relief(0.5 * sweeps + _hills(rng, shape, 0.012 * px)) + 0.012 * rng.normal(0.0, 1.0, shape))
+    v = _even(v, 0.18 * px, 0.7)
+    return 0.902 + v - v.mean()
 
 
 def _render_cream(rng, n: int, s: dict) -> np.ndarray:
@@ -435,44 +446,87 @@ def _render_cream(rng, n: int, s: dict) -> np.ndarray:
     return v + s["band"] * profile[:, None]
 
 
+def _bond(rng, rows: int, cols: int) -> np.ndarray:
+    """(rows, cols) places of the upright joints of each course, in mean block lengths: blocks of uneven length, and no
+    joint close above one of the course below it (the last course lies on the first of the next repeat)."""
+    out = []
+    for r in range(rows):
+        beside = out[-1:] + (out[:1] if r == rows - 1 else [])
+        best, room = None, -1.0
+        for _ in range(40):
+            size = rng.uniform(0.66, 1.34, cols)
+            at = np.sort((np.cumsum(size) * cols / size.sum() + rng.uniform(0.0, cols)) % cols)
+            gap = min((np.abs((at[:, None] - other + cols / 2) % cols - cols / 2).min() for other in beside), default=1.0)
+            if gap > room:
+                best, room = at, gap
+        out.append(best)
+    return np.array(out)
+
+
+def _blocks(rng, n: int, courses: int, blocks: int, length: float, height: float, rounded: float) -> tuple:
+    """Which block each pixel lies in, and how far inside: (course, block, meters to its edge up to `rounded`). The
+    edges wander a little and the corners are worn round."""
+    y, x = (np.mgrid[0:n, 0:n] + 0.5) / n
+    ragged = lambda: _hills(rng, (n, n), 0.055 / length * n / blocks, finer=((0.25, 0.016 / length * n / blocks),))
+    u = (x * blocks + 0.0055 / length * ragged()) % blocks
+    v = (y * courses + 0.0055 / height * ragged()) % courses
+    course = v.astype(np.int64) % courses
+    joints, block = _bond(rng, courses, blocks), np.zeros((n, n), np.int64)
+    for r in range(courses):
+        here = course == r
+        block[here] = np.searchsorted(joints[r], u[here]) % blocks
+    left, right = joints[course, block - 1], joints[course, block]
+    across = np.minimum((u - left) % blocks, (right - u) % blocks) * length
+    up = np.minimum(v % 1.0, 1.0 - v % 1.0) * height
+    corner = rounded - np.hypot(np.maximum(rounded - across, 0.0), np.maximum(rounded - up, 0.0))
+    return course, block, np.minimum(np.minimum(across, up), corner)
+
+
+def _toned(value: np.ndarray, warmth: np.ndarray, mean: float) -> np.ndarray:
+    """(n, n, 3) colors of `value`, yellower where `warmth` is above 0 and greyer below, each channel with the mean
+    `mean` (as light), so the palette color stays the color of the wall."""
+    out = value[:, :, None] * (1.0 + warmth[:, :, None] * np.array([0.35, 0.0, -0.9]))
+    for c in range(3):
+        for _ in range(4):
+            out[:, :, c] *= (mean / (np.clip(out[:, :, c], 0.0, 1.0) ** 2.2).mean()) ** (1.0 / 2.2)
+    return out
+
+
 def _stone(rng, n: int, s: dict) -> np.ndarray:
-    """Cut ashlar: three blocks across, four rows, staggered, thin recessed joints."""
-    y, x = np.mgrid[0:n, 0:n]
-    rows, cols = 4, 3
-    u = x * cols / n
-    vv = y * rows / n
-    row = np.floor(vv).astype(np.int64) % rows
-    off = np.where(row % 2 == 0, 0.0, 0.5)
-    uu = (u + off) % 1.0
-    col = np.floor(u + off).astype(np.int64) % cols
-    fv = vv % 1.0
-    tone = rng.normal(0.0, 0.060, (rows, cols))[row, col]
-    tilt_u = rng.normal(0.0, 0.030, (rows, cols))[row, col]
-    tilt_v = rng.normal(0.0, 0.030, (rows, cols))[row, col]
-    ju = np.minimum(uu, 1.0 - uu) * (n / cols)       # distance to the joint, in pixels
-    jv = np.minimum(fv, 1.0 - fv) * (n / rows)
-    joint = (ju < 1.2) | (jv < 1.5)
-    face = 0.900 + tone + tilt_u * (uu - 0.5) + tilt_v * (fv - 0.5)
-    # each block is slightly bevelled: its top and left edges catch light, the others sink
-    face += 0.035 * (1.0 - smoothstep(0.0, 0.08, fv)) - 0.045 * smoothstep(0.92, 1.0, fv)
-    face += 0.020 * (1.0 - smoothstep(0.0, 0.06, uu)) - 0.020 * smoothstep(0.94, 1.0, uu)
-    face += 0.08 * s["mottle"] * (_noise(rng, n, 2, 4) - 0.5) * 2.0
-    face += 0.06 * s["grain"] * (_noise(rng, n, 24, 3) - 0.5) * 2.0
-    face += 0.018 * rng.normal(0.0, 1.0, (n, n))
-    face -= 0.25 * _blur((rng.random((n, n)) < 0.003).astype(np.float64), 0.8 * n / 512.0)
-    mortar = 0.660 + 0.04 * s["grain"] * rng.normal(0.0, 1.0, (n, n))
-    v = np.where(joint, mortar, face)
-    v -= 0.08 * s["stain"] * _stains(rng, n, 3, 3, radius=5 * n / 512.0)
-    return v
+    """Old cut stone in courses: blocks of uneven length, worn round at the edges, each with its own tone, some still
+    showing the mason's chisel, some eaten by wind and salt; lime and dust in the joints. No part of it is darker than
+    another, so a long wall shows no pattern."""
+    courses, blocks, length, _, rounded = STONE
+    shape, px = (n, n), n / (blocks * length)                                # pixels per meter along the wall
+    course, block, edge = _blocks(rng, n, *STONE)
+    each = lambda: rng.uniform(-1.0, 1.0, (courses, blocks))[course, block]  # no block stands out
+    tone, warmth, wear = each(), each(), 0.5 + 0.5 * each()
+    broken = _islands(rng, shape, 0.03 * px, 0.05, 0.5)                      # corners and edges knocked off
+    joint = 1.0 - smoothstep(0.003, 0.010, edge - 0.012 * broken + 0.002 * _hills(rng, shape, 0.03 * px))
+    worn = smoothstep(0.0, rounded, edge)
+    chisel = _hills(rng, shape, 0.004 * px, 5.0) * (1.0 - wear)
+    eaten = _islands(rng, shape, 0.006 * px, 0.24, 0.5) * smoothstep(0.5, 0.95, wear)
+    lumps = (0.3 + wear) * (1.6 * _hills(rng, shape, 0.05 * px, 1.4) + 0.8 * _hills(rng, shape, 0.015 * px))
+    height = 15.0 * worn + lumps + 0.35 * chisel - 2.6 * eaten - 7.0 * broken * (1.0 - worn)
+    v = 0.024 * s["grain"] * _relief(height) + 0.018 * s["grain"] * rng.normal(0.0, 1.0, shape)
+    v += s["mottle"] * (0.115 * tone + 0.030 * _hills(rng, shape, 0.09 * px, 1.5)) - 0.05 * s["grain"] * eaten
+    v -= s["stain"] * 0.10 * _islands(rng, shape, 0.10 * px, 0.12, 0.8)      # grey weathering
+    v = _even(v, 0.40 * px, 0.35)
+    lime = 0.5 + 0.5 * np.tanh(_hills(rng, shape, 0.16 * px, 2.0))           # what is left of the mortar
+    v = (0.88 + v) * (1.0 - joint * (0.42 - 0.24 * lime))
+    warm = _even(0.075 * warmth + 0.03 * _hills(rng, shape, 0.12 * px, 1.6), 0.40 * px, 0.5) * (1.0 - joint)
+    return _toned(v, s["mottle"] * warm, 0.76)
 
 
 def _concrete(rng, n: int, s: dict) -> np.ndarray:
     """Modern concrete: aggregate, vertical formwork seams, tie holes and rain streaks."""
     k = n / 512.0
     y, x = np.mgrid[0:n, 0:n]
-    v = 0.890 + 0.06 * s["mottle"] * (_noise(rng, n, 2, 3) - 0.5) * 2.0
+    v = 0.06 * s["mottle"] * (_noise(rng, n, 5, 3) - 0.5) * 2.0
     v += 0.045 * s["grain"] * (_noise(rng, n, 64, 2) - 0.5) * 2.0
     v += 0.016 * rng.normal(0.0, 1.0, (n, n))
+    v -= 0.06 * s["stain"] * _stains(rng, n, 7, 3, radius=6 * k)
+    v = 0.880 + _even(v, 0.07 * n, 0.5)                                       # no smudge that would come back every repeat
     seam = (x + 0.5) % (n // 4)
     seam = np.minimum(seam, n // 4 - seam)
     w1, w2 = max(1.4 * k, 1.0), max(1.0 * k, 0.8)
@@ -484,9 +538,7 @@ def _concrete(rng, n: int, s: dict) -> np.ndarray:
             v -= 0.22 * np.exp(-r2 / (2.0 * (2.8 * k) ** 2))
             v += 0.06 * np.exp(-((np.sqrt(r2) - 5.5 * k) ** 2) / (2.0 * (1.4 * k) ** 2))
     streak = np.clip((_line_noise(rng, n, 8, 3) - 0.55) * 3.0, 0.0, 1.0)
-    v -= 0.07 * s["stain"] * streak[:, None]
-    v -= 0.06 * s["stain"] * _stains(rng, n, 4, 3, radius=6 * k)
-    return v
+    return v - 0.07 * s["stain"] * streak[:, None]
 
 
 def _roof_tile(rng, n: int, s: dict) -> np.ndarray:
@@ -520,50 +572,45 @@ def _roof_tile(rng, n: int, s: dict) -> np.ndarray:
 
 
 def _roof_flat(rng, n: int, s: dict) -> np.ndarray:
-    """Flat-roof screed: chalky, patched, with hairline cracks and small stones."""
-    k = n / 512.0
-    v = 0.845 + 0.12 * s["mottle"] * (_noise(rng, n, 2, 4) - 0.5) * 2.0
-    v += 0.06 * s["grain"] * (_noise(rng, n, 18, 3) - 0.5) * 2.0
-    v += 0.016 * rng.normal(0.0, 1.0, (n, n))
-    cracks = _WrapCanvas(n)
-    _cracks(cracks, rng, n, count=max(3, int(14 * k)), steps=(5, 16), value=110, width=2)
-    v -= 0.14 * cracks.mask()
-    light, dark = _pebbles(rng, n, count=int(45 * k), rmin=0.8 * k, rmax=1.8 * k)
-    v += 0.09 * light - 0.08 * dark
-    v -= 0.13 * s["stain"] * _stains(rng, n, 3, 3, radius=6 * k)
-    v += 0.05 * _stains(rng, n, 6, 2, radius=3 * k)          # pale lime repairs
-    return v
+    """A roof terrace of TERRACE meters: lime laid with a broom coat over coat, cracks closed again and again with a
+    brush of fresh lime, and what the rain leaves. As even as the walls: seen from the air no roof shows a pattern."""
+    px, shape = n / TERRACE, (n, n)
+    coat = _brushed(rng, shape, px, 0.34, (0.9, 1.9), (0.22, 0.38), lambda r: r.normal(0.25 * np.pi * r.integers(4), 0.25))
+    cracks, mended = _WrapCanvas(n), _WrapCanvas(n)
+    _cracks(cracks, rng, n, count=26, steps=(8, 26), value=255)
+    _cracks(mended, rng, n, count=11, steps=(10, 28), value=255, width=max(2, round(0.07 * px)))
+    crack = _blur(cracks.mask(), 0.35)
+    lime = _blur(mended.mask(), 0.012 * px) * (0.75 + 0.25 * _hills(rng, shape, 0.04 * px))
+    rain = _islands(rng, shape, 0.13 * px, 0.22, 1.0)
+    lumps = 0.9 * _hills(rng, shape, 0.05 * px) + 0.5 * _hills(rng, shape, 0.018 * px)
+    v = s["mottle"] * (0.015 * coat + 0.016 * _hills(rng, shape, 0.22 * px)) + 0.05 * lime
+    v += s["grain"] * (0.010 * _relief(lumps + 0.4 * coat + 2.0 * lime - 1.5 * crack) + 0.016 * rng.normal(0.0, 1.0, shape))
+    v -= s["stain"] * (0.045 * rain + 0.11 * crack)
+    v = _even(v, 0.3 * px, 0.6)
+    return 0.89 + v - v.mean()
 
 
 def _paving(rng, n: int, s: dict) -> np.ndarray:
-    """Stone paving slabs, four across and four rows, running bond, bevelled and worn."""
-    k = n / 512.0
-    y, x = np.mgrid[0:n, 0:n]
-    rows = cols = 4
-    u = x * cols / n
-    vv = y * rows / n
-    row = np.floor(vv).astype(np.int64) % rows
-    off = np.where(row % 2 == 0, 0.0, 0.5)
-    uu = (u + off) % 1.0
-    col = np.floor(u + off).astype(np.int64) % cols
-    fv = vv % 1.0
-    tone = rng.normal(0.0, 0.060, (rows, cols))[row, col]
-    tilt_u = rng.normal(0.0, 0.020, (rows, cols))[row, col]
-    tilt_v = rng.normal(0.0, 0.020, (rows, cols))[row, col]
-    ju = np.minimum(uu, 1.0 - uu) * (n / cols)
-    jv = np.minimum(fv, 1.0 - fv) * (n / rows)
-    joint = (ju < 1.2) | (jv < 1.5)
-    face = 0.900 + tone + tilt_u * (uu - 0.5) + tilt_v * (fv - 0.5)
-    face += 0.06 * s["mottle"] * (_noise(rng, n, 2, 4) - 0.5) * 2.0
-    face += 0.035 * s["grain"] * (_noise(rng, n, 40, 2) - 0.5) * 2.0
-    face += 0.016 * rng.normal(0.0, 1.0, (n, n))
-    face += 0.035 * (1.0 - smoothstep(0.0, 0.06, fv)) - 0.045 * smoothstep(0.94, 1.0, fv)
-    face += 0.020 * (1.0 - smoothstep(0.0, 0.05, uu)) - 0.020 * smoothstep(0.95, 1.0, uu)
-    mortar = 0.680 + 0.02 * rng.normal(0.0, 1.0, (n, n))
-    v = np.where(joint, mortar, face)
-    v -= 0.10 * s["stain"] * _stains(rng, n, 3, 3, radius=6 * k)
-    v -= 0.14 * _blur((rng.random((n, n)) < 0.003).astype(np.float64), 1.0 * k)
-    return v
+    """Old paving slabs in courses, of uneven length: each has its own tone, feet have worn it smooth and lighter in its
+    middle, dust lies in the joints and along them. As even as the walls: a long lane shows no pattern."""
+    courses, slabs, length, _, rounded = PAVING
+    shape, px = (n, n), n / (slabs * length)
+    course, slab, edge = _blocks(rng, n, *PAVING)
+    each = lambda: rng.uniform(-1.0, 1.0, (courses, slabs))[course, slab]    # no slab stands out
+    tone, warmth, wear = each(), each(), 0.5 + 0.5 * each()
+    broken = _islands(rng, shape, 0.025 * px, 0.04, 0.5)
+    joint = 1.0 - smoothstep(0.002, 0.008, edge - 0.010 * broken + 0.0015 * _hills(rng, shape, 0.03 * px))
+    holes = _islands(rng, shape, 0.007 * px, 0.05, 0.4) * (1.0 - 0.7 * wear)
+    lumps = (1.2 - wear) * (1.2 * _hills(rng, shape, 0.05 * px) + 0.7 * _hills(rng, shape, 0.014 * px))
+    height = 6.0 * smoothstep(0.0, rounded, edge) + lumps - 2.4 * holes
+    v = 0.022 * s["grain"] * _relief(height) + 0.014 * s["grain"] * rng.normal(0.0, 1.0, shape)
+    v += s["mottle"] * (0.105 * tone + 0.026 * _hills(rng, shape, 0.13 * px)) - 0.05 * s["grain"] * holes
+    v -= s["stain"] * 0.07 * _islands(rng, shape, 0.12 * px, 0.12, 0.8)
+    v = _even(v, 0.45 * px, 0.35)
+    dust = 0.5 + 0.5 * np.tanh(_hills(rng, shape, 0.2 * px))
+    v = (0.88 + v) * (1.0 - joint * (0.40 - 0.18 * dust))
+    warm = _even(0.075 * warmth + 0.02 * _hills(rng, shape, 0.15 * px), 0.45 * px, 0.5) * (1.0 - joint)
+    return _toned(v, s["mottle"] * warm, 0.73)
 
 
 def _asphalt(rng, n: int, s: dict) -> np.ndarray:
@@ -579,7 +626,7 @@ def _asphalt(rng, n: int, s: dict) -> np.ndarray:
     cracks = _WrapCanvas(n)
     _cracks(cracks, rng, n, count=max(2, int(7 * k)), steps=(8, 20), value=105, width=2)
     v -= 0.07 * cracks.mask()
-    return v
+    return _calm(v, 0.25)
 
 
 def _earth(rng, n: int, s: dict) -> np.ndarray:
@@ -599,21 +646,22 @@ def _earth(rng, n: int, s: dict) -> np.ndarray:
                      (x + np.cos(angle + 0.2) * length, y + np.sin(angle + 0.2) * length)], 120)
     v += 0.045 * scuffs.mask()
     v -= 0.07 * s["stain"] * _stains(rng, n, 4, 3, radius=6 * k)
-    return v
+    return _calm(v, 0.35)
 
 
 def _sand(rng, n: int, s: dict) -> np.ndarray:
-    """Fine sand: warped wind ripples, mineral grains and a few dark specks."""
-    k = n / 512.0
-    y, x = np.mgrid[0:n, 0:n]
-    warp = (_noise(rng, n, 3, 3) - 0.5) * 2.0
-    ripple = np.sin(2.0 * np.pi * (3.0 * x + y) / n + 2.2 * warp)
-    ripple = np.sign(ripple) * np.abs(ripple) ** 0.6
-    v = 0.920 + 0.11 * s["mottle"] * ripple
-    v += 0.020 * s["grain"] * rng.normal(0.0, 1.0, (n, n))
-    v -= 0.10 * _blur((rng.random((n, n)) < 0.004).astype(np.float64), 0.5 * k)
-    v -= 0.05 * s["stain"] * _stains(rng, n, 4, 2, radius=5 * k)
-    return v
+    """Dry sand: wind ripples a hand apart that bend, fork and fade out, grains, a few dark specks and bits of shell."""
+    k, shape = n / 512.0, (n, n)
+    y, x = np.mgrid[0:n, 0:n] / n
+    bend = 0.55 * _hills(rng, shape, 0.055 * n) + 0.22 * _hills(rng, shape, 0.02 * n)
+    phase = (33.0 * x + 6.0 * y + bend) % 1.0                                 # whole numbers, so that it wraps
+    ripple = np.where(phase < 0.68, phase / 0.68, (1.0 - phase) / 0.32)       # a long slope to the wind, a short one behind
+    blown = 0.25 + 0.75 * _islands(rng, shape, 0.09 * n, 0.55, 1.2)
+    v = 0.055 * s["mottle"] * blown * (_blur(ripple, 0.8 * k) - 0.5) * 2.0
+    v += 0.020 * s["mottle"] * _hills(rng, shape, 0.07 * n) + 0.040 * s["grain"] * rng.normal(0.0, 1.0, shape)
+    v -= 0.14 * s["stain"] * _blur((rng.random(shape) < 0.0010).astype(np.float64), 0.7 * k) * 6.0
+    v += 0.10 * s["stain"] * _blur((rng.random(shape) < 0.0004).astype(np.float64), 0.8 * k) * 6.0
+    return 0.913 + _calm(v - v.mean(), 0.35)
 
 
 def _grass(rng, n: int, s: dict) -> np.ndarray:
@@ -645,57 +693,24 @@ def _grass(rng, n: int, s: dict) -> np.ndarray:
     v += 0.07 * _stains(rng, n, 3, 3, radius=7 * k)  # dry, bare patches
     v += 0.014 * rng.normal(0.0, 1.0, (n, n))
     v -= 0.05 * s["stain"] * _stains(rng, n, 4, 2, radius=4 * k)
-    return v
+    return _calm(v, 0.2)
 
 
 def _rock(rng, n: int, s: dict) -> np.ndarray:
-    """Limestone: irregular wavy strata, rough faces, thin joints, pits and weathering."""
-    k = n / 512.0
-    y, x = np.mgrid[0:n, 0:n]
-    count = max(3, int(8 * k))
-    thick = rng.uniform(0.6, 1.7, count)
-    bounds = np.cumsum(thick / thick.sum() * n)
-    warp = ((_noise(rng, n, 3, 3) - 0.5) * 44.0 * k)
-    faults = np.sort(rng.uniform(0.0, n, max(2, int(4 * k))))
-    throw = rng.normal(0.0, 14.0 * k, len(faults))
-    shift = np.zeros((n, n))
-    for fx, t in zip(faults, throw):
-        shift += t * (x > fx)                    # the beds step up or down across a fault
-    yw = (y + warp + shift) % n
-    band = np.clip(np.searchsorted(bounds, yw), 0, count - 1)
-    tone = rng.normal(0.0, 0.030, count)[band]
-    below = np.where(band > 0, bounds[np.maximum(band - 1, 0)], bounds[-1] - n)
-    above = np.where(band < count, bounds[np.minimum(band, count - 1)], bounds[0] + n)
-    dist = np.minimum(np.abs(yw - below), np.abs(above - yw))
-    seam = np.exp(-(dist / (1.4 * k)) ** 2)
-    v = 0.800 + tone
-    v += 0.13 * s["mottle"] * (_noise(rng, n, 3, 5) - 0.5) * 2.0
-    v += 0.06 * s["mottle"] * (_noise(rng, n, 6, 3) - 0.5) * 2.0
-    v += 0.08 * s["grain"] * (_noise(rng, n, 10, 4) - 0.5) * 2.0
-    v += 0.035 * s["grain"] * (_noise(rng, n, 40, 2) - 0.5) * 2.0
-    v -= 0.16 * seam
-    faults_canvas = _WrapCanvas(n)
-    for fx in faults:
-        ys = np.arange(0.0, n + 1.0, 4.0 * k)
-        phase = rng.uniform(0.0, 2.0 * np.pi)
-        xs = fx + 1.6 * k * np.sin(2.0 * np.pi * 2.0 * ys / n + phase)
-        faults_canvas.line(list(zip(xs, ys)), 80, width=int(rng.integers(1, 3)))
-    v -= 0.14 * faults_canvas.mask()
-    joints = _WrapCanvas(n)
-    for _ in range(max(2, int(5 * k))):
-        x0 = rng.uniform(0.0, n)
-        wave = rng.integers(1, 3)
-        phase = rng.uniform(0.0, 2.0 * np.pi)
-        ys = np.arange(0.0, n + 1.0, 5.0 * k)
-        xs = x0 + rng.uniform(4.0, 10.0) * k * np.sin(2.0 * np.pi * wave * ys / n + phase)
-        joints.line(list(zip(xs, ys)), int(rng.uniform(70, 120)), width=int(rng.integers(2, 4)))
-    _cracks(joints, rng, n, count=max(2, int(5 * k)), steps=(5, 12), value=100, width=2)
-    v -= 0.16 * joints.mask()
-    v -= 0.16 * _blur((rng.random((n, n)) < 0.003).astype(np.float64), 0.9 * k)
-    v += 0.018 * rng.normal(0.0, 1.0, (n, n))
-    v += 0.06 * s["stain"] * _stains(rng, n, 5, 3, radius=5 * k)
-    v -= 0.06 * s["stain"] * _stains(rng, n, 3, 3, radius=9 * k)
-    return v
+    """Weathered limestone: ledges and hollows, smaller and smaller, with the light from above; splits that run a little
+    way and end, pits, pale and rusty patches."""
+    shape = (n, n)
+    crag = _hills(rng, shape, 0.026 * n, 2.0, ((0.8, 0.011 * n), (0.55, 0.0045 * n), (0.3, 0.002 * n)))
+    split = np.abs(_hills(rng, shape, 0.04 * n, 1.6, ((0.3, 0.010 * n), (0.12, 0.004 * n))))
+    crack = (1.0 - smoothstep(0.0, 0.055, split)) * _islands(rng, shape, 0.05 * n, 0.45, 0.6)
+    pits = _islands(rng, shape, 0.004 * n, 0.07, 0.5)
+    height = 1.0 * crag + 0.35 * np.abs(crag) - 1.1 * crack - 0.5 * pits
+    v = 0.115 * s["grain"] * _relief(height) + 0.020 * s["grain"] * rng.normal(0.0, 1.0, shape)
+    v += 0.045 * s["mottle"] * crag - 0.16 * crack - 0.07 * pits
+    v -= 0.10 * s["stain"] * _islands(rng, shape, 0.03 * n, 0.14, 0.8)
+    v = _even(v, 0.06 * n, 0.45)
+    warm = _even(0.05 * _hills(rng, shape, 0.03 * n, 1.8), 0.06 * n, 0.6)
+    return _toned(0.80 + v, s["mottle"] * warm, 0.60)
 
 
 def _scrub(rng, n: int, s: dict) -> np.ndarray:
@@ -719,7 +734,7 @@ def _scrub(rng, n: int, s: dict) -> np.ndarray:
     v += 0.07 * light.mask()
     v -= 0.04 * _blur(dark.mask(), 1.4 * k)
     v -= 0.05 * s["stain"] * _stains(rng, n, 4, 3, radius=5 * k)
-    return v
+    return _calm(v, 0.3)
 
 
 def _ballast(rng, n: int, s: dict) -> np.ndarray:
@@ -878,26 +893,6 @@ _MAKERS = {
 
 # --- provider ---------------------------------------------------------------------
 
-def _mineral(rng, value, strength, courses):
-    """Faint mineral veins, flaked edges and open pores. Every layer wraps at the seams."""
-    n = len(value)
-    warp = _noise(rng, n, 5, 4) - 0.5
-    fleck = _noise(rng, n, 45, 3) - 0.5
-    pits = _blur((rng.random((n, n)) < 0.015).astype(float), n / 680)
-    if courses:
-        y, x = np.mgrid[:n, :n] / n
-        joint = np.minimum(np.abs((x * courses + np.floor(y * 4) / 2 + 0.5) % 1 - 0.5),
-                           np.abs((y * 4 + 0.5) % 1 - 0.5))
-        lip = np.exp(-((joint - 0.022 + fleck * 0.014) / 0.014) ** 2)
-        chip = smoothstep(0.12, 0.28, fleck) * (1 - smoothstep(0.01, 0.052, joint))
-        line = np.abs(np.sin(math.pi * (y * 10 + x * 2 + warp * 2 + fleck * 0.11)))
-        veins = np.exp(-(line / 0.27) ** 2) * smoothstep(-0.1, 0.3, warp)
-        surface = 0.087 * lip - 0.18 * chip - 0.073 * veins
-    else:
-        surface = 0.06 * smoothstep(0.04, 0.25, warp + 0.22 * fleck)
-    return value + strength * (surface + warp * 0.18 + fleck * 0.16 - 0.43 * pits)
-
-
 @lru_cache(maxsize=2)
 def _under(name: str, seed: int, size: int, grain: float, mottle: float, stain: float) -> np.ndarray:
     """The values of an image others are painted over (`OVER`), kept so that a build makes them once."""
@@ -920,9 +915,6 @@ def texture(name: str, seed: int, spec: dict | None = None) -> Image.Image:
         value = _under(name, seed, size, values["grain"], values["mottle"], values["stain"])
     else:
         value = _MAKERS[name](stream(seed, "texture", name), size, values)
-    if values.get("mineral"):
-        strength, courses = values["mineral"], values.get("blocks", 0)
-        value = _mineral(stream(seed, "texture", name, "mineral"), value, strength, courses)
     value = np.clip(value, 0.0, 1.0)
     if value.ndim == 2:
         value = np.repeat(value[:, :, None], 3, axis=2)
