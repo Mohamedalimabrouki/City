@@ -147,6 +147,7 @@ class Crowd:
         self._mosque = None
         self._walk_mesh: dict = {}               # walk -> its drawn triangles (as mesh/tile.walk_meshes drapes them)
         self._characters = None                  # the people of Tounes Rush (city/characters.py, lazy)
+        self._neighbors = None                   # ... and those at their windows and balconies (city/neighbors.py)
         self.walk_step = float(style.get("streets", {}).get("walk_step", 15.0))
 
     def chance(self, base: float) -> float:
@@ -174,7 +175,8 @@ class Crowd:
         budget = None if tile_bytes is None else float(self.cfg["bytes_share"]) * tile_bytes
         people = self._place(self._cast(mine, budget), near)
         others = [cd for cd in cands if not (x0 <= cd.x < x1 and y0 <= cd.y < y1)]
-        return people + self.characters().placements(tile, near, people, others, tile_bytes)
+        people += self.characters().placements(tile, near, people, others, tile_bytes)
+        return people + self.neighbors().placements(tile, placed, centers, near, people, tile_bytes)
 
     def characters(self):
         """The street people of Tounes Rush, after everybody else (27 December): built once, lazily."""
@@ -182,6 +184,13 @@ class Crowd:
             from .characters import Characters       # it builds on this module
             self._characters = Characters(self)
         return self._characters
+
+    def neighbors(self):
+        """The people at home, at their windows and balconies (27 December): built once, lazily."""
+        if self._neighbors is None:
+            from .neighbors import Neighbors         # it builds on this module
+            self._neighbors = Neighbors(self)
+        return self._neighbors
 
     # --- what the neighbours own ----------------------------------------------------------------
     def _halo(self, tile, region, centers: np.ndarray) -> list:

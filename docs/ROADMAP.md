@@ -126,7 +126,7 @@ finishes, tunable numbers go in the style pack, and the task is ticked here when
 - [ ] 109 L6 City rhythms
 - [ ] 110 CP10 Checkpoint: hero people and city life
 - [ ] 111 K4 Hero trees and palms
-- [ ] 112 K5 Hero vehicles
+- [ ] 112 K5 Hero vehicles (27 December: the cars are remodeled, seven types; left: moped, handcart, lamps at night, turning wheels, Ali's close look)
 - [ ] 113 L7 Traffic
 - [ ] 114 K6 Facade pieces
 - [ ] 115 K7 Souk and café pieces

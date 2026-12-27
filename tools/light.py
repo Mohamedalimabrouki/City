@@ -8,7 +8,7 @@ priority, adds up the memory of the command and of all it starts, and stops them
 has less than 12 percent free. At the end it prints the peak. Commands with workers: give one (`build --workers 1`).
 
 A small job (`--max` of 0.6 or less, for example a picture with `tools/look.py`) does not wait for a heavy one: three small
-ones may run beside it. A job of at most 1.5 GB waits for the game's session only when less than half of the memory is free.
+ones may run beside it. The game's session does not hold up a job that would still leave 40 percent of the memory free.
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ LOCK = HOME / "output" / ".heavy"
 SMALL, SLOTS = 0.6, [HOME / "output" / f".small{k}" for k in (1, 2, 3)]
 GAME = Path.home() / "Desktop/Tounes Rush Opus/Workshop/.heavy"       # the game's session: look only, never touch
 LEAST = 12                                                            # percent free: below this nothing heavy may go on
+SPARE = 40                                                            # percent left free: then the game need not be waited for
 
 
 def free_percent() -> int:
@@ -60,7 +61,8 @@ def held(lock: Path) -> bool:
 
 def busy(locks: list, most: float) -> str:
     """Who runs now, so that this job of at most `most` GB must wait, or nothing."""
-    if locks == [LOCK] and GAME.exists() and (most > 1.5 or free_percent() < 50):
+    share = 100 * most * 1e9 / (os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
+    if locks == [LOCK] and GAME.exists() and free_percent() - share < SPARE:
         return "the game's session"
     return "another job of the City" if all(held(lock) for lock in locks) else ""
 

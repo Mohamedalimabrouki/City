@@ -1,16 +1,17 @@
-"""Parked cars (prompt 25): the small cars, vans, louages and yellow taxis of a Tunisian street.
+"""Parked cars (prompt 25): the small cars, vans, louages, yellow taxis and pickups of a Tunisian street.
 
 Generator axes as in mesh/props.py, with the car's length along x (its nose toward +x), its width
-along y and z up; the origin is on the ground under the middle of the car. Each body is a side
-profile drawn across the car's width: a lower body (bumpers, bonnet, wheel arches, boot) and a
-narrower cabin on top of it (windscreen, roof, rear window), with flush dark glass on its sides,
-octagonal wheels, lamps, a grille and mirrors: about 200-260 triangles.
+along y and z up; the origin is on the ground under the middle of the car. With a
+`[dressing.vehicles.shapes]` table the cars are modeled by mesh/car_models.py. Without it each body is
+the plain one below: a side profile drawn across the car's width, a lower body (bumpers, bonnet, wheel
+arches, boot) under a narrower cabin (windscreen, roof, rear window), with flush dark glass, octagonal
+wheels, lamps, a grille and mirrors (about 150-180 triangles; no pickups).
 
 Instancing cannot recolor a piece, so every body color is its own kit piece (`car_<type>_<i>`).
 The color pieces of one type share the same part dicts for every material: a tile writes the
 geometry once (`write_glb` reuses the accessors of a part seen before) and only adds a material
-per color. The yellow taxi is the sedan body with a roof sign. A louage may carry a roof rack
-with luggage, drawn on the piece's own stream `stream(seed, "piece", name)`.
+per color. Some louages carry a roof rack with luggage and some pickups crates, drawn on each
+piece's own stream `stream(seed, "piece", name)`.
 """
 from __future__ import annotations
 
@@ -19,10 +20,11 @@ from shapely.geometry import Polygon, box
 
 from ..rng import stream
 from .builder import MeshBuilder, triangulate
+from .car_models import BODY, STRIPE, shapes   # BODY, STRIPE: stand-ins for each piece's body and stripe colors
 from .props import _faces, _orient
 
-BODY, STRIPE = "BODY", "STRIPE"     # stand-ins, renamed to each piece's body and stripe colors
-TYPES = ("hatch", "sedan", "van", "louage", "taxi")
+TYPES = ("hatch", "sedan", "van", "louage", "taxi", "pickup", "bache")
+LOADS = {"louage": "louage_rack", "pickup": "pickup_load"}   # the share of a type's pieces that carry something
 
 # Side profiles (x, z) counter-clockwise from the rear bumper's foot, with the material of the edge
 # that starts at each point (None: an underside nobody sees). Arches are cut in later.
@@ -66,20 +68,32 @@ def vehicle_pieces(seed: int, cfg: dict | None) -> dict:
     """{piece name: glTF parts} for every vehicle type and body color in `[dressing.vehicles]`; empty without it."""
     if not cfg:
         return {}
-    shared = {kind: _parts(_shape(spec)) for kind, spec in _SPECS.items()}
-    shared["taxi"] = {**shared["sedan"], **_parts(_taxi_sign())}
-    rack = _parts(_rack(_SPECS["louage"]))
+    shared, loaded = _shapes(cfg)
     out = {}
     for kind in TYPES:
+        if kind not in shared:
+            continue
         stripes = cfg.get(kind + "_stripe", [])
         for i, color in enumerate(cfg.get(kind, [])):
             name = f"car_{kind}_{i}"
             names = {BODY: str(color), STRIPE: str(stripes[i % len(stripes)]) if stripes else str(color)}
-            parts = {names.get(m, m): part for m, part in shared[kind].items()}
-            if kind == "louage" and stream(seed, "piece", name).random() < float(cfg.get("louage_rack", 0.0)):
-                parts.update(rack)
-            out[name] = parts
+            parts = shared[kind]
+            if kind in loaded and stream(seed, "piece", name).random() < float(cfg.get(LOADS[kind], 0.0)):
+                parts = loaded[kind]
+            out[name] = {names.get(m, m): part for m, part in parts.items()}
     return out
+
+
+def _shapes(cfg: dict) -> tuple:
+    """({type: parts}, {type: parts with its load}): modeled from the `shapes` table, else the plain ones. A
+    load has materials of its own, so the body under it stays the shared arrays."""
+    if cfg.get("shapes"):
+        cars, loads = shapes(cfg["shapes"])
+        shared = {kind: _parts(mb) for kind, mb in cars.items()}
+        return shared, {kind: {**shared[kind], **_parts(mb)} for kind, mb in loads.items()}
+    shared = {kind: _parts(_shape(spec)) for kind, spec in _SPECS.items()}
+    shared["taxi"] = {**shared["sedan"], **_parts(_taxi_sign())}
+    return shared, {"louage": {**shared["louage"], **_parts(_rack(_SPECS["louage"]))}}
 
 
 def _parts(mb: MeshBuilder) -> dict:

@@ -124,7 +124,9 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/mesh/people.py` | people (prompt 28): low-poly figures, one piece per outfit, pose and color scheme from `[dressing.people]` |
 | `citygen/city/crowd.py` | people in the streets (prompt 29): who walks, stands and sits where, per tile, from `[people]` |
 | `citygen/city/characters.py` | characters (27 December): the street people of Ali's game Tounes Rush, after everybody else, from `[people.characters]` |
-| `citygen/mesh/vehicles.py` | parked cars (prompt 25): hatchback, sedan, van, louage, yellow taxi; one piece per body color, sharing their part arrays |
+| `citygen/city/neighbors.py` | neighbours at home (27 December): the window people of Tounes Rush at open windows and on balconies, after all people, from `[people.neighbors]` |
+| `citygen/mesh/vehicles.py` | parked cars (prompt 25): hatchback, sedan, van, louage, yellow taxi, pickup, bache; one piece per body color, sharing their part arrays |
+| `citygen/mesh/car_models.py` | the cars' shapes from `[dressing.vehicles.shapes]`: lofted bodies with round arches, glass house, wheels, lamps, taxi sign, roof rack, pickup bed, canvas cover (without the table, the plain shapes of `vehicles.py`) |
 | `citygen/mesh/trees.py` | broadleaf, olive and citrus crowns (jittered clumps, 3 variants each; citrus with oranges) from `[dressing.trees]` |
 | `citygen/mesh/climbers.py` | bougainvillea curtains (2 variants, 250 triangles each) from `[dressing.climber]` |
 | `citygen/kit.py` | `Kit`: procedural pieces plus kits from `kits/<name>/` |
@@ -1050,6 +1052,15 @@ shaders (which ignore the image and the tint) and takes their palette color from
   (`<name>` and `<name>_b`), category `character`, at the game's own size, corners welded and stored in 16 bits like the
   tiles. Left out: the tuba player and the drummer (instruments), the sunburnt tourist (a joke about skin), the boy with
   the flag (his flag does not come out, and it is a real country's). Placed by `city/characters.py` (6b, "Characters").
+- **Tounes Rush kit 5** (`kits/tounes5`, same tool, game version 22): 18 pieces of the game's people at the windows,
+  category `neighbor`, each posed once by its recipe in `tools/tounes_kit.py` (`POSES`; arms bend at the elbow, `Folk`):
+  11 for balconies (grandmother with jasmine, grandfather with radio, man pouring tea, aunt with couscous, lady with a
+  bird cage, woman with a rug over the rail, painter with a portrait, twins, girl blowing bubbles, child behind the
+  washing, newlyweds) and 7 cut at a sill (`_window`: five of them without their big things, and three cats). Real size:
+  grown-ups 0.86 of the game's, about 1.7 m; children 0.8-0.86. A balcony piece stands on its floor with its origin at
+  the rail's inner face, a window piece on the sill in front of the glass (`Sill`: the chest leans out, nothing hangs
+  below the sill but the cats' tails; arms and leaves never cross). Left out: the drummer (an instrument) and the boy
+  with the flag (a real country's); nobody else mocks anybody's skin, body, age, job or faith.
 - **Shared pieces** (27 December, `tools/shared_assets.py game PLAY.html | city | catalogue | sheet WORDS OUT.png`): writes
   every 3D piece of the game (`tools/tounes_export.mjs`) and of this city as .glb into `~/Desktop/Shared Assets`, outside
   git, with a picture of each (`tools/shared_pictures.mjs`), `catalogue.json` and the page `Catalogue.html`. One format:
@@ -1215,13 +1226,21 @@ shaders (which ignore the image and the tint) and takes their palette color from
   (`trunk_clear`); each run is filled by pieces of at most `piece_max` m, stretched along x
   (`Placement.stretch`). Full capital: 2,900 gardens (98 ha), 31,100 hedge pieces, 192 km of hedge.
   The map paints villa lots `GARDEN_RGB` and citrus trees orange.
-- **Parked cars and taxis** (prompt 25, `mesh/vehicles.py`, `city/parking.py`, `[dressing.vehicles]`,
-  `[dressing.parking]`): pieces `car_<type>_<i>` (category `vehicle`, so no lit twins) for `hatch`,
-  `sedan`, `van`, `louage` (white minibus with a red, blue or yellow stripe; a roof rack with luggage on
-  some, `stream(seed, "piece", name)`) and `taxi` (the sedan body in yellow with a white roof sign), four
-  body colors each from the style. Each is a side profile drawn across the width (bumpers, bonnet,
-  arches, boot or hatch) under a narrower cabin with flush `glass_dark`, octagonal tyres, lamps, grille,
-  mirrors and a sill strip: 152-164 triangles (184 with a rack), no UVs; the color pieces of a type share every part
+- **Parked cars and taxis** (prompt 25, `mesh/vehicles.py`, `mesh/car_models.py`, `city/parking.py`,
+  `[dressing.vehicles]`, `[dressing.parking]`): pieces `car_<type>_<i>` (category `vehicle`, so no lit twins) for
+  `hatch`, `sedan`, `taxi` (the sedan in yellow with a TAXI roof sign and a number panel on the front doors),
+  `van` (small high van, sliding door, two rear doors), `louage` (white minibus with a red, blue or yellow
+  stripe), `pickup` (one-ton pickup, open bed, spare wheel) and `bache` (old pickup with a canvas cover over
+  hoops and round lamps), four body colors each from the style; some louages carry a roof rack with luggage
+  (`louage_rack`) and some pickups crates of oranges (`pickup_load`), each drawn on the piece's own
+  `stream(seed, "piece", name)`. With `[dressing.vehicles.shapes]` (one sub-table per type; `like` takes
+  another type's numbers first) `car_models` lofts each body along x (on each side the bottom line rising
+  round the arches, the shoulder line and the belt), rounded nose and tail, crowned bonnet and boot, a glass
+  house with pillars and curved windscreen and roof, wheels filling their arches with hubcaps, lamps, grille,
+  number plates, door lines, handles, mirrors and wipers, each corner with its own normal: 800-950 triangles
+  (about 1,030 for a louage with its rack), at most 1,400 corners, no UVs; `length` and `mirrors` keep each type's plan box,
+  so parking does not move. Without the table each car is a side profile drawn across the width under a
+  narrower cabin (152-184 triangles; no pickups or baches). The color pieces of a type share every part
   array, so a tile writes each type's geometry once. Rows: a street of `kinds` parks on both sides
   when its carriageway (width minus the widest sidewalk of each side) holds 2 rows + 2 lanes (`row`
   2.4, `lane` 3.0), on the wider sidewalk's side when it holds 1 + 1, else not; a boulevard along the
@@ -1355,6 +1374,18 @@ shaders (which ignore the image and the tint) and takes their palette color from
   tables (`cafe`), tries `tries` positions round each and keeps the nearest that passes the crowd's own checks (floor,
   walls, pieces), `clear` m from people and `door` m from doors, wholly inside the tile. The meshes may add `bytes_share`
   to a tile (at least `least`); one person wears one coat in a tile. Quick capital: 215 characters, 29 different people, tiles +9.9%.
+- **Neighbours** (27 December, `city/neighbors.py`, `[people.neighbors]`): the people of kit `tounes5` at home. A spot is
+  a window with open shutters and no grille (`window_shutter_*`, `tounes/window_shutter_*`), or `balcony_iron`,
+  `balcony_iron_long` or `balcony_slab`, upstairs (the floor or sill at least 3/4 of a storey above the building's ground)
+  and `heights` m above a street or walk straight out of its wall within `sight` m. Each spot decides on its own stream
+  `rng("neighbor", "spot", x, y, z)`: `chance` by kind of spot and district, who from the kind's `cast`, where along a
+  balcony (`along`), and a turn. One gives way to an earlier one within `spread` m, and to the same person within `apart`
+  m or on the same building; the `lively` ones stay `lively_reach` m from mosques and the cathedral, only the `quiet`
+  ones within `quiet_reach` m of a shrine or a cemetery. A tile reads its own spots off what it draws and dresses the walls
+  of the buildings `apart` m beyond its edges, so tiles agree. Where each goes is measured on the piece (the sill and the
+  glass, or the floor and the rail's inner face); it is left out when another piece but the spot's own, another building,
+  a line over the lane or washing under the window is in its box, or when the tile's `bytes_share` is used up (`least`
+  different ones always fit). The step comes after all people and draws on no other stream.
 - **Covered souks** (prompt 31, `city/covered.py`, `mesh/vaults.py`, `[covered_souk]`): souks of the listed
   `trades` (Attarine, Chaouachia, Kmach) and the city's `longest` souk street are roofed. `Covers` (one
   per city, built by `TileContext` and handed to the dresser; a dresser alone builds the same one) works the stretches out from the plan and the ground, nothing is

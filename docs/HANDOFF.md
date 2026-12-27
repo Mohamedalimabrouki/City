@@ -443,6 +443,18 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
   stands wholly inside its own tile. Who gets the bytes matters more than how many: with first come, first served the makers
   were missing in their own souk; now a trade comes first, then gates and the sea, then the streets. Look at who stands by
   a mosque, a cathedral or a cemetery: a girl with a balloon was fine, a dancer was not.
+- **Test beside helpers who still write** (27 December): `git archive HEAD | tar -x -C COPY`, copy the finished files over it, build and
+  test there with the project's `.venv/bin/python`. Nobody's half-written file disturbs the result, and what was tested is exactly
+  what goes into the commit. Before `git add`, read the diff of the shared files (`SPEC.md`, `maghreb.toml`, `test_citygen.py`):
+  a helper may have written into them since.
+- **A pipe hides a failure**: `tools/light.py ... | tail` ends with code 0 even when the guard stopped the job. Write
+  `set -o pipefail` first and read the last line: "stopped, it passed 1.5 GB" is no pass.
+- **A new step meets tiles without houses** (the harbor, fields): shapely's `points([])` raises. Return early on an empty list, and
+  run the harbor tests with it.
+- **The contact shading needs a thickness that fits the place**: `thickness` says how deep everything is taken to be. 2 m in the
+  street shades a wall a whole step behind somebody; 0.42 m is a person. From the air it is a house (2 to 6 m).
+- **Neighbors at home** measure the window or the balcony piece itself (sill, glass, rail) instead of a table of numbers, so
+  a new balcony model needs no new numbers; decide who gives way on the candidates alone, then two tiles agree.
 - **Shared Assets** (`~/Desktop/Shared Assets`, 27 December): the 3D pieces of both projects as .glb with a picture of each.
   Look there first when a piece is missing (`catalogue.json`, `shared_assets.py sheet "words" out.png`). An `<img>` with width
   and height attributes needs `height: auto` in the CSS, or `aspect-ratio` does nothing. A page opened from a folder may have

@@ -2358,20 +2358,37 @@ def test_villa_gardens_hedges_and_fruit_trees(world, villas):
 # --- parked cars and taxis (prompt 25) -------------------------------------------------------------
 
 def test_vehicle_pieces_are_low_poly_colored_and_never_lit(world, built_tile):
+    from citygen.mesh.vehicles import vehicle_pieces
     tc = built_tile[0]
     cfg = world.style["dressing"]["vehicles"]
-    for kind in ("hatch", "sedan", "van", "louage", "taxi"):
+    most = {"hatch": 900, "sedan": 900, "taxi": 900, "van": 900, "louage": 1100, "pickup": 1100, "bache": 1100}
+    plain = vehicle_pieces(world.seed, {k: v for k, v in cfg.items() if k != "shapes"})   # no shapes: old boxes
+    assert {n.rsplit("_", 1)[0] for n in plain} == {f"car_{k}" for k in ("hatch", "sedan", "van", "louage", "taxi")}
+    loaded = vehicle_pieces(world.seed, {**cfg, "louage_rack": 1.0, "pickup_load": 1.0})  # every load carried
+    assert {"iron", "car_wood"} <= set(loaded["car_louage_0"].keys() | loaded["car_pickup_0"].keys())
+    for kind, limit in most.items():
         names = [f"car_{kind}_{i}" for i in range(len(cfg[kind]))]
         assert len(names) == 4
         bodies = set()
         for name in names:
             pc = tc.kit.pieces[name]
-            assert pc.category == "vehicle" and 150 <= pc.triangles <= 350, (name, pc.triangles)
-            assert "glass_dark" in pc.parts and name + "_lit" not in tc.kit.pieces
-            assert pc.bounds[0][1] >= 0.0 and pc.bounds[0][1] < 0.05      # wheels on the ground
+            for parts in (pc.parts, loaded[name]):
+                triangles = sum(len(p["idx"]) // 3 for p in parts.values())
+                corners = sum(len(p["pos"]) for p in parts.values())
+                assert 600 <= triangles <= limit and corners <= 1500, (name, triangles, corners)
+                assert set(parts) <= set(world.style["palette"]), name
+            assert pc.category == "vehicle" and "glass_dark" in pc.parts and name + "_lit" not in tc.kit.pieces
+            assert 0.0 <= pc.bounds[0][1] < 0.05      # wheels on the ground
             bodies |= set(pc.parts) & set(cfg[kind])
-            shared = {m: id(p) for m, p in tc.kit.pieces[names[0]].parts.items()}
-            assert {id(p) for p in pc.parts.values()} >= {i for m, i in shared.items() if m == "glass_dark"}
+            assert pc.parts["glass_dark"] is tc.kit.pieces[names[0]].parts["glass_dark"]   # colors share arrays
+            for mat, p in loaded[name].items():       # every face is wound toward its normals
+                tri = p["idx"].reshape(-1, 3)
+                a, b, c = (p["pos"][tri[:, k]] for k in range(3))
+                assert (np.sum(np.cross(b - a, c - a) * p["nrm"][tri].sum(axis=1), axis=1) > 0).all(), (name, mat)
+            if name in plain:                          # parking counts on the old plan box: it did not change
+                old = np.concatenate([p["pos"] for p in plain[name].values()])
+                assert np.allclose(pc.bounds[0][[0, 2]], old.min(axis=0)[[0, 2]], atol=2e-3), name
+                assert np.allclose(pc.bounds[1][[0, 2]], old.max(axis=0)[[0, 2]], atol=2e-3), name
         assert len(bodies) >= (1 if kind == "louage" else 4)        # four body colors (a louage: four stripes)
     assert "taxi_sign" in tc.kit.pieces["car_taxi_0"].parts
     assert any(m.startswith("stripe_") for m in tc.kit.pieces["car_louage_0"].parts)
@@ -7389,3 +7406,108 @@ def test_characters_stand_free_and_move_nobody(world, plan, built_mesh):
     plain.cfg = {**plain.cfg, "characters": {}}
     full, bare = crowd.people(part, placed, centers), plain.people(part, placed, centers)
     assert len(bare) > 20 and [p for p in full if kind(p) != "character"] == bare and len(full) > len(bare)
+
+
+def _corners(kit, p) -> np.ndarray:
+    """The triangle corners of a placed kit piece (n, 3): x east, y north, z up."""
+    pos = np.concatenate([q["pos"][q["idx"]] for q in kit.pieces[p.piece].parts.values()])
+    x, y, z = pos[:, 0] * p.scale * p.stretch, pos[:, 1] * p.scale, pos[:, 2] * p.scale
+    c, s = math.cos(p.yaw), math.sin(p.yaw)
+    return np.stack([p.x + c * x + s * z, p.y + s * x - c * z, p.z + y], 1)
+
+
+def _fits_the_spot(kit, p, q, y: float, z: float) -> bool:
+    """Is neighbour p, placed on spot piece q with its sill or floor at y and its depth at z (q's axes: along the wall,
+    up, -out to the street), through neither q's glass nor its leaves, rail, sides, door, flower box or gas bottle?"""
+    v = _corners(kit, p) - (q.x, q.y, q.z)
+    c, s = math.cos(q.yaw), math.sin(q.yaw)
+    v = np.stack([v[:, 0] * c + v[:, 1] * s, v[:, 2], v[:, 0] * s - v[:, 1] * c], 1)
+    parts = kit.pieces[q.piece].parts
+    if p.piece.endswith("_window"):
+        pane = kit.pieces.get(q.piece.removesuffix("_lit") + "_pane_lit")
+        glass = pane.bounds[0][2] if pane else min(a["pos"][:, 2].min() for n, a in parts.items() if n[:5] == "glass")
+        own = np.concatenate([a["pos"] for a in parts.values()])
+        leaf = own[(own[:, 2] < glass - 0.02) & (own[:, 1] > 0.3) & (own[:, 1] < 0.8)]      # the open leaves
+        beside = (np.abs(v[:, 0]) > np.abs(leaf[:, 0]).min() + 5e-3) & (v[:, 1] > 0.02)
+        under = v[v[:, 1] < y - 1e-3]                                   # only a cat's tail hangs below the sill
+        return bool(v[:, 2].max() <= glass + 1e-3 and (v[beside, 2] <= leaf[:, 2].min() + 1e-3).all()
+                    and (not len(under) or p.piece == "tounes5/cats_window" and under[:, 2].max() < -5e-3))
+    iron = parts["iron"]["pos"] * (q.stretch, 1.0, 1.0)
+    front, top = iron[:, 2].min(), iron[:, 1].max()
+    middle = (front + z) / 2                                            # halfway through the rail
+    tri = v.reshape(-1, 3, 3)
+    low = tri[tri[:, :, 1].max(1) < top - 0.04]
+    through = (low[:, :, 2].min(1) < middle) & (low[:, :, 2].max(1) > middle)
+    beyond = v[(v[:, 1] < top - 0.04) & (v[:, 2] < front - 1e-3)]       # out past the rail: only cloth that hangs
+    inside = v[(v[:, 1] < top - 0.04) & (v[:, 2] > middle)]
+    in_goods = any(np.all((v > parts[g]["pos"].min(0) + 0.01) & (v < parts[g]["pos"].max(0) - 0.01), axis=1).any()
+                   for g in ("terracotta", "geranium_leaf", "geranium_red", "cloth_denim") if g in parts)
+    return bool(not through.any() and not in_goods and v[:, 2].max() < -0.1
+                and (not len(beyond) or p.piece.split("/")[1] in ("rug_woman", "washing_child"))
+                and np.abs(inside[:, 0]).max() <= np.abs(iron[:, 0]).max())
+
+
+def test_neighbors_at_home_fit_their_spots_and_move_nobody(world, plan, built_mesh):
+    """Kit tounes5: the window people of Tounes Rush at home, upstairs, on a sill or behind a rail, through neither
+    rail, glass, shutter nor wall, apart from each other; and nobody else moves."""
+    from pathlib import Path
+    from citygen.city.characters import PRAYER
+    from citygen.city.crowd import Crowd
+    from citygen.city.dressing import Placement, building_highs
+    from citygen.city.neighbors import spot_kind
+    tc, i, j, _, placements = built_mesh
+    kit, dresser, centers = tc.kit, tc.cities[0][4], tc.cities[0][1]
+    crowd, cfg = dresser.crowd(), world.style["people"]["neighbors"]
+    made = json.loads((Path(__file__).parents[1] / "kits/tounes5/manifest.json").read_text())["pieces"]
+    assert len(made) == 18 and not {s["source"] for s in made.values()} & {"window drum", "window flagboy"}
+    # every piece of every cast fits every kind of spot it may get, at every place along it
+    spot_names = {"window": ("window_shutter_blue", "tounes/window_shutter_blue"), "iron": ("balcony_iron",),
+                  "long": ("balcony_iron_long",), "slab": ("balcony_slab",)}
+    step = crowd.neighbors()
+    for kind, cast in cfg["cast"].items():
+        for name, piece, along in ((n, c, a) for n in spot_names[kind] for c in cast for a in cfg["along"].get(kind, [0.0])):
+            assert piece.endswith("_window") == (kind == "window")     # children and rugs only behind a rail
+            x, y, z = step.stand(name, along, min(0.35, kit.pieces["tounes5/" + piece].width / 2))
+            p = Placement("tounes5/" + piece, x, -z, y, 0.0)
+            assert _fits_the_spot(kit, p, Placement(name, 0.0, 0.0, 0.0, 0.0), y, z), (name, piece, along)
+    # ... and so do the neighbours of a built tile, on open windows and balconies, upstairs
+    mine = [p for p in placements if p.piece.startswith("tounes5/")]
+    assert len(mine) >= 30 and len({p.piece for p in mine}) >= 12
+    spots = [p for p in placements if p.piece in kit.pieces and spot_kind(p.piece)]   # open shutters, balconies
+    near = STRtree([shapely.Point(p.x, p.y) for p in spots])
+    homes = []
+    for p in mine:
+        window, found = p.piece.endswith("_window"), []
+        for q in (spots[m] for m in near.query(shapely.Point(p.x, p.y), predicate="dwithin", distance=3.6)):
+            c, s = math.cos(q.yaw), math.sin(q.yaw)
+            x, z, y = (p.x - q.x) * c + (p.y - q.y) * s, (p.x - q.x) * s - (p.y - q.y) * c, p.z - q.z
+            if p.yaw == q.yaw and (spot_kind(q.piece) == "window") == window and -1.0 < y < 0.01 and -1.2 < z < 0.0 \
+                    and abs(x) < (0.01 if window else 2.6):
+                found.append((q, y, z))
+        assert len(found) == 1 and _fits_the_spot(kit, p, *found[0]), p
+        q = found[0][0]
+        behind = shapely.Point(q.x + 0.25 * math.sin(q.yaw), q.y - 0.25 * math.cos(q.yaw))
+        k = int(dresser.fp_tree.query(behind, predicate="intersects")[0])
+        b = plan.buildings[k]                                           # never on the ground floor
+        assert p.z - building_highs(dresser.ground, [b])[0] >= 0.75 * b.height / max(1, int(b.floors)), p
+        homes.append((q.x, q.y, p.piece.split("/")[1].removesuffix("_window"), k))
+    at = np.array([(h[0], h[1]) for h in homes])
+    who, house = np.array([h[2] for h in homes]), [h[3] for h in homes]
+    far = np.hypot(*(at[:, None] - at[None]).transpose(2, 0, 1)) + np.diag(np.full(len(at), 1e9))
+    assert far.min() >= cfg["spread"] and far[who[:, None] == who[None]].min() >= cfg["apart"]
+    assert len(set(zip(house, who))) == len(homes)                      # never twice on one building
+    points = shapely.points(at)
+    prayer = shapely.union_all([b.footprint for b in plan.buildings if b.kind in PRAYER])
+    holy = shapely.union_all([d.polygon for d in plan.districts if d.kind == "cemetery"]
+                             + [b.footprint for b in plan.buildings if b.kind == "marabout"])
+    assert (shapely.distance(prayer, points)[np.isin(who, cfg["lively"])] > cfg["lively_reach"]).all()
+    assert np.isin(who[shapely.distance(holy, points) <= cfg["quiet_reach"]], cfg["quiet"]).all()
+    # nobody else moves: round one home, everything is the same without the step
+    cx, cy = centers[house[0]]
+    part = shapely.box(cx - 30, cy - 30, cx + 30, cy + 30)
+    placed = [p for p in placements if kit.pieces[p.piece].category not in ("person", "character", "neighbor")
+              and part.distance(shapely.Point(p.x, p.y)) < 8]
+    plain = Crowd(dresser)
+    plain.cfg = {**plain.cfg, "neighbors": {}}
+    full, bare = crowd.people(part, placed, centers), plain.people(part, placed, centers)
+    assert [p for p in full if not p.piece.startswith("tounes5/")] == bare and len(full) > len(bare)

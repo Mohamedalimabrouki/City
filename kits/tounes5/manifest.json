@@ -1,0 +1,571 @@
+{
+ "format": "citygen-kit/1",
+ "source": "Tounes Rush Opus, the window people of version 22, 27 December 2026",
+ "units": "meters",
+ "axes": "glTF: +Y up, front faces -Z, x along the wall, origin at the anchor",
+ "materials": {
+  "tr_std": {
+   "color": "#FFFFFF",
+   "roughness": 0.9,
+   "metallic": 0.0,
+   "note": "matte, vertex-colored (COLOR_0 is linear, base color white)"
+  }
+ },
+ "pieces": {
+  "grandmother": {
+   "file": "grandmother.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.11,
+    1.691,
+    0.681
+   ],
+   "triangles": 1152,
+   "tags": [
+    "neighbor",
+    "jasmine"
+   ],
+   "source": "window teta",
+   "bounds": {
+    "min": [
+     -0.706,
+     0.022,
+     -0.069
+    ],
+    "max": [
+     0.404,
+     1.713,
+     0.612
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "grandfather": {
+   "file": "grandfather.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.274,
+    1.596,
+    0.852
+   ],
+   "triangles": 778,
+   "tags": [
+    "neighbor",
+    "radio"
+   ],
+   "source": "window goal",
+   "bounds": {
+    "min": [
+     -0.672,
+     0.019,
+     -0.277
+    ],
+    "max": [
+     0.602,
+     1.615,
+     0.575
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "tea_man": {
+   "file": "tea_man.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.219,
+    1.7,
+    0.686
+   ],
+   "triangles": 1034,
+   "tags": [
+    "neighbor",
+    "cafe"
+   ],
+   "source": "window tea",
+   "bounds": {
+    "min": [
+     -0.858,
+     0.021,
+     -0.13
+    ],
+    "max": [
+     0.361,
+     1.721,
+     0.556
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "aunt": {
+   "file": "aunt.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.719,
+    1.898,
+    0.78
+   ],
+   "triangles": 1124,
+   "tags": [
+    "neighbor",
+    "food"
+   ],
+   "source": "window couscous",
+   "bounds": {
+    "min": [
+     -1.139,
+     0.025,
+     -0.216
+    ],
+    "max": [
+     0.58,
+     1.923,
+     0.564
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "lady": {
+   "file": "lady.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.602,
+    1.653,
+    0.693
+   ],
+   "triangles": 1448,
+   "tags": [
+    "neighbor",
+    "bird"
+   ],
+   "source": "window canary",
+   "bounds": {
+    "min": [
+     -1.009,
+     0.027,
+     -0.149
+    ],
+    "max": [
+     0.593,
+     1.68,
+     0.544
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "rug_woman": {
+   "file": "rug_woman.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    0.86,
+    1.776,
+    0.721
+   ],
+   "triangles": 1088,
+   "tags": [
+    "neighbor",
+    "cloth"
+   ],
+   "source": "window rug",
+   "bounds": {
+    "min": [
+     -0.43,
+     -0.074,
+     -0.161
+    ],
+    "max": [
+     0.43,
+     1.702,
+     0.56
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "painter": {
+   "file": "painter.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.662,
+    1.811,
+    0.887
+   ],
+   "triangles": 1222,
+   "tags": [
+    "neighbor",
+    "sea"
+   ],
+   "source": "window painter",
+   "bounds": {
+    "min": [
+     -0.739,
+     0.031,
+     -0.287
+    ],
+    "max": [
+     0.923,
+     1.842,
+     0.6
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "twins": {
+   "file": "twins.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.553,
+    1.441,
+    0.493
+   ],
+   "triangles": 1698,
+   "tags": [
+    "neighbor",
+    "child"
+   ],
+   "source": "window twins",
+   "bounds": {
+    "min": [
+     -0.785,
+     0.156,
+     -0.075
+    ],
+    "max": [
+     0.768,
+     1.597,
+     0.418
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "bubbles_girl": {
+   "file": "bubbles_girl.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    0.973,
+    1.819,
+    0.905
+   ],
+   "triangles": 1427,
+   "tags": [
+    "neighbor",
+    "child"
+   ],
+   "source": "window bubbles",
+   "bounds": {
+    "min": [
+     -0.538,
+     0.062,
+     -0.414
+    ],
+    "max": [
+     0.435,
+     1.881,
+     0.491
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "washing_child": {
+   "file": "washing_child.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.586,
+    1.66,
+    0.562
+   ],
+   "triangles": 948,
+   "tags": [
+    "neighbor",
+    "child",
+    "laundry"
+   ],
+   "source": "window washing",
+   "bounds": {
+    "min": [
+     -0.664,
+     0.08,
+     -0.077
+    ],
+    "max": [
+     0.922,
+     1.74,
+     0.485
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "newlyweds": {
+   "file": "newlyweds.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    2.033,
+    1.717,
+    0.637
+   ],
+   "triangles": 1700,
+   "tags": [
+    "neighbor"
+   ],
+   "source": "window wedding",
+   "bounds": {
+    "min": [
+     -1.069,
+     0.025,
+     -0.043
+    ],
+    "max": [
+     0.964,
+     1.742,
+     0.594
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "grandmother_window": {
+   "file": "grandmother_window.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    0.781,
+    0.924,
+    0.61
+   ],
+   "triangles": 1073,
+   "tags": [
+    "neighbor",
+    "jasmine"
+   ],
+   "source": "window teta",
+   "bounds": {
+    "min": [
+     -0.389,
+     0.0,
+     -0.62
+    ],
+    "max": [
+     0.392,
+     0.924,
+     -0.01
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "grandfather_window": {
+   "file": "grandfather_window.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    0.836,
+    0.849,
+    0.601
+   ],
+   "triangles": 743,
+   "tags": [
+    "neighbor",
+    "radio"
+   ],
+   "source": "window goal",
+   "bounds": {
+    "min": [
+     -0.408,
+     -0.0,
+     -0.638
+    ],
+    "max": [
+     0.428,
+     0.849,
+     -0.037
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "tea_man_window": {
+   "file": "tea_man_window.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    0.89,
+    0.934,
+    0.545
+   ],
+   "triangles": 1006,
+   "tags": [
+    "neighbor",
+    "cafe"
+   ],
+   "source": "window tea",
+   "bounds": {
+    "min": [
+     -0.528,
+     0.0,
+     -0.585
+    ],
+    "max": [
+     0.362,
+     0.934,
+     -0.04
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "aunt_window": {
+   "file": "aunt_window.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.429,
+    1.099,
+    0.771
+   ],
+   "triangles": 833,
+   "tags": [
+    "neighbor"
+   ],
+   "source": "window couscous",
+   "bounds": {
+    "min": [
+     -0.993,
+     0.0,
+     -0.797
+    ],
+    "max": [
+     0.436,
+     1.099,
+     -0.026
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "lady_window": {
+   "file": "lady_window.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    0.734,
+    0.908,
+    0.554
+   ],
+   "triangles": 782,
+   "tags": [
+    "neighbor"
+   ],
+   "source": "window canary",
+   "bounds": {
+    "min": [
+     -0.391,
+     0.0,
+     -0.574
+    ],
+    "max": [
+     0.343,
+     0.908,
+     -0.02
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "rug_woman_window": {
+   "file": "rug_woman_window.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    1.137,
+    0.916,
+    0.559
+   ],
+   "triangles": 782,
+   "tags": [
+    "neighbor"
+   ],
+   "source": "window rug",
+   "bounds": {
+    "min": [
+     -0.739,
+     0.0,
+     -0.569
+    ],
+    "max": [
+     0.398,
+     0.916,
+     -0.01
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  },
+  "cats_window": {
+   "file": "cats_window.glb",
+   "category": "neighbor",
+   "anchor": "ground",
+   "size": [
+    0.762,
+    0.758,
+    0.244
+   ],
+   "triangles": 1118,
+   "tags": [
+    "neighbor",
+    "cat"
+   ],
+   "source": "window cats",
+   "bounds": {
+    "min": [
+     -0.382,
+     -0.297,
+     -0.251
+    ],
+    "max": [
+     0.38,
+     0.461,
+     -0.007
+    ]
+   },
+   "materials": [
+    "tr_std"
+   ]
+  }
+ }
+}

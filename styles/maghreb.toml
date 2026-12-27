@@ -473,6 +473,10 @@ car_light = { color = "#E8E6DC", roughness = 0.2 }
 car_tail = { color = "#8E1E1A", roughness = 0.3 }
 car_tarp = { color = "#5F6152", roughness = 0.9 }      # the tarpaulin over a louage's roof luggage
 taxi_sign = { color = "#F2F0E8", roughness = 0.5 }
+car_rim = { color = "#B9BBBA", roughness = 0.35, metallic = 0.5 }   # hubcaps, grille bars, chrome
+car_amber = { color = "#D6822C", roughness = 0.35 }    # the orange part of the lamps
+car_wood = { color = "#96714A", roughness = 0.85 }     # crates on pickups and louages
+car_sage = { color = "#7F8D76", roughness = 0.5 }      # the faded green of an old pickup
 
 # --- generated textures (prompt 18) ----------------------------------------------
 # One code-made image per surface: near-neutral grey detail around white, seamless. The palette
@@ -2067,6 +2071,263 @@ louage = ["car_white", "car_white", "car_white", "car_cream"]
 louage_stripe = ["stripe_red", "stripe_blue", "stripe_yellow", "stripe_red"]
 louage_rack = 0.5          # chance a louage piece carries a roof rack with luggage (its own stream)
 taxi = ["taxi_yellow", "taxi_yellow_faded", "taxi_yellow_deep", "taxi_yellow_warm"]
+pickup = ["car_white", "car_blue", "car_red", "car_sand"]
+pickup_load = 0.5          # chance a pickup piece carries crates (its own stream)
+bache = ["car_blue_pale", "car_cream", "car_sage", "car_grey"]
+
+# The cars' shapes (mesh/car_models.py): meters, x from the middle (nose +), z up from the ground.
+# Without this table the old plain boxes come out. `length` and `mirrors` (the width with the mirrors) are
+# the box parking counts on: keep them and no parked car moves. Numbers here are shared by every type; each
+# type's own table follows (`like` takes another type's numbers first).
+[dressing.vehicles.shapes]
+wheel_sides = 12
+rim = 0.66                 # hubcap radius, share of the tyre's
+holes = 5                  # dark holes in the hubcap
+track = 0.04               # the tyre's face this far inside the body's side
+arch_gap = 0.045           # between tyre and arch
+arch_segments = 6
+lip = 0.045                # the arch's raised rim
+well = 0.3                 # depth of the dark behind a wheel
+tuck = 0.045               # the sides come in this much at the sill ...
+lean = 0.05                # ... and this much at the belt, above the shoulder line
+proud = 0.012              # room in front of nose and tail for bumpers and plates
+lean_from = 0.62           # above this height nose and tail lean back
+sweep = 0.08               # the windscreen's forward bulge
+rear_sweep = 0.05          # the rear window's
+glass_bulge = 0.012        # pillars and side glass curve out
+drop = 0.055               # the roof's edge below its middle
+seal = 0.022               # black line round the side windows
+pillar = "car_trim"        # the pillars between the side windows ("BODY": painted, each window framed)
+valance = 0.07             # black lower lip of the bumpers
+shade = [-0.4, 0.08, 0.32, 0.62]   # how the side's shading tilts: at the bottom, under and over the shoulder line, at the belt
+
+# A type: axles [rear, front]; sill: the body's lower edge between the wheels; waist: the shoulder line;
+# belt: the top of the sides under the glass [x, z]; hood, boot: the middle line of bonnet and boot;
+# nose, tail: [bumper bottom, roundness, width there (share), lean back per meter]; cabin: x of the
+# windscreen's foot, the roof's front and rear, the rear window's foot; roof: its middle height front,
+# middle, rear; windows (rear to front): x of the rear edge at belt and roof, then of the front edge;
+# rear_glass: its top and bottom, shares from roof to belt; head, back: lamps per color as [y from the
+# middle, bottom, top]; grille: [half width, bottom, top]; intake: [half width at bottom, at top, bottom,
+# top]; bars: chrome bars in the grille; plate: height front, rear; seams,
+# handles: x of the door lines and handles; mirror: x of the mirrors.
+[dressing.vehicles.shapes.hatch]
+length = 3.972
+width = 1.74
+mirrors = 1.9
+wheel = 0.31
+axles = [-1.34, 1.24]
+sill = 0.22
+waist = 0.74
+belt = [[-1.92, 0.99], [-1.86, 1.03], [0.84, 0.95], [1.92, 0.74]]
+hood = [[0.84, 0.99], [1.42, 0.91], [1.92, 0.77]]
+boot = [[-1.92, 1.02], [-1.86, 1.05]]
+nose = [0.25, 0.07, 0.84, 0.3]
+tail = [0.3, 0.05, 0.9, 0.1]
+cabin = [0.84, 0.1, -1.46, -1.86]
+roof = [1.43, 1.48, 1.44]
+roof_width = 0.79
+windows = [[-1.34, -1.22, -0.42, -0.42], [-0.34, -0.34, 0.72, 0.02]]
+rear_glass = [0.1, 0.9]
+head.car_trim = [[0.32, 0.6, 0.705], [0.52, 0.595, 0.732], [0.715, 0.625, 0.727]]
+head.car_light = [[0.34, 0.615, 0.69], [0.52, 0.61, 0.715], [0.62, 0.632, 0.712]]
+head.car_amber = [[0.63, 0.633, 0.712], [0.7, 0.645, 0.707]]
+back.car_tail = [[0.56, 0.79, 0.98], [0.66, 0.77, 1.0], [0.74, 0.77, 0.99]]
+back.car_amber = [[0.575, 0.805, 0.855], [0.725, 0.79, 0.855]]
+grille = [0.28, 0.6, 0.69]
+bars = 1
+intake = [0.3, 0.42, 0.34, 0.43]
+plate = [0.5, 0.7]
+seams = [0.76, -0.38, -1.1]
+handles = [-0.14, -0.9]
+rub = [0.52, 0.57]
+mirror = 0.74
+
+[dressing.vehicles.shapes.sedan]
+length = 4.452
+width = 1.75
+mirrors = 1.91
+wheel = 0.31
+axles = [-1.27, 1.4]
+sill = 0.22
+waist = 0.75
+belt = [[-2.17, 0.99], [-2.04, 1.04], [-1.48, 1.04], [0.92, 0.96], [2.15, 0.74]]
+hood = [[0.92, 1.0], [1.6, 0.92], [2.15, 0.77]]
+boot = [[-2.17, 1.02], [-2.04, 1.09], [-1.48, 1.09]]
+nose = [0.25, 0.07, 0.84, 0.3]
+tail = [0.3, 0.05, 0.9, 0.08]
+cabin = [0.92, 0.14, -0.8, -1.48]
+roof = [1.44, 1.48, 1.45]
+roof_width = 0.77
+windows = [[-1.06, -0.72, -0.29, -0.29], [-0.21, -0.21, 0.8, 0.06]]
+rear_glass = [0.1, 0.92]
+head.car_trim = [[0.33, 0.6, 0.72], [0.52, 0.595, 0.737], [0.715, 0.622, 0.732]]
+head.car_light = [[0.35, 0.615, 0.705], [0.52, 0.61, 0.722], [0.62, 0.635, 0.717]]
+head.car_amber = [[0.63, 0.636, 0.717], [0.7, 0.648, 0.712]]
+back.car_tail = [[0.38, 0.79, 0.91], [0.58, 0.77, 0.935], [0.76, 0.78, 0.93]]
+back.car_amber = [[0.6, 0.795, 0.845], [0.74, 0.8, 0.848]]
+back.car_light = [[0.42, 0.81, 0.85], [0.52, 0.81, 0.85]]
+grille = [0.28, 0.61, 0.71]
+bars = 2
+intake = [0.3, 0.44, 0.34, 0.43]
+plate = [0.5, 0.72]
+seams = [0.86, -0.25, -0.98]
+handles = [-0.01, -0.78]
+rub = [0.52, 0.57]
+mirror = 0.82
+
+[dressing.vehicles.shapes.taxi]     # the Tunisian yellow taxi: the saloon with its sign and number
+like = "sedan"
+sign = -0.34               # x of the roof sign
+panel = [0.16, 0.46, 0.64]  # the number panel on the front doors: x from, x to, bottom
+
+[dressing.vehicles.shapes.van]
+length = 4.392
+width = 1.81
+mirrors = 2.11
+wheel = 0.32
+axles = [-1.42, 1.36]
+sill = 0.25
+waist = 0.8
+lip = 0.055
+lip_color = "car_trim"
+rear_sweep = 0.02
+belt = [[-2.16, 1.1], [1.42, 1.09], [2.12, 0.9]]
+hood = [[1.42, 1.13], [1.86, 1.04], [2.12, 0.92]]
+nose = [0.28, 0.07, 0.86, 0.3]
+tail = [0.34, 0.03, 0.94, 0.04]
+cabin = [1.42, 0.66, -2.08, -2.13]
+roof = [1.8, 1.86, 1.83]
+roof_width = 0.87
+drop = 0.07
+windows = [[-0.86, -0.86, 0.14, 0.14], [0.24, 0.24, 1.28, 0.58]]
+rear_glass = [0.1, 0.48]
+rear_doors = true
+head.car_trim = [[0.36, 0.69, 0.85], [0.74, 0.7, 0.88]]
+head.car_light = [[0.38, 0.71, 0.83], [0.62, 0.72, 0.86]]
+head.car_amber = [[0.63, 0.722, 0.86], [0.72, 0.73, 0.858]]
+back.car_tail = [[0.7, 0.72, 1.06], [0.82, 0.72, 1.06]]
+back.car_amber = [[0.71, 0.84, 0.91], [0.81, 0.84, 0.91]]
+back.car_light = [[0.71, 0.76, 0.81], [0.81, 0.76, 0.81]]
+grille = [0.32, 0.69, 0.81]
+bars = 2
+intake = [0.36, 0.48, 0.37, 0.47]
+plate = [0.56, 0.8]
+slide = [-1.94, -0.9, 0.99]   # the sliding door's rail: x from, x to, height
+seams = [1.3, 0.19, -0.9]
+handles = [0.4, -0.7]
+mirror = 1.3
+mirror_color = "car_trim"
+
+[dressing.vehicles.shapes.louage]
+length = 5.112
+width = 1.92
+mirrors = 2.2
+wheel = 0.33
+axles = [-1.5, 1.66]
+sill = 0.27
+waist = 0.84
+rear_sweep = 0.02
+belt = [[-2.52, 1.14], [1.86, 1.14], [2.48, 0.93]]
+hood = [[1.86, 1.19], [2.2, 1.1], [2.48, 0.95]]
+nose = [0.3, 0.08, 0.86, 0.25]
+tail = [0.36, 0.03, 0.95, 0.03]
+cabin = [1.86, 1.06, -2.44, -2.49]
+roof = [2.02, 2.09, 2.05]
+roof_width = 0.86
+drop = 0.09
+windows = [[-2.32, -2.22, -1.5, -1.5], [-1.42, -1.42, -0.5, -0.5], [-0.4, -0.4, 0.56, 0.56], [0.68, 0.68, 1.72, 0.98]]
+rear_glass = [0.08, 0.5]
+rear_doors = true
+head.car_trim = [[0.42, 0.66, 0.86], [0.78, 0.67, 0.87]]
+head.car_light = [[0.45, 0.68, 0.84], [0.66, 0.69, 0.85]]
+head.car_amber = [[0.67, 0.692, 0.85], [0.76, 0.7, 0.848]]
+back.car_tail = [[0.72, 0.74, 1.12], [0.84, 0.74, 1.12]]
+back.car_amber = [[0.73, 0.91, 0.99], [0.83, 0.91, 0.99]]
+back.car_light = [[0.73, 0.79, 0.85], [0.83, 0.79, 0.85]]
+grille = [0.38, 0.66, 0.84]
+bars = 2
+intake = [0.42, 0.54, 0.4, 0.5]
+plate = [0.56, 0.7]
+stripe = [0.95, 1.07]       # its color: louage_stripe
+rack = [-2.2, 0.35]         # the roof rack (louage_rack): x from, x to
+seams = [1.76, 0.62, -0.45]
+handles = [0.78, -0.32]
+mirror = 1.74
+mirror_color = "car_trim"
+
+[dressing.vehicles.shapes.pickup]   # the one-ton pickup of farms and workshops
+length = 4.9
+width = 1.78
+mirrors = 2.06
+wheel = 0.33
+axles = [-1.42, 1.55]
+sill = 0.36
+waist = 0.86
+lip = 0.055
+lip_color = "car_trim"
+proud = 0.08
+bar = "car_trim"           # a bumper bar standing off the body
+belt = [[-2.36, 1.12], [-0.28, 1.12], [1.12, 1.14], [2.33, 0.98]]
+hood = [[1.12, 1.18], [1.8, 1.14], [2.33, 1.01]]
+nose = [0.46, 0.05, 0.9, 0.25]
+tail = [0.5, 0.02, 0.97, 0.0]
+cabin = [1.12, 0.58, -0.22, -0.28]
+roof = [1.78, 1.82, 1.79]
+roof_width = 0.85
+windows = [[-0.12, -0.12, 0.98, 0.5]]
+rear_glass = [0.14, 0.52]
+bed = [0.8, 0.05]          # the open bed: floor height, wall thickness
+rear_sweep = 0.0           # a flat back to the cab
+spare = [-0.63, 0.3]       # the spare wheel lying in it
+# crates (pickup_load): x, y, length, width, height, what fills them
+crates = [[-2.24, -0.74, 0.6, 0.46, 0.29, "fruit_orange"], [-2.24, -0.22, 0.6, 0.46, 0.29, "fruit_orange"], [-1.55, 0.12, 0.55, 0.55, 0.4, "car_tarp"]]
+head.car_trim = [[0.4, 0.76, 0.96], [0.76, 0.76, 0.96]]
+head.car_light = [[0.5, 0.79, 0.93], [0.68, 0.79, 0.93]]
+head.car_amber = [[0.69, 0.79, 0.93], [0.75, 0.79, 0.93]]
+back.car_tail = [[0.72, 0.74, 1.04], [0.83, 0.74, 1.04]]
+back.car_amber = [[0.73, 0.88, 0.95], [0.82, 0.88, 0.95]]
+grille = [0.34, 0.74, 0.97]
+bars = 3
+plate = [0.66, 0.72]
+seams = [1.02, -0.22]
+handles = [0.06]
+mirror = 0.96
+mirror_color = "car_trim"
+
+[dressing.vehicles.shapes.bache]    # the grandfather's pickup with its canvas cover
+length = 4.5
+width = 1.66
+mirrors = 1.86
+wheel = 0.32
+axles = [-1.36, 1.4]
+sill = 0.36
+waist = 0.8
+lip = 0.08                 # wide arches, like fenders
+proud = 0.08
+bar = "car_rim"
+holes = 0                  # plain domed chrome hubcaps
+belt = [[-2.16, 1.04], [-0.28, 1.05], [0.96, 1.08], [1.6, 1.04], [2.06, 0.9]]
+hood = [[0.96, 1.18], [1.6, 1.15], [2.06, 0.97]]
+nose = [0.46, 0.12, 0.78, 0.35]
+tail = [0.52, 0.02, 0.96, 0.0]
+cabin = [0.96, 0.62, -0.18, -0.28]
+roof = [1.67, 1.74, 1.71]
+roof_width = 0.8
+drop = 0.1
+windows = [[-0.1, -0.1, 0.83, 0.54]]
+rear_glass = [0.2, 0.55]
+canvas = [-0.31, -2.17, 1.98, 3, 0.045]   # front, back, height, bays between the hoops, sag between them
+round = [0.48, 0.79, 0.11]         # round headlamps: y from the middle, height, radius
+head = {}
+back.car_tail = [[0.62, 0.7, 0.88], [0.74, 0.7, 0.88]]
+back.car_amber = [[0.63, 0.79, 0.84], [0.73, 0.79, 0.84]]
+grille = [0.32, 0.7, 0.9]
+bars = 4
+plate = [0.63, 0.68]
+seams = [0.84, -0.24]
+handles = [0.04]
+mirror = 0.86
+mirror_color = "car_rim"
 
 # Where cars park (Dresser.street_props, city/parking.py): parallel, `curb_gap` m off the curb, on
 # streets of `kinds` along the sidewalks of `districts`. A carriageway takes a parking row on both
@@ -2093,7 +2354,7 @@ lamp_clear = 0.3           # from a street lamp (its kit bounds)
 gap = [0.5, 1.6]           # meters between two parked cars
 empty = { street = 0.18, arterial = 0.12, boulevard = 0.06 }   # chance a slot stays empty ...
 empty_length = [2.0, 9.0]  # ... over this many meters
-mix = [["hatch", 0.43], ["sedan", 0.35], ["van", 0.13], ["taxi", 0.07], ["louage", 0.02]]   # louages wait at their stations
+mix = [["hatch", 0.37], ["sedan", 0.31], ["van", 0.13], ["taxi", 0.07], ["louage", 0.02], ["pickup", 0.06], ["bache", 0.04]]   # louages wait at their stations
 rank = [4, 6]              # yellow taxis waiting at the rank by the boulevard's busiest junction
 rank_gap = [0.5, 0.9]
 rank_reach = 150.0         # meters from that junction the rank may stand, in the nearest run where it fits
@@ -2363,6 +2624,38 @@ cast = { petanque = 2, popcorn = 2, father = 1, mother = 1, headphones = 1, hann
 chance = 0.07
 reach = [1.1, 1.6]
 cast = { tea_boy = 3, jasmine_seller = 2 }
+
+# Neighbours at home (27 December, city/neighbors.py): the window people of Ali's game Tounes Rush (kit tounes5), at
+# windows with open shutters and on balconies. A `_window` piece leans out of a window, the others stand on a balcony;
+# children come only on balconies, behind a rail, and the cats only on sills.
+[people.neighbors]
+spread = 14.0              # meters between two neighbours at home, at least: a street shows two or three
+apart = 40.0               # ... before the same person comes again (and never twice on one building)
+heights = [2.5, 12.5]      # their floor or sill above the street in front: the floors 1 to 4 that a walker sees
+sight = 8.0                # the street is seen within this many meters straight out of the wall
+bytes_share = 0.07         # they may add this share to a tile's bytes (each costs about 50 KB), ...
+least = 4                  # ... but this many different ones always fit
+lively = ["grandfather", "newlyweds", "aunt"]   # they keep `lively_reach` m from a mosque and the cathedral
+lively_reach = 25.0
+quiet = ["grandmother", "lady", "cats"]         # only these within `quiet_reach` m of a shrine or a cemetery
+quiet_reach = 15.0
+
+[people.neighbors.chance]  # that somebody is at home at a spot, by its kind and district (before spread and apart)
+window = { medina = 0.14, village = 0.14, residential = 0.1, suburb = 0.06, colonial = 0.08 }
+iron = { colonial = 0.14 }
+long = { colonial = 0.25 }
+slab = { modern = 0.14, residential = 0.14 }
+
+[people.neighbors.cast]    # who comes, by the kind of spot, with weights
+window = { grandmother_window = 2.5, lady_window = 2, grandfather_window = 2, tea_man_window = 2, aunt_window = 2, rug_woman_window = 2, cats_window = 1 }
+iron = { grandmother = 2, rug_woman = 2, grandfather = 1.5, tea_man = 1.5, twins = 1.5, aunt = 1, lady = 1, bubbles_girl = 1, washing_child = 1, painter = 0.7, newlyweds = 0.3 }
+long = { grandmother = 2, rug_woman = 2, grandfather = 1.5, tea_man = 1.5, twins = 1.5, aunt = 1, lady = 1, bubbles_girl = 1, washing_child = 1, painter = 0.7, newlyweds = 0.5 }
+slab = { grandmother = 2, grandfather = 1.5, tea_man = 1.5, aunt = 1 }    # one person beside its flower box and towel
+
+[people.neighbors.along]   # where on a balcony, meters from its middle (+ = to the left, seen from the street)
+iron = [0.0]
+long = [-1.3, 0.0, 1.3]    # by either door or between them
+slab = [0.55, 0.62]        # past the flower box, behind the towel and the pierced blocks
 
 # Where people sit on a piece, measured on the kit pieces: seats = [[x, y, facing], ...] in piece space
 # (x along, y toward its front, meters; facing in degrees from the piece's front, counter-clockwise),
