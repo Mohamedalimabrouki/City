@@ -95,6 +95,11 @@ const checks = {
     for (let k = 0; k < 80; k++) yard.go(p, -0.1, 0);
     assert.ok(p.x < 0.6, `still shut in at ${p.x}`);
   },
+  'the ear hears who is near, and a roof'() {
+    const open = walker.around(0, 0, 0), under = walker.around(2, 0, -8);
+    assert.deepEqual([open.people, open.roof, open.tight, open.soft, open.water], [1, false, false, false, Infinity]);
+    assert.ok(under.roof === false && walker.around(7, 0, 0, 1).people === 1, 'a cloth of two meters is no roof');
+  },
   'a free disc stays, one in the thick of a wall has no room'() {
     assert.deepEqual(pushOut(0, 0, [-1, 0.4, 1, 0.4, 0], 0.3), { x: 0, z: 0 });
     assert.equal(pushOut(0, 0, [-1, 0.2, 1, 0.2, 0, -1, -0.2, 1, -0.2, 0], 0.3), null);

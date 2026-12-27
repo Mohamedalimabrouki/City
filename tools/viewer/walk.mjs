@@ -20,7 +20,8 @@ const STEEP = 0.64;                         // the upward part of a triangle's n
 const STRIDE = 0.1;                         // m: a move is made of steps no longer than this
 const AHEAD = 0.7;                          // m the walker may go before the lines round them are drawn again
 const BODY = 0.2;                           // m: half of somebody else
-const PEOPLE = /^(person_|tounes4\/|tounes5\/)/;
+const PEOPLE = /^(person_|tounes4\/|tounes5\/)/, FOUNTAIN = /fountain|sabil/;
+const SOFT = /^(urban_ground|earth|beach|grass|garden|desert|steppe|forest|river_bed|salt_crust)$/;   // what gives under a foot
 
 // ---------------------------------------------------------------- a tile, sorted by place
 class Grid {
@@ -106,7 +107,7 @@ export function sortTile(root) {
   const merged = [];
   root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) merged.push(o); });
   const total = merged.reduce((sum, { geometry: g }) => sum + (g.index || g.attributes.position).count, 0);
-  const corners = new Float32Array(total * 3), wet = new Uint8Array(total / 3);
+  const corners = new Float32Array(total * 3), wet = new Uint8Array(total / 3), soft = new Uint8Array(total / 3);
   const { min, max } = box;
   const walls = new Grid(min.x, min.z, max.x, max.z, CELL), ground = new Grid(min.x, min.z, max.x, max.z, CELL);
   let t = 0;
@@ -120,10 +121,11 @@ export function sortTile(root) {
       const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, size = Math.hypot(nx, ny, nz);
       if (!(size > 0)) continue;
       wet[t] = o.material.userData.water ? 1 : 0;
+      soft[t] = SOFT.test(o.material.name) ? 1 : 0;
       putTriangle(Math.abs(ny) < STEEP * size && !wet[t] ? walls : ground, corners, t);
     }
   }
-  return { corners, wet, walls, ground, ...sortPieces(pieces, box) };
+  return { corners, wet, soft, walls, ground, ...sortPieces(pieces, box) };
 }
 
 // The instances of a tile's pieces: `places` holds six numbers each, the middle and half the size of its box.
@@ -132,13 +134,14 @@ function sortPieces(pieces, { min, max }) {
   const owners = [], places = [];
   for (const { mesh, full } of pieces) {
     const { min: a, max: b } = full.boundingBox;
-    const people = PEOPLE.test(mesh.name) || Boolean(mesh.parent && PEOPLE.test(mesh.parent.name));
+    const named = (kind) => kind.test(mesh.name) || Boolean(mesh.parent && kind.test(mesh.parent.name));
+    const people = named(PEOPLE), fountain = named(FOUNTAIN);
     for (let i = 0; i < mesh.count; i++) {
       const m = product(mesh.matrixWorld.elements, mesh.instanceMatrix.array, i * 16);
       const at = [0, 1, 2].map((r) => m[r] * (a.x + b.x) / 2 + m[4 + r] * (a.y + b.y) / 2 + m[8 + r] * (a.z + b.z) / 2 + m[12 + r]);
       const half = [0, 1, 2].map((r) => (Math.abs(m[r]) * (b.x - a.x) + Math.abs(m[4 + r]) * (b.y - a.y)
         + Math.abs(m[8 + r]) * (b.z - a.z)) / 2);
-      const item = owners.push({ full, m, people }) - 1;
+      const item = owners.push({ full, m, people, fountain }) - 1;
       places.push(...at, ...half);
       for (let r = grid.row(at[2] - half[2]); r <= grid.row(at[2] + half[2]); r++) {
         for (let c = grid.column(at[0] - half[0]); c <= grid.column(at[0] + half[0]); c++) grid.put(r * grid.nx + c, item);
@@ -228,14 +231,14 @@ export class Walker {
     return this.sorted.get(tile);
   }
 
-  // Each surface over and under (x, z), from the lowest up: { y, wet }.
+  // Each surface over and under (x, z), from the lowest up: { y, wet, soft }.
   surfaces(x, z) {
     const found = [];
     for (const tile of this.tilesNear(x, z, 0.5)) {
-      const { corners, wet, ground } = this.lists(tile);
+      const { corners, wet, soft, ground } = this.lists(tile);
       ground.within(x, z, x, z, (t) => {
         const y = heightIn(corners, t * 9, x, z);
-        if (y !== null) found.push({ y, wet: wet[t] === 1 });
+        if (y !== null) found.push({ y, wet: wet[t] === 1, soft: soft[t] === 1 });
       });
     }
     return found.sort((a, b) => a.y - b.y);
@@ -360,6 +363,28 @@ export class Walker {
       });
       return inside;
     });
+  }
+
+  // What somebody with feet at (x, y, z) has round them, for the ear (sound.mjs): people within `reach` m, meters to the
+  // nearest fountain, a roof overhead, walls on most sides, soft ground underfoot.
+  around(x, y, z, reach = 20) {
+    let people = 0, water = Infinity;
+    for (const tile of this.tilesNear(x, z, reach)) {
+      const { places, owners, pieces } = this.lists(tile), met = new Set();
+      pieces.within(x - reach, z - reach, x + reach, z + reach, (item) => {
+        if (met.has(item)) return;
+        met.add(item);
+        const far = Math.hypot(places[item * 6] - x, places[item * 6 + 1] - y, places[item * 6 + 2] - z);
+        if (far < reach && owners[item].people) people++;
+        if (owners[item].fountain) water = Math.min(water, far);
+      });
+    }
+    const covered = (dx, dz) => this.surfaces(x + dx, z + dz).some((at) => at.y > y + HEADROOM);
+    const roof = [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].every(([dx, dz]) => covered(dx, dz));
+    let walls = 0;
+    for (let k = 0; k < 8; k++) walls += covered(4 * Math.cos(k * Math.PI / 4), 4 * Math.sin(k * Math.PI / 4)) ? 1 : 0;
+    const under = this.surfaces(x, z).filter((at) => at.y < y + 0.3 && !at.wet).pop();
+    return { people, water, roof, tight: walls > 3, soft: Boolean(under && under.soft) };
   }
 
   // The free place nearest to (x, z), up to `reach` m away, for somebody who comes from the air: { x, y, z } or null.
