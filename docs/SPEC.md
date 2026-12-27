@@ -126,12 +126,14 @@ build.build()                 orchestrates the above into output/<country>-<seed
 | `citygen/city/characters.py` | characters (27 December): the street people of Ali's game Tounes Rush, after everybody else, from `[people.characters]` |
 | `citygen/mesh/vehicles.py` | parked cars (prompt 25): hatchback, sedan, van, louage, yellow taxi; one piece per body color, sharing their part arrays |
 | `citygen/mesh/trees.py` | broadleaf, olive and citrus crowns (jittered clumps, 3 variants each; citrus with oranges) from `[dressing.trees]` |
+| `citygen/mesh/avenue_trees.py` | the avenue trees (27 December): wood and boughs of a clipped street ficus with real leaves, from `[dressing.avenue_trees]` |
 | `citygen/mesh/climbers.py` | bougainvillea curtains (2 variants, 250 triangles each) from `[dressing.climber]` |
 | `citygen/kit.py` | `Kit`: procedural pieces plus kits from `kits/<name>/` |
 | `citygen/city/life.py` | households and souk trades (story data that also drives the dressing) |
 | `citygen/city/covered.py` | covered souks (prompt 31): which stretches are roofed, springing, stations, nothing piercing a roof |
 | `citygen/city/ground.py` | `Ground`: graded city ground (blurred, terraced, blended into the terrain), and `surface` for the top of ground, street ribbons and raised walks |
 | `citygen/city/dressing.py` | `Dresser`: which piece goes where, tile by tile |
+| `citygen/city/avenue_trees.py` | which broadleaf trees get those crowns (big streets, promenades, paved squares) and where their boughs go |
 | `citygen/city/walks.py` | raised sidewalks along blocks, narrowed to keep a carriageway, and the boulevard promenade |
 | `citygen/city/bridges.py` | bridges and fords (prompt 62): where they go, the deck's height (`deck_profile`), the `Bridge` record; a country road's on demand (`road_bridges`) |
 | `citygen/mesh/bridges.py` | what stands under a deck, from the `Bridge` record alone: stone arches, concrete beams, piers, ramps, parapets, sidewalks, a ford's slab and posts, lod1's box |
@@ -1059,6 +1061,18 @@ shaders (which ignore the image and the tint) and takes their palette color from
   same name (street lamp, cafe set, windows and shutters, shops, awnings, kiosks, fountains, benches, roof gear, cats,
   broadleaf trees, lemon pot). Each stands in the box of the piece it replaces, so placements never change; `make_kit`
   swaps them in before the lit twins are made. Without the style's `models` table the plain pieces stay.
+- **Avenue trees** (27 December, `[dressing.avenue_trees]`): the broadleaf trees people walk under have real crowns, the
+  others keep the light model. `city/avenue_trees.py` takes those within `reach` m of the carriageway of one of `streets`,
+  of one of the `walks` or of a paved square: 82 trees of the quick build, 503 of the full one. A chosen tree keeps its
+  placement; only the piece changes, to the wood that belongs to its light tree (`tree_avenue`, `_b`, `_c`: roots, a
+  fluted trunk, four limbs, one skin), and four boughs join it, one per quarter of the crown, a quarter turn apart, dealt
+  from five shapes (`tree_avenue_bough_a` to `_e`) on `rng("avenue", x, y)` (centimeters). A bough has 37 sprigs of three
+  folded leaves on the clipped surface, 57 darker leaves inside and five twigs: 1,596 triangles a tree, and about 82 KB
+  for all of them in the tile that has the most (69). Wood and boughs lie inside the light tree's box, trunk on trunk
+  (`mesh/avenue_trees.stand` measures the light piece, whose trunk is not at its origin), so nobody has to move:
+  `build_tile` swaps them in last (`Dresser.finer_trees`), and squares, cars, people and `keep_off` still see the light
+  trees. Colors sit on the corners of two palette materials (`ficus_leaf`, both sides drawn, and `ficus_bark`), no UVs. The
+  wood has category `tree` (its placement is the trunk), a bough `plant`. Without the table the light trees stay.
 - **Goods never stand in each other** (`Dresser._unstack`, `[dressing] overlap`, `overlap_shift`): after a building's
   draws, a good or ground prop that covers `overlap` of a smaller footprint already taken moves along its shop front
   within `overlap_shift` m, or is left out.

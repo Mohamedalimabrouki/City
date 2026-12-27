@@ -40,7 +40,8 @@ def test_every_model_keeps_the_box_of_the_piece_it_replaces(kits):
     replaced = {name for pieces in made.values() for name in pieces}
     lit = {n + "_lit" for n in replaced}
     assert set(new.pieces) == set(old.pieces)
-    for name in set(new.pieces) - replaced - lit:                     # every other piece is untouched
+    wood = set(style["dressing"]["avenue_trees"]["wood"].values())   # stands where the light tree's own trunk stands
+    for name in set(new.pieces) - replaced - lit - wood:              # every other piece is untouched
         a, b = new.pieces[name].parts, old.pieces[name].parts
         assert set(a) == set(b) and all(np.array_equal(a[m]["pos"], b[m]["pos"]) for m in a), name
 

@@ -23,6 +23,7 @@ from shapely.strtree import STRtree
 from ..mesh.props import ARCADE
 from ..rng import stream, weighted
 from .arcades import Run, band, free_spans, layout, level_steps, spans_of, turn
+from .avenue_trees import AvenueTrees
 from .corniche import Seafront
 from .covered import Covers, owns
 from .crowd import Crowd
@@ -120,6 +121,7 @@ class Dresser:
         self._sidewalks = None                   # STRtree of the sidewalk polygons (lazy)
         self._lots = self._lot_of = self._parcel_tree = None   # villa lots (prompt 24, lazy)
         self._tree_index = None                  # STRtree of the planned trees (lazy)
+        self._avenue_trees = None                # which of them get real crowns (city/avenue_trees.py, lazy)
         self._fronts: dict = {}                  # building -> its main front and doors (fronts)
         self._front_of: dict = {}                # building -> its main front alone (front_of)
         self._stair_spots: dict = {}             # apartment block -> its stair doors (door_spots)
@@ -1935,6 +1937,15 @@ class Dresser:
         if away is not None and np.any(away):
             yaw = math.atan2(-away[1], -away[0])
         return Placement(got[0], t.x, t.y, z, yaw, False, scale)
+
+    def finer_trees(self, placements: list) -> list:
+        """The placements with real crowns on the trees people walk under (city/avenue_trees.py): the same trees in
+        the same places. The tile asks last, when everybody who keeps a distance from the trees has a place."""
+        if "avenue_trees" not in self.cfg:
+            return placements
+        if self._avenue_trees is None:
+            self._avenue_trees = AvenueTrees(self)
+        return self._avenue_trees.finer(placements)
 
     # --- villa gardens (prompt 24) ----------------------------------------------------------------
     def garden(self, k: int, paths: list) -> tuple:

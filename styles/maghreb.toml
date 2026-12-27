@@ -315,6 +315,8 @@ leaf_citrus = { color = "#395A2C", roughness = 0.45 }
 leaf_citrus_light = { color = "#567A38", roughness = 0.5 }
 fruit_orange = { color = "#E58A2A", roughness = 0.55 }
 leaf_hedge = { color = "#4B6631", roughness = 0.9 }   # clipped box hedge (flat, like the tree crowns)
+ficus_leaf = { color = "#93BE5C", double_sided = true }   # the avenue trees in full sun; their corners darken it (mesh/avenue_trees.py)
+ficus_bark = { color = "#8C8374" }
 garden = { color = "#7F9C4D", texture = "grass", texture_size = [2.5, 2.5] }   # watered villa garden ground
 # street dressing (doors, shops, goods, street life)
 # The studded door, glazed side panels and wall lantern
@@ -2042,6 +2044,84 @@ trunk_radius = 0.018
 taper = 0.7
 trunk_sides = 5
 trunk_material = "trunk"
+
+# The avenue trees: street ficus with real crowns where people walk (city/avenue_trees.py chooses, mesh/avenue_trees.py
+# builds). A broadleaf tree within `reach` m of the carriageway of one of `streets`, of one of the `walks` or of a square is
+# drawn as its own wood plus four boughs, foot for foot in the box of the light tree. Without this table the light trees stay.
+# Meters on the 8 m tree; quarter = the quarter of the crown with x and y above 0, which one bough fills.
+[dressing.avenue_trees]
+streets = ["boulevard", "arterial", "corniche", "ring", "connector"]
+walks = ["promenade", "riverside", "seafront"]
+squares = ["station_forecourt", "kasbah_ground"]    # paved open ground, planned as buildings of these kinds
+reach = 4.0
+boughs = ["tree_avenue_bough_a", "tree_avenue_bough_b", "tree_avenue_bough_c", "tree_avenue_bough_d", "tree_avenue_bough_e"]
+leaf = "ficus_leaf"
+bark = "ficus_bark"
+# the clipped shape: a rounded box round the crown's axis (square: 2 = a ball, higher = squarer)
+crown_base = 3.65
+crown_top = 7.88
+crown_half = 2.55
+square = 3.8
+# wood: a fluted trunk that forks at `fork` into four limbs, one per quarter
+trunk_radius = 0.24
+fork = 2.05
+trunk = [[0.3, 1.28, 0.9, 0.78], [0.75, 1.02, 0.9, 0.92], [1.25, 0.92, 0.86, 1.0], [1.8, 1.0, 0.86, 0.95]]
+                                    # rings: height, radius of the flutes and of the valleys between (x trunk_radius), shade
+root_reach = [0.42, 0.56]           # how far the four roots run out from the trunk's middle
+root_bend = 0.35                    # radians a root turns away from the limb above it, at most
+root_level = [-0.02, -0.12, -0.3]   # heights of the roots' ends, of the skin between them, of the bottom under the paving
+root_shade = 0.6
+nodes = [[0.95, 0.8, 4.25], [1.25, 1.1, 6.3]]    # where the limb of the quarter forks, and its end
+limb = [0.52, 0.44, 0.33]           # its thickness at the elbow, the knee and the fork (x trunk_radius)
+limb_shade = [0.95, 0.9, 0.62]
+twigs = [[0.62, 0.62, -0.5, 0.0], [0.6, 0.6, 0.45, 0.8], [0.72, 0.05, -0.35, 0.1], [0.68, 0.05, 0.4, 0.7], [0.25, 0.3, 0.65, 1.0]]
+                                    # ends (x, y, z: -1 to 1 in the clipped box) and where they leave the limb (0 fork, 1 end)
+twig_radius = 0.058
+twig_tint = [0.35, 0.15, 0.52]      # makes bark of the leaf color
+# leaves on the clipped surface: sprigs of three
+sprigs = 37
+sprig_leaves = 3
+sprig = 0.55                        # length of a sprig's twig
+spread = 1.2                        # radians the side leaves stand off it
+leaf_length = [0.47, 0.65]
+leaf_width = 0.5                    # x length
+leaf_growth = 1.4                   # leaves at the top are this much longer than at the bottom, where people see them close
+belly = [0.24, 0.42]                # where along its length a leaf is widest
+fold = 0.16                         # along the midrib, x width
+droop = 0.8                         # how much the sprigs run down the sides
+scatter = 0.8                       # radians they turn away from that, at most
+stand = 0.1                         # how much they stand off the surface
+hang = 0.25                         # how much every leaf hangs
+face_up = 0.3                       # how much a leaf turns up to the sky
+loose = 0.36                        # and any other way
+relief = 0.12                       # how deep the hollows of the clipped surface go (share of the way to the middle)
+relief_size = [1.5, 2.6]
+gaps = 0.1                          # how much thinner the leaves stand in patches of `gap_size` m
+gap_size = [1.2, 2.2]
+underside = 0.9                     # how close the leaves stand below
+open_middle = 0.9                   # none this close to the axis below: one looks up into the limbs
+# leaves inside: they close the crown, for its shade
+inner = 57
+inner_length = [0.52, 0.72]
+inner_width = 0.6
+inner_depth = [0.35, 0.84]          # 0 = the crown's middle, 1 = its surface
+inner_base = 0.35                   # none this close to the crown's base
+# light and dark, all x the leaf color
+full_light = 0.7                    # an outer leaf in the sun; what is left over is for the thin ones
+dark = 0.25                         # the leaves inside, up to `dark_depth` of the way out
+dark_depth = 0.44
+top_light = 0.2                     # so much lighter at the top, and darker at the bottom
+tone = [0.82, 1.0]                  # from sprig to sprig
+blade_tones = [0.68, 0.9, 1.0, 0.9] # along a leaf: base, one edge, tip, other edge
+young = [0.06, 0.05, -0.06]         # the lightest leaves are yellower
+thin = 0.22                         # share of the outer leaves the sun shines through
+thin_tint = [1.35, 1.65, 0.9]
+soft = 1.4                          # lit by the crown's shape (high) or each leaf by its own face (0)
+
+[dressing.avenue_trees.wood]        # light tree -> the wood that takes its place
+tree_broadleaf = "tree_avenue"
+tree_broadleaf_b = "tree_avenue_b"
+tree_broadleaf_c = "tree_avenue_c"
 
 # Low clipped box hedges along villa lot edges (prompt 24): one piece `nominal` m long, stretched
 # along the hedge (Placement.stretch, the piece is plain along its length) so each run is filled end
