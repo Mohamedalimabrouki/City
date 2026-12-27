@@ -53,7 +53,7 @@ def _export_ref(ref: str, dest: Path) -> str:
         members = [m for m in tf.getmembers() if not m.name.startswith((".claude", "docs", ".git"))]
         tf.extractall(dest, members=members, filter="data")
     # both halves must be seen through the same viewer, or a viewer change would show as a picture change
-    shutil.copy2(ROOT / "tools" / "viewer" / "index.html", dest / "tools" / "viewer" / "index.html")
+    shutil.copytree(ROOT / "tools" / "viewer", dest / "tools" / "viewer", dirs_exist_ok=True)
     return short.stdout.strip()
 
 
