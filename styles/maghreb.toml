@@ -445,6 +445,7 @@ skin_4 = { color = "#87583A", roughness = 0.7 }
 hair_black = { color = "#1E1916", roughness = 0.8 }
 hair_brown = { color = "#47322A", roughness = 0.8 }
 hair_grey = { color = "#9C978F", roughness = 0.8 }
+hair_white = { color = "#DAD5CB", roughness = 0.8 }          # old people's hair and beards
 shoe_dark = { color = "#2A2522", roughness = 0.6 }
 leather_yellow = { color = "#D4B46A", roughness = 0.6 }      # balgha slippers
 basket_straw = { color = "#C6A56C", roughness = 0.95 }       # palm-leaf couffin
@@ -2175,14 +2176,69 @@ shoulders = 0.05           # shoulder width varies by this fraction either way
 belly = 0.035              # meters of belly at most (men)
 lean = 6.0                 # degrees a seated figure leans back
 
+# The finer figures (mesh/figures.py): a piece with a `head` gets a face, hands and real cloth in the box of the
+# plain one. A head (mesh/heads.py): shape `keys` and their weights, eyes (width, opening, outer corner up), brows
+# (thickness, arch, inner ends up = kind), mouth (width, height, corners up), ears (size, 0 = covered), what it wears,
+# stoop (degrees the back bends), nod and turn (degrees, down and to its left). `finer`: colors and numbers the plain
+# figures do not have, per outfit (a piece may name its own); lips take the next darker skin, brows the hair's color.
+[dressing.people.finer]
+folds = 1.0                # how deep cloth folds
+lips = { skin_1 = "skin_2", skin_2 = "skin_3", skin_3 = "skin_4", skin_4 = "hair_brown" }
+shirt = { eyes = "hair_black", sole = "cloth_wool_brown" }
+dress = { eyes = "shoe_dark", brows = "shoe_dark", sole = "cloth_wool_brown", bag = "bag_plastic" }
+jebba = { eyes = "shoe_dark", sole = "shoe_dark" }
+girl = { eyes = "hair_brown", sole = "cloth_wool_brown", collar = "cloth_white", legs = "cloth_white", hem = 0.2, build = { shoulder = 0.785, chest = 0.685 } }
+
+[dressing.people.gait]     # the walk, in degrees unless said
+toe = 12.0                 # a foot lands on its heel, the toes this much up
+heel = 21.0                # the back foot's heel as the front one lands
+push = 44.0                # ... and as it leaves the ground
+lift = 0.035               # how high it swings (of the height)
+bounce = 0.8               # how much the hips rise (of what the legs allow)
+twist = 5.0                # the shoulders turn against the hips
+
+[dressing.people.heads.man]
+keys = { jaw = 0.5, chin = 0.3, brow = 0.5 }
+eyes = [1.0, 0.95, 0.0]
+brows = [0.066, 0.0, 0.0]
+mouth = [1.02, 0.062, 0.0]
+ears = 1.0
+wears = ["short"]
+
+[dressing.people.heads.woman]
+keys = { jaw = -0.35, chin = -0.35, cheeks = 0.5, brow = -0.6, nose_out = -0.6, nose_wide = -0.4, nose_long = -0.2, lips = 0.8 }
+eyes = [1.06, 1.12, 0.006]
+brows = [0.042, 0.0, 0.014]
+mouth = [0.95, 0.085, 0.010]
+ears = 0.0
+wears = ["scarf"]
+
+[dressing.people.heads.elder]
+keys = { hollow = 1.0, brow = 0.9, nose_long = 0.6, nose_out = 0.35, nose_wide = 0.5, chin = 0.2, lips = -0.4 }
+eyes = [0.95, 0.92, -0.012]
+brows = [0.085, -0.004, 0.027]
+mouth = [0.86, 0.045, 0.006]
+ears = 1.12
+wears = ["beard", "fringe", "cap"]
+stoop = 6.0
+nod = 3.0
+
+[dressing.people.heads.girl]
+keys = { young = 1.0, round = 1.0, cheeks = 0.7, jaw = -0.2, chin = -0.5, brow = -1.0, nose_out = -0.9, nose_long = -0.5, nose_wide = -0.3, lips = 0.4, slim = 1.0 }
+eyes = [1.12, 1.70, 0.0]
+brows = [0.034, 0.014, 0.004]
+mouth = [0.84, 0.075, 0.036]
+ears = 0.0
+wears = ["long", "plaits"]
+
 [dressing.people.pieces]
-jebba_stand = { outfit = "jebba", pose = "stand", robe = "cloth_wool_cream", trim = "cloth_wool_brown", skin = "skin_3" }
+jebba_stand = { outfit = "jebba", pose = "stand", robe = "cloth_wool_cream", trim = "cloth_wool_brown", skin = "skin_3", head = "elder", hair = "hair_white" }
 jebba_walk = { outfit = "jebba", pose = "walk", robe = "cloth_wool_grey", trim = "cloth_charcoal", skin = "skin_2" }
 jebba_walk_b = { outfit = "jebba", pose = "walk", robe = "cloth_navy", trim = "cloth_wool_cream", skin = "skin_4", hair = "hair_black" }
 jebba_sit = { outfit = "jebba", pose = "sit", robe = "cloth_wool_brown", trim = "cloth_wool_cream", skin = "skin_3" }
 jebba_carry = { outfit = "jebba", pose = "carry", carry = "basket", robe = "cloth_white", trim = "cloth_sand", skin = "skin_2" }
 shirt_stand = { outfit = "shirt", pose = "stand", shirt = "cloth_sky", trousers = "cloth_charcoal", skin = "skin_2" }
-shirt_walk = { outfit = "shirt", pose = "walk", shirt = "cloth_white", trousers = "cloth_navy", skin = "skin_3" }
+shirt_walk = { outfit = "shirt", pose = "walk", shirt = "cloth_white", trousers = "cloth_navy", skin = "skin_3", head = "man" }
 shirt_walk_b = { outfit = "shirt", pose = "walk", shirt = "cloth_khaki", trousers = "cloth_denim", skin = "skin_4", sleeves = "short" }
 shirt_sit = { outfit = "shirt", pose = "sit", shirt = "cloth_sand", trousers = "cloth_wool_brown", skin = "skin_3", hair = "hair_grey" }
 shirt_sit_b = { outfit = "shirt", pose = "sit", shirt = "cloth_teal", trousers = "cloth_khaki", skin = "skin_2", sleeves = "short" }
@@ -2197,10 +2253,10 @@ dress_sit = { outfit = "dress", pose = "sit", dress = "cloth_mustard", skin = "s
 hijab_stand = { outfit = "dress", pose = "stand", dress = "cloth_navy", scarf = "cloth_sand", skin = "skin_2", legs = "shoe_dark", sleeves = "long", hem = 0.07 }
 hijab_walk = { outfit = "dress", pose = "walk", dress = "cloth_olive", scarf = "cloth_wool_cream", skin = "skin_3", legs = "shoe_dark", sleeves = "long", hem = 0.07 }
 hijab_sit = { outfit = "dress", pose = "sit", dress = "cloth_charcoal", scarf = "cloth_teal", skin = "skin_1", legs = "shoe_dark", sleeves = "long", hem = 0.07 }
-hijab_carry = { outfit = "dress", pose = "carry", carry = "bag", dress = "cloth_khaki", scarf = "cloth_plum", skin = "skin_2", legs = "shoe_dark", sleeves = "long", hem = 0.07 }
+hijab_carry = { outfit = "dress", pose = "carry", carry = "bag", dress = "cloth_khaki", scarf = "cloth_plum", skin = "skin_2", legs = "shoe_dark", sleeves = "long", hem = 0.07, head = "woman" }
 boy_stand = { outfit = "boy", pose = "stand", shirt = "cloth_2", shorts = "cloth_navy", skin = "skin_2" }
 boy_walk = { outfit = "boy", pose = "walk", shirt = "cloth_4", shorts = "cloth_denim", skin = "skin_3" }
-girl_stand = { outfit = "girl", pose = "stand", dress = "cloth_rose", skin = "skin_1", hair = "hair_brown" }
+girl_stand = { outfit = "girl", pose = "stand", dress = "cloth_rose", skin = "skin_1", hair = "hair_brown", head = "girl" }
 girl_walk = { outfit = "girl", pose = "walk", dress = "cloth_6", skin = "skin_3" }
 
 # People in the streets (prompt 29, city/crowd.py): who walks, stands and sits where. `density` scales

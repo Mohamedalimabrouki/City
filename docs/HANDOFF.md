@@ -641,6 +641,15 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
   role is now `door_bench` (same pieces and draws), so `bench` is the promenade's mix. A fountain removes
   the planned trees it replaces through `tree_spots`, so parked cars and tiles agree. Cost: 0.36 s per
   process on the quick capital, 0.87 s on the full one; full capital 52.4 -> 53.7 s, worst quick tile +1.6%.
+- **Finer people** (`mesh/figures.py`): folds that go up and down from column to column vanish under smooth normals:
+  give the valleys two corners each (`row(points, creases)`) and leave the ridges soft. Cloth on cloth (scarf, collar)
+  must be checked per face, not per point (`clothes.lay`), and rays need a closed body below (`clothes.dummy`: through
+  an open armhole the scarf flew away). A skirt of 12 columns cuts corners: a lifted heel came up to 9 cm through it in
+  more than half of the moments of the walk, and no picture of the frozen step showed it: test cloth on the whole walk.
+  Cut clothes for the box of the plain figure: the first dress was too deep, and the fit squeezed the girl's head flat.
+  Skin must reach up behind the edge of hair, beard and scarf, or slits show at nape and ear: look at them on a blue
+  ground. `tools/look.py` darkens slivers at the outline of smooth shapes (it turns normals toward the eye); these are
+  no holes. Eyes and mouth follow the folds of the skin, else the skin cuts them.
 - **People** (prompt 28, `mesh/people.py`): build a figure as a skeleton plus an outfit; limbs as one
   chain of mitred rings (no open joints at a bent knee), robes as one loft from the neckline to the
   hem (a separate torso and skirt cost 16 more triangles for an unseen seam). A seated person's real

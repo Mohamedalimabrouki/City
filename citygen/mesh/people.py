@@ -1,4 +1,5 @@
-"""People (prompt 28): stylized low-poly figures for the streets, souks and cafes, 200-400 triangles each.
+"""People (prompt 28): stylized low-poly figures for the streets, souks and cafes, 200-400 triangles each. A piece that
+names a `head` is a finer one of mesh/figures.py (a face, hands, real cloth), built in the box of the plain figure.
 
 Generator axes as in mesh/props.py: the figure faces +y, its right hand is on +x, z up, meters; the origin
 is on the ground under the hips, so a seated figure's origin goes under the middle of its seat. Every
@@ -7,7 +8,7 @@ by its outfit: lofts of rings (an octagon or hexagon per ring, smooth normals) f
 skirts, bent chains of rings for the limbs (one mitred ring at each joint, so knees and elbows never open),
 a latitude-longitude ellipsoid for the head (hair, a hood or a headscarf are cut from the same rings),
 octahedron hands and wedge feet. Thin cloth gets real faces on both sides: every hem, sleeve cuff, the
-hood's face opening and the safsari's front edge (thin cloth rule). No faces are drawn.
+hood's face opening and the safsari's front edge (thin cloth rule). Plain figures have no face.
 
 Poses: `stand`, `walk` (mid-stride, the left leg forward and the right arm swinging forward), `sit`
 (thighs level on a seat `seat` m up, shins down, feet flat on the ground; the hips' underside touches the
@@ -28,6 +29,7 @@ import math
 import numpy as np
 
 from ..rng import stream
+from . import figures
 from .builder import MeshBuilder, add_sheet
 from .plants import smooth_add
 from .props import _bar, _faces, _orient
@@ -84,8 +86,9 @@ def people_pieces(seed: int, cfg: dict | None) -> dict:
     return out
 
 
-def figure(name: str, spec: dict, cfg: dict, seed: int) -> MeshBuilder:
-    """One dressed figure: `spec` holds its outfit, pose and colors (outfit defaults fill the rest)."""
+def figure(name: str, spec: dict, cfg: dict, seed: int, step: float = 0.0) -> MeshBuilder:
+    """One dressed figure: `spec` holds its outfit, pose and colors (outfit defaults fill the rest). With a `head` it is
+    a finer one (mesh/figures.py) in the box of the plain one, at `step` of its walk (0 to 1)."""
     look = {**_OUTFITS[spec["outfit"]], **spec}
     body = look["body"]
     rng = stream(seed, "piece", name)
@@ -97,7 +100,12 @@ def figure(name: str, spec: dict, cfg: dict, seed: int) -> MeshBuilder:
     sk = _skeleton(_BODIES[body], h, look["pose"], shoulders, belly, float(cfg["seat"]), float(cfg["lean"]))
     mb = MeshBuilder()
     _DRESS[look["outfit"]](mb, sk, look)
-    return mb
+    if "head" not in look:
+        return mb
+    pos = np.concatenate([p for _, p, _, _ in mb.arrays()])
+    look = {**look, **cfg["finer"][look["outfit"]], **spec}
+    return figures.figure(look, _BODIES[body], (h, shoulders, belly), cfg, stream(seed, "piece", name, "folds"),
+                          (pos.min(axis=0), pos.max(axis=0)), step)
 
 
 # --- geometry helpers -----------------------------------------------------------------------------
