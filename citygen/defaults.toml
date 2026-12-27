@@ -88,6 +88,14 @@ grid = 0.05               # meters: center lines are noded on this grid; a stree
 before = 34.0                # meters outside the gate where it starts
 most = 520.0                 # meters: a way longer than this is no walk any more
 
+[visit.above]                # the last picture, over the roofs: in heights of the minaret
+back = 1.25                  # so far behind it ...
+aside = 16.0                 # ... turned by some degrees, so that it stands beside the middle
+up = 1.05                    # height of the eyes, and of what they look at 60 m beyond it
+aim = 0.62
+far = [500.0, 4000.0]        # meters: where the sea is looked for
+sunset = 262.0               # the compass direction it looks to when there is as much sea on every side
+
 [visit.price]                # what a meter costs when the way is looked for: the cheapest way is taken
 souk = 0.55
 roof = 0.3                   # under the roof of a souk

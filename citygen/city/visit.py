@@ -1,4 +1,4 @@
-"""The visit: one walk through the old town that anybody can take, from a city gate to the Great Mosque.
+"""The visit: one walk through the old town that anybody can take, from a city gate into the court of the Great Mosque.
 
 The viewer walks a guest along it (tools/viewer/visit.mjs). It is read off the finished plan: along the street graph
 (export/streets.py), from every gate in the town wall, the way where a meter costs least, and a meter of souk costs less
@@ -12,32 +12,58 @@ import math
 
 import numpy as np
 from shapely.geometry import LineString, Point
+from shapely.ops import substring
 
 from ..export.streets import street_graph
 from ..mesh.gates import gate_axes
+from ..mesh.mosque import mosque_table, ways_in
 from .covered import Covers
 
 
 def visit(world, plan, ground) -> dict | None:
-    """{"gate", "mosque", "length", "line": [[x, y], ...], "roofs": [[from, to], ...]} in meters along the line, or None:
-    no town wall, no great mosque, or no way between them."""
+    """The walk for the viewer, or None without a town wall, a great mosque with a court or a way between them:
+    {"gate", "mosque", "length", "line": [[x, y], ...], "roofs": [[from, to], ...] in meters along the line, "look": what
+    one sees at its end, "above": {"cam", "look"}, the last picture over the roofs}."""
     cfg = world.cfg.get("visit")
     mosque = next((m for m in plan.landmarks if m.kind == "mosque"), None)
     if cfg is None or mosque is None or plan.medina is None or not plan.medina.contains(Point(mosque.x, mosque.y)):
         return None
+    ends = ways_in(plan, ground.height, mosque_table(world.style))
     ways = _Ways(plan, float(world.cfg["street_graph"]["grid"]), Covers(world, plan, ground), cfg)
-    end = ways.node(mosque.x, mosque.y)
     found = []
     for m, _u, n in gate_axes(plan):
-        way = ways.best(ways.node(m.x, m.y), end)
-        if way is not None and way.length <= float(cfg["most"]):
-            outside = [(m.x + float(cfg["before"]) * n[0], m.y + float(cfg["before"]) * n[1])]
-            found.append((ways.worth(way, m, n), m, LineString(outside + ways.through(m) + list(way.coords))))
+        outside = (m.x + float(cfg["before"]) * n[0], m.y + float(cfg["before"]) * n[1])
+        for points, look in ends:
+            way = ways.best(ways.node(m.x, m.y), Point(points[0]))
+            if way is not None and way.length <= float(cfg["most"]):
+                line = LineString([outside] + ways.through(m) + list(way.coords) + points[1:])
+                found.append((round(ways.worth(way, m, n), 3), m.name, line, look))
     if not found:
         return None
-    _, gate, line = max(found, key=lambda f: (round(f[0], 3), f[1].name))
-    return {"gate": gate.name, "mosque": mosque.name, "length": round(line.length, 1),
-            "line": np.round(np.asarray(line.coords), 1).tolist(), "roofs": ways.roofs(line)}
+    _, gate, line, look = max(found, key=lambda f: f[:2])
+    return {"gate": gate, "mosque": mosque.name, "length": round(line.length, 1),
+            "line": np.round(np.asarray(line.coords), 1).tolist(), "roofs": ways.roofs(line),
+            "look": [round(v, 1) for v in look], "above": _above(plan, ground, cfg["above"])}
+
+
+def _above(plan, ground, cfg: dict) -> dict | None:
+    """The last picture: over the roofs, past the minaret and out to sea; without a sea, to where the sun goes down."""
+    tower = max((b for b in plan.buildings if b.kind == "minaret"), key=lambda b: b.height, default=None)
+    if tower is None:
+        return None
+    x, y = tower.footprint.centroid.x, tower.footprint.centroid.y
+    far = np.linspace(*cfg["far"], 12)
+
+    def sea(bearing: float) -> float:
+        a = math.radians(bearing)
+        return float((np.asarray(ground.height(x + far * math.sin(a), y + far * math.cos(a))) < 0.0).mean())
+
+    aside = lambda bearing: abs((bearing - float(cfg["sunset"]) + 180.0) % 360.0 - 180.0)
+    bearing = max((float(b) for b in range(0, 360, 15)), key=lambda b: (sea(b) - aside(b) / 600.0, -b))
+    a, foot = math.radians(bearing), float(ground.height(x, y))
+    turn = math.radians(bearing + float(cfg["aside"]))
+    spot = lambda d, up, at: [round(x + d * math.sin(at), 1), round(y + d * math.cos(at), 1), round(foot + up * tower.height, 1)]
+    return {"cam": spot(-float(cfg["back"]) * tower.height, float(cfg["up"]), turn), "look": spot(60.0, float(cfg["aim"]), a)}
 
 
 class _Ways:
@@ -48,6 +74,8 @@ class _Ways:
         nodes, edges = street_graph(plan.streets, grid)
         self.xy = np.asarray(nodes, dtype=float).reshape(-1, 2)
         self.next: dict = {}
+        self.edges: list = []                    # (node, node, price, points)
+        self._near: dict = {}
         town = plan.medina.buffer(3.0)
         for k, line, a, b in edges:
             if not town.contains(line.interpolate(0.5, normalized=True)):
@@ -56,6 +84,7 @@ class _Ways:
             under = self._under(line) if k in covers.streets else 0.0
             price = line.length * meter - under * (meter - float(cfg["price"]["roof"]))
             points = [tuple(p) for p in line.coords]
+            self.edges.append((a, b, price, points))
             self.next.setdefault(a, []).append((b, price, points))
             self.next.setdefault(b, []).append((a, price, points[::-1]))
 
@@ -93,26 +122,48 @@ class _Ways:
         x, y = self.xy[self.node(gate.x, gate.y)]
         return [(gate.x, gate.y)] if math.hypot(x - gate.x, y - gate.y) > 0.5 else []
 
-    def best(self, start: int, end: int) -> LineString | None:
-        """The cheapest way (Dijkstra; at a tie the lower node wins, so it is the same every time)."""
+    def best(self, start: int, goal: Point) -> LineString | None:
+        """The cheapest way to the point of a street nearest to `goal`, and on to it."""
+        price, came = self._from(start)
+        found = []
+        for a, b, cost, points in self.edges:
+            line = LineString(points)
+            if line.distance(goal) > self.near(goal) + 0.05:
+                continue
+            d = line.project(goal)
+            for node, part in ((a, substring(line, 0.0, d)), (b, substring(line, line.length, d))):
+                if node in price:
+                    found.append((round(price[node] + cost * part.length / line.length, 6), node, list(part.coords)))
+        if not found:
+            return None
+        _, node, last = min(found)
+        points = []
+        while node != start:
+            node, line = came[node]
+            points = list(line) + points[1:]
+        points = points + (last[1:] if points else last) + [(goal.x, goal.y)]
+        return LineString(points)
+
+    def near(self, goal: Point) -> float:
+        """Meters from `goal` to the nearest street that a way goes along."""
+        key = (goal.x, goal.y)
+        if key not in self._near:
+            self._near[key] = min(LineString(points).distance(goal) for _a, _b, _c, points in self.edges)
+        return self._near[key]
+
+    def _from(self, start: int) -> tuple:
+        """{node: price}, {node: (the node before, the points between)} of every node (Dijkstra; at a tie the lower node
+        goes first, so it is the same every time)."""
         price, came, todo = {start: 0.0}, {}, [(0.0, start)]
         while todo:
             cost, a = heapq.heappop(todo)
-            if a == end:
-                break
             if cost > price[a]:
                 continue
             for b, more, line in self.next.get(a, ()):
                 if cost + more < price.get(b, math.inf) - 1e-9:
                     price[b], came[b] = cost + more, (a, line)
                     heapq.heappush(todo, (cost + more, b))
-        if end not in came:
-            return None
-        points: list = []
-        while end != start:
-            end, line = came[end]
-            points = list(line) + points[1:]
-        return LineString(points)
+        return price, came
 
     def worth(self, way: LineString, gate, out) -> float:
         """How much a way shows: meters of souk and of roof, a gate that faces a big street, less its length."""

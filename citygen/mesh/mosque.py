@@ -117,6 +117,23 @@ def mosque_view(plan, height_fn, cfg: dict) -> dict | None:
             for name, p, up in (("cam", eye, 1.7), ("look", look, 4.8))}
 
 
+def ways_in(plan, height_fn, cfg: dict) -> list:
+    """The ways into the court of a city's largest mosque, one through each portal beside the minaret: [(points, look)],
+    points [(x, y)] from the street before the steps to a place in the court with the hall's front ahead, `look` the
+    (x, y, z) one looks at there. (Where something hangs at the wall, the tile moves a portal to the next arch.)"""
+    courts = [k for k, b in enumerate(plan.buildings) if b.kind == "mosque_court"]
+    if not courts or not cfg:
+        return []
+    k = max(courts, key=lambda k: (plan.buildings[k].footprint.area, -k))
+    site = Site(mosque_group(plan.buildings, k), height_fn, cfg)
+    look = (*site.fr.xy(0.0, site.front), site.floor + 5.5)
+    out = []
+    for s, _w in _portals(site):
+        spots = [(s, -2.4), (s, 0.5 * site.gallery), (s, site.gallery + 1.6), (0.72 * s, site.gallery + 0.3 * (site.front - site.gallery))]
+        out.append(([tuple(float(v) for v in site.fr.xy(*spot)) for spot in spots], tuple(float(v) for v in look)))
+    return out
+
+
 # --- frame, sizes and levels ----------------------------------------------------------------------------
 
 def _fit(spec, w: float) -> float:
