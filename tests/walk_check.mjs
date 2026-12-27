@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { Walker, pushOut } from '../tools/viewer/walk.mjs';
 import { Visit, rehearse, relaxed } from '../tools/viewer/visit.mjs';
+import { flocksOf, choose } from '../tools/viewer/flocks.mjs';
 
 const ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const quad = (a, b, c, d) => [[...a, ...b, ...c], [...a, ...c, ...d]];
@@ -115,6 +116,24 @@ const checks = {
       last = at;
     }
     assert.ok(time < 119 && turn < 0.7 && pace < 1.6 && stood > 2, JSON.stringify({ time, turn, pace, stood }));
+  },
+  'every thing keeps its own places when only some are drawn'() {
+    const at = (list) => list.flatMap(([x, z]) => [...ONE.slice(0, 12), x, 0, z, 1]);
+    const thing = (places) => {
+      const list = { array: Float32Array.from(at(places)), clearUpdateRanges() {}, addUpdateRange() {} };
+      return { mesh: { count: places.length, instanceMatrix: list, matrixWorld: { elements: ONE }, parent: null } };
+    };
+    const trees = [[1, 1], [9, 9], [2, 2]], stalls = [[5, 5], [0, 0], [7, 7]];
+    const things = [thing(trees), thing(trees), thing(stalls)], flocks = flocksOf(things);           // wood and leaves of a tree, a stall
+    assert.deepEqual(flocks.map((f) => f.members.length), [2, 1], 'as many stalls as trees are no trees');
+    for (const flock of flocks) {
+      flock.spots = Float32Array.from({ length: 12 }, (_, i) => [flock.all[(i >> 2) * 16 + 12], 0, flock.all[(i >> 2) * 16 + 14], 1][i % 4]);
+      choose(flock, (x) => (x < 6 ? x : -1), false);
+    }
+    const shown = (k, n) => Array.from({ length: n }, (_, i) => [...things[k].mesh.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15)].filter((_v, e) => e !== 1));
+    assert.deepEqual([shown(0, 2), shown(1, 2), shown(2, 2)], [[[1, 1], [2, 2]], [[1, 1], [2, 2]], [[5, 5], [0, 0]]]);
+    for (const flock of flocks) choose(flock, null, true);
+    assert.deepEqual([shown(0, 3), shown(2, 3), flocks[1].shown], [trees, stalls, 3]);
   },
   'a free disc stays, one in the thick of a wall has no room'() {
     assert.deepEqual(pushOut(0, 0, [-1, 0.4, 1, 0.4, 0], 0.3), { x: 0, z: 0 });

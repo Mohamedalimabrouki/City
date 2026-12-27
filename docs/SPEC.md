@@ -984,7 +984,8 @@ capital: nobody stuck, no house entered but the cathedral's open porch) and by `
 **Speed on a full screen (27 December):** a picture of the visit at 3024 x 1800 dots took 59 to 82 ms in High, now 27 to 31, and 16 to 18 when the
 page asks for speed. (1) `lookOut`: of each group of pieces only the ones the camera sees are drawn (6,500 of 59,000 in a lane): the wanted places go
 to the front of the group's list (`pick`), a little too many (`SEE`), so that it is done again only after a turn of 4 degrees or 1.5 m; shadow maps ask
-for their own (`lookRound`, or all). Whoever needs every piece reads `flock.all` (lamps, the walker). `cull=0` turns it off. (2) The contact shading takes
+for their own (`lookRound`, or all). Whoever needs every piece reads `flock.all` (lamps, the walker). `cull=0` turns it off. The lists are in
+`tools/viewer/flocks.mjs` (tested in node): parts belong together when their places are equal, bit by bit, never by parent or count. (2) The contact shading takes
 distances from the picture itself and slopes made once from them (`addSlopes`), at 0.38 million dots; `ao=own` is the old way. (3) The glow of the lamps
 is added by the last step (`glowInOutput`): every extra step over the full picture costs a load and a store of all of it. (4) `keepPace`: where pictures
 come late while something moves, first the smoothing of edges goes, then dots (`SHARP`); full sharpness returns 0.28 s after the last movement; a step that

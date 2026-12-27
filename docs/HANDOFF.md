@@ -1324,6 +1324,11 @@ advice in `docs/WORKFLOW.md`, ready prompts in `docs/PROMPTS.md`, and how the le
 - **Fable for strategy** (27 December): give it pictures, numbers and one open question, write your own view down first, then compare. It saw what
   the makers did not: nobody had measured what a guest meets in the first minute.
 
+- 27 December, a speed-up must be compared with the page **without** it, never with another state of itself: the lists of what the camera sees (`cull`) gave
+  every piece of one material the places of another one with as many copies (giant windows and mattresses where trees stood). Two pictures of the
+  sped-up page agreed perfectly, both wrong. `?cull=0` against the normal page, list by list, found 0 wrong of 7,793 after the fix. It was seen only because
+  somebody looked at the very first picture of the walk in the big city: always look there first.
+
 ## Known weak spots
 
 Tile weight: prompt 39 quantized tiles and dropped flat normals (densest quick tile 8.7 -> 4.7 MB,

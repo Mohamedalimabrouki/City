@@ -36,7 +36,7 @@ def test_the_viewer_and_the_phone_page_are_sound_scripts(tmp_path):
         path.write_text(script, encoding="utf-8")
         assert node("--check", path) == "", name
         for module, inside in (("walk", "class Walker {"), ("visit", "class Visit {"), ("sound", "class Sound {"),
-                               ("sky", "function createSky(")):
+                               ("sky", "function createSky("), ("flocks", "function flocksOf(")):
             assert (f"import('./{module}.mjs')" in script, inside in script) == (name == "viewer", name == "phone"), module
     for path in (ROOT / "tools" / "viewer").glob("*.mjs"):
         assert node("--check", path) == "", path.name
